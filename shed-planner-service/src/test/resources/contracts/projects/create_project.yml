@@ -1,0 +1,52 @@
+description: Create a new shed project for the authenticated user
+request:
+  method: POST
+  url: /api/projects
+  headers:
+    Authorization: Bearer valid-token
+    Content-Type: application/json
+  body:
+    name: Garden Tool Shed
+    description: Compact 2m by 3m timber shed
+    parameters:
+      - key: width
+        value: "2.0"
+        unit: m
+      - key: length
+        value: "3.0"
+        unit: m
+response:
+  status: 201
+  headers:
+    Content-Type: application/json
+  body:
+    id: 22222222-2222-2222-2222-222222222222
+    ownerId: 11111111-1111-1111-1111-111111111111
+    name: Garden Tool Shed
+    description: Compact 2m by 3m timber shed
+    createdAt: "2026-01-15T10:00:00Z"
+    parameters:
+      - key: width
+        value: "2.0"
+        unit: m
+      - key: length
+        value: "3.0"
+        unit: m
+    materials:
+      - name: Pressure-Treated Timber Frame
+        quantity: 24
+        unit: lengths
+        estimatedCost: 192.00
+        suggestedSupplier: TimberCraft Supplies
+    stages:
+      - stageOrder: 1
+        title: Foundation & Base
+        instructions: Clear and level the site, lay compacted gravel, and position concrete blocks.
+        materials:
+          - name: Concrete Foundation Blocks
+            quantity: 12
+            unit: blocks
+        diagrams:
+          - title: Foundation Layout
+            format: SVG
+            contentRef: <svg/>

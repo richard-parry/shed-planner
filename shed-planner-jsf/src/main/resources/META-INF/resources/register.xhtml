@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:ui="jakarta.faces.facelets">
+<ui:composition template="/templates/layout.xhtml">
+    <ui:define name="title">Register - Shed Planner</ui:define>
+    <ui:define name="content">
+        <div class="card auth-card">
+            <h2>Create Account</h2>
+            <h:form id="registerForm" styleClass="form-grid">
+                <div class="field">
+                    <h:outputLabel for="username" value="Username"/>
+                    <h:inputText id="username" value="#{authBean.username}" required="true"
+                                 requiredMessage="Username is required"/>
+                    <h:message for="username" styleClass="msg-error"/>
+                </div>
+                <div class="field">
+                    <h:outputLabel for="email" value="Email"/>
+                    <h:inputText id="email" value="#{authBean.email}" required="true"
+                                 requiredMessage="Email is required"/>
+                    <h:message for="email" styleClass="msg-error"/>
+                </div>
+                <div class="field">
+                    <h:outputLabel for="password" value="Password (min 8 characters)"/>
+                    <h:inputSecret id="password" value="#{authBean.password}" required="true"
+                                   requiredMessage="Password is required"/>
+                    <h:message for="password" styleClass="msg-error"/>
+                </div>
+                <h:commandButton value="Create Account" action="#{authBean.register}" styleClass="btn btn-primary"/>
+            </h:form>
+            <p class="alt-link">
+                Already registered?
+                <h:link outcome="/login.xhtml" value="Sign in here"/>
+            </p>
+        </div>
+    </ui:define>
+</ui:composition>
+</html>

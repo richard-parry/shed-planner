@@ -1,0 +1,20 @@
+description: List catalog materials as administrator
+priority: 1
+request:
+  method: GET
+  url: /api/admin/materials
+  headers:
+    Authorization: Bearer admin-token
+response:
+  status: 200
+  headers:
+    Content-Type: application/json
+  body:
+    - id: 44444444-4444-4444-4444-444444444444
+      materialKey: osb3_18mm
+      displayName: 18mm OSB3 Structural Sheet (2440x1220mm)
+      category: BUILDING_MATERIAL
+      unit: sheets
+      unitCost: 28.50
+      supplierId: 33333333-3333-3333-3333-333333333333
+      supplierName: Travis Perkins

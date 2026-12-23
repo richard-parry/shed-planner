@@ -1,0 +1,36 @@
+server:
+  port: 8082
+
+shed:
+  data-dir: ${SHED_DATA_DIR:./data}
+  admin:
+    username: ${SHED_ADMIN_USERNAME:admin}
+  h2:
+    cookie-secure: ${SHED_H2_COOKIE_SECURE:false}
+  auth:
+    base-url: ${SHED_AUTH_BASE_URL:http://localhost:8081}
+
+spring:
+  application:
+    name: shed-planner-service
+  datasource:
+    url: jdbc:h2:file:${shed.data-dir}/shed-planner-service-db;AUTO_SERVER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+      settings:
+        web-allow-others: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

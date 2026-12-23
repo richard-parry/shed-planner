@@ -1,0 +1,14 @@
+description: Reject non-admin user listing suppliers
+priority: 2
+request:
+  method: GET
+  url: /api/admin/suppliers
+  headers:
+    Authorization: Bearer valid-token
+response:
+  status: 403
+  headers:
+    Content-Type: application/json
+  body:
+    error: FORBIDDEN
+    message: Administrator access required

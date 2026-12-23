@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets">
+<f:metadata>
+    <f:viewAction action="#{adminDbBean.init}"/>
+</f:metadata>
+<ui:composition template="/templates/layout.xhtml">
+    <ui:define name="title">H2 Databases - Shed Planner</ui:define>
+    <ui:define name="content">
+        <section class="card">
+            <h2>H2 Database Consoles (Admin)</h2>
+            <p class="welcome-subtitle">
+                Access is restricted to the logged-in administrator account. Signing out revokes browser H2 console access.
+            </p>
+        </section>
+
+        <div class="project-grid">
+            <section class="card">
+                <h3>Auth Service Database</h3>
+                <table class="detail-table">
+                    <tbody>
+                        <tr><th>JDBC URL</th><td><code>#{adminDbBean.authJdbcUrl}</code></td></tr>
+                        <tr><th>Driver</th><td><code>org.h2.Driver</code></td></tr>
+                        <tr><th>Username</th><td><code>sa</code></td></tr>
+                        <tr><th>Password</th><td><em>(blank)</em></td></tr>
+                    </tbody>
+                </table>
+                <div class="form-actions">
+                    <form method="post" action="#{adminDbBean.authH2AuthUrl}" target="_blank">
+                        <input type="hidden" name="token" value="#{userSession.token}"/>
+                        <button type="submit" class="btn btn-primary">Open Auth H2 Console</button>
+                    </form>
+                </div>
+            </section>
+
+            <section class="card">
+                <h3>Planner Service Database</h3>
+                <table class="detail-table">
+                    <tbody>
+                        <tr><th>JDBC URL</th><td><code>#{adminDbBean.plannerJdbcUrl}</code></td></tr>
+                        <tr><th>Driver</th><td><code>org.h2.Driver</code></td></tr>
+                        <tr><th>Username</th><td><code>sa</code></td></tr>
+                        <tr><th>Password</th><td><em>(blank)</em></td></tr>
+                    </tbody>
+                </table>
+                <div class="form-actions">
+                    <form method="post" action="#{adminDbBean.plannerH2AuthUrl}" target="_blank">
+                        <input type="hidden" name="token" value="#{userSession.token}"/>
+                        <button type="submit" class="btn btn-primary">Open Service H2 Console</button>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </ui:define>
+</ui:composition>
+</html>

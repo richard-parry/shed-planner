@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter
+        xmlns="https://github.com/spotbugs/filter/3.0.0"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="https://github.com/spotbugs/filter/3.0.0 https://raw.githubusercontent.com/spotbugs/spotbugs/3.1.0/spotbugs/etc/findbugsfilter.xsd">
+
+    <!-- Stateless REST APIs disable CSRF intentionally because requests authenticate via Bearer JWTs. -->
+    <Match>
+        <Class name="~com\.shedplanner\..*\.config\.SecurityConfig"/>
+        <Bug pattern="SPRING_CSRF_PROTECTION_DISABLED"/>
+    </Match>
+
+    <!-- Informational notice emitted for every @RestController/@Controller endpoint by FindSecBugs. -->
+    <Match>
+        <Bug pattern="SPRING_ENDPOINT"/>
+    </Match>
+
+    <!-- JPA entities hold managed collections/mutable Hibernate fields; internal representation warnings do not apply. -->
+    <Match>
+        <Class name="~com\.shedplanner\..*\.domain\..*"/>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    </Match>
+
+    <!-- Spring-managed singleton collaborators injected via constructor are not externally mutated. -->
+    <Match>
+        <Or>
+            <Class name="com.shedplanner.service.controller.AdminCatalogController"/>
+            <Class name="com.shedplanner.service.security.AuthClient"/>
+            <Class name="com.shedplanner.service.service.BasePlanGenerator"/>
+            <Class name="com.shedplanner.service.service.CatalogDataSeeder"/>
+            <Class name="com.shedplanner.service.service.CatalogService"/>
+            <Class name="com.shedplanner.service.service.ProjectService"/>
+            <Class name="com.shedplanner.jsf.client.AdminCatalogClient"/>
+            <Class name="com.shedplanner.jsf.client.AuthServiceClient"/>
+            <Class name="com.shedplanner.jsf.client.PlannerServiceClient"/>
+            <Class name="com.shedplanner.jsf.web.AdminCatalogBean"/>
+            <Class name="com.shedplanner.jsf.web.AdminDbBean"/>
+            <Class name="com.shedplanner.jsf.web.AdminMaterialBean"/>
+            <Class name="com.shedplanner.jsf.web.AuthBean"/>
+            <Class name="com.shedplanner.jsf.web.CreateProjectBean"/>
+            <Class name="com.shedplanner.jsf.web.ProjectPlanBean"/>
+            <Class name="com.shedplanner.jsf.web.ProjectsBean"/>
+        </Or>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+
+    <!-- Security filters intentionally read the Authorization header and HttpOnly H2 cookie, then validate the JWT on every request. -->
+    <Match>
+        <Or>
+            <Class name="com.shedplanner.service.security.AuthTokenFilter"/>
+            <Class name="com.shedplanner.auth.security.AdminH2ConsoleFilter"/>
+        </Or>
+        <Bug pattern="SERVLET_HEADER,COOKIE_USAGE"/>
+    </Match>
+
+    <!-- ShedDiagramBuilder escapes all interpolated values (&, <, >, ", ') before embedding text inside static SVG markup. -->
+    <Match>
+        <Class name="com.shedplanner.service.service.ShedDiagramBuilder"/>
+        <Bug pattern="POTENTIAL_XML_INJECTION"/>
+    </Match>
+</FindBugsFilter>

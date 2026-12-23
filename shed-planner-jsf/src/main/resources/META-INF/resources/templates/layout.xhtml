@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets">
+<h:head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title><ui:insert name="title">Shed Planner</ui:insert></title>
+    <h:outputStylesheet name="css/styles.css"/>
+</h:head>
+<h:body>
+    <header class="app-header">
+        <div class="header-inner">
+            <div class="header-left">
+                <h:panelGroup rendered="#{userSession.loggedIn}">
+                    <details class="hamburger-menu">
+                        <summary class="hamburger-btn" aria-label="Navigation menu" title="Menu">
+                            <span class="hamburger-bar"></span>
+                            <span class="hamburger-bar"></span>
+                            <span class="hamburger-bar"></span>
+                        </summary>
+                        <nav class="hamburger-dropdown" aria-label="Main navigation">
+                            <h:link outcome="/new-project.xhtml" value="New Project" styleClass="menu-item"/>
+                            <h:link outcome="/projects.xhtml" value="My Projects" styleClass="menu-item"/>
+                            <h:link outcome="/admin-suppliers.xhtml" value="Suppliers &amp; Materials"
+                                    styleClass="menu-item" rendered="#{userSession.admin}"/>
+                            <h:link outcome="/admin-db.xhtml" value="H2 Databases" styleClass="menu-item"
+                                    rendered="#{userSession.admin}"/>
+                        </nav>
+                    </details>
+                </h:panelGroup>
+                <h1 class="brand">
+                    <h:link outcome="/projects.xhtml" value="Shed Planner" styleClass="brand-link"/>
+                </h1>
+            </div>
+            <h:form styleClass="header-nav" rendered="#{userSession.loggedIn}">
+                <span class="user-greeting">Signed in as #{userSession.username}</span>
+                <h:commandButton value="Logout" action="#{authBean.logout}" styleClass="btn btn-secondary"/>
+            </h:form>
+        </div>
+    </header>
+
+    <main class="container">
+        <h:messages globalOnly="true" styleClass="messages" infoClass="msg-info" errorClass="msg-error"/>
+        <ui:insert name="content"/>
+    </main>
+</h:body>
+</html>

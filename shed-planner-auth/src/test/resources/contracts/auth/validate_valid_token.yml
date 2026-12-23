@@ -1,0 +1,14 @@
+description: Validate a valid JWT Bearer token
+request:
+  method: GET
+  url: /api/auth/validate
+  headers:
+    Authorization: Bearer valid-token
+response:
+  status: 200
+  headers:
+    Content-Type: application/json
+  body:
+    valid: true
+    userId: 11111111-1111-1111-1111-111111111111
+    username: alice

@@ -1,0 +1,17 @@
+description: List suggested suppliers as administrator
+priority: 1
+request:
+  method: GET
+  url: /api/admin/suppliers
+  headers:
+    Authorization: Bearer admin-token
+response:
+  status: 200
+  headers:
+    Content-Type: application/json
+  body:
+    - id: 33333333-3333-3333-3333-333333333333
+      name: Travis Perkins
+      category: BUILDING_MATERIAL
+      website: https://www.travisperkins.co.uk
+      notes: UK structural timber and OSB3 sheets

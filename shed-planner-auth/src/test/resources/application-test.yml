@@ -1,0 +1,24 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:auth-test-db;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+      settings:
+        web-allow-others: false
+
+shed:
+  admin:
+    username: admin
+  h2:
+    cookie-secure: false
+  jwt:
+    secret: dGVzdC1qd3Qtc2VjcmV0LWtleS1mb3ItYXV0aC1zZXJ2aWNlLXRlc3RzLW9ubHktMjAyNg==
+    expiration-ms: 3600000

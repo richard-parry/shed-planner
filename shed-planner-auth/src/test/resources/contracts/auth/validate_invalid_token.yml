@@ -1,0 +1,13 @@
+description: Reject an invalid JWT Bearer token
+request:
+  method: GET
+  url: /api/auth/validate
+  headers:
+    Authorization: Bearer invalid-token
+response:
+  status: 401
+  headers:
+    Content-Type: application/json
+  body:
+    error: UNAUTHORIZED
+    message: Invalid or expired token

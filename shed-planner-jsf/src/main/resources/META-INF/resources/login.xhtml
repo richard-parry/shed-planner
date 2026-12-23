@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:ui="jakarta.faces.facelets">
+<ui:composition template="/templates/layout.xhtml">
+    <ui:define name="title">Login - Shed Planner</ui:define>
+    <ui:define name="content">
+        <div class="card auth-card">
+            <h2>Sign In</h2>
+            <h:form id="loginForm" styleClass="form-grid">
+                <div class="field">
+                    <h:outputLabel for="username" value="Username"/>
+                    <h:inputText id="username" value="#{authBean.username}" required="true"
+                                 requiredMessage="Username is required"/>
+                    <h:message for="username" styleClass="msg-error"/>
+                </div>
+                <div class="field">
+                    <h:outputLabel for="password" value="Password"/>
+                    <h:inputSecret id="password" value="#{authBean.password}" required="true"
+                                   requiredMessage="Password is required"/>
+                    <h:message for="password" styleClass="msg-error"/>
+                </div>
+                <h:commandButton value="Sign In" action="#{authBean.login}" styleClass="btn btn-primary"/>
+            </h:form>
+            <p class="alt-link">
+                Need an account?
+                <h:link outcome="/register.xhtml" value="Create one here"/>
+            </p>
+        </div>
+    </ui:define>
+</ui:composition>
+</html>

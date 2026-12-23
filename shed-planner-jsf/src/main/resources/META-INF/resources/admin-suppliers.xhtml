@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets">
+<f:metadata>
+    <f:viewAction action="#{adminCatalogBean.init}"/>
+    <f:viewAction action="#{adminMaterialBean.init}"/>
+</f:metadata>
+<ui:composition template="/templates/layout.xhtml">
+    <ui:define name="title">Suppliers &amp; Materials - Shed Planner</ui:define>
+    <ui:define name="content">
+        <section class="card">
+            <h2>Suggested Suppliers &amp; Materials Catalog (Admin)</h2>
+            <p class="welcome-subtitle">
+                Maintain suggested UK suppliers, unit prices, and material mappings used when generating new shed plans.
+            </p>
+        </section>
+
+        <section class="card">
+            <h3>Suggested Suppliers</h3>
+            <h:form id="supplierForm" styleClass="form-grid">
+                <h:inputHidden value="#{adminCatalogBean.editingSupplierId}"/>
+                <div class="form-row-two">
+                    <div class="field">
+                        <h:outputLabel for="supplierName" value="Supplier Name"/>
+                        <h:inputText id="supplierName" value="#{adminCatalogBean.supplierName}" required="true"
+                                     requiredMessage="Supplier name is required"/>
+                    </div>
+                    <div class="field">
+                        <h:outputLabel for="supplierCategory" value="Category"/>
+                        <h:selectOneMenu id="supplierCategory" value="#{adminCatalogBean.supplierCategory}">
+                            <f:selectItems value="#{adminCatalogBean.categoryOptions}" var="cat"
+                                           itemLabel="#{cat}" itemValue="#{cat}"/>
+                        </h:selectOneMenu>
+                    </div>
+                </div>
+                <div class="form-row-two">
+                    <div class="field">
+                        <h:outputLabel for="supplierWebsite" value="Website"/>
+                        <h:inputText id="supplierWebsite" value="#{adminCatalogBean.supplierWebsite}"/>
+                    </div>
+                    <div class="field">
+                        <h:outputLabel for="supplierNotes" value="Notes"/>
+                        <h:inputText id="supplierNotes" value="#{adminCatalogBean.supplierNotes}"/>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <h:commandButton value="Save Supplier" action="#{adminCatalogBean.saveSupplier}"
+                                     styleClass="btn btn-primary"/>
+                    <h:commandButton value="Clear" action="#{adminCatalogBean.cancelSupplierEdit}"
+                                     immediate="true" styleClass="btn btn-secondary"/>
+                </div>
+            </h:form>
+
+            <h:form id="suppliersTableForm">
+                <table class="detail-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Category</th>
+                            <th>Website</th>
+                            <th>Notes</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <ui:repeat value="#{adminCatalogBean.suppliers}" var="sup">
+                            <tr>
+                                <td><strong>#{sup.name()}</strong></td>
+                                <td>#{sup.category()}</td>
+                                <td>#{sup.website()}</td>
+                                <td>#{sup.notes()}</td>
+                                <td>
+                                    <h:commandButton value="Edit" action="#{adminCatalogBean.editSupplier(sup)}"
+                                                     styleClass="btn btn-secondary"/>
+                                    <h:commandButton value="Delete" action="#{adminCatalogBean.deleteSupplier(sup.id())}"
+                                                     styleClass="btn btn-secondary"/>
+                                </td>
+                            </tr>
+                        </ui:repeat>
+                    </tbody>
+                </table>
+            </h:form>
+        </section>
+
+        <section class="card">
+            <h3>Building Materials &amp; Consumables Catalog</h3>
+            <h:form id="materialForm" styleClass="form-grid">
+                <h:inputHidden value="#{adminMaterialBean.editingMaterialId}"/>
+                <div class="form-row-three">
+                    <div class="field">
+                        <h:outputLabel for="materialKey" value="Material Key"/>
+                        <h:inputText id="materialKey" value="#{adminMaterialBean.materialKey}" required="true"
+                                     requiredMessage="Material key is required"/>
+                    </div>
+                    <div class="field">
+                        <h:outputLabel for="materialDisplayName" value="Display Name"/>
+                        <h:inputText id="materialDisplayName" value="#{adminMaterialBean.materialDisplayName}"
+                                     required="true" requiredMessage="Display name is required"/>
+                    </div>
+                    <div class="field">
+                        <h:outputLabel for="materialCategory" value="Category"/>
+                        <h:selectOneMenu id="materialCategory" value="#{adminMaterialBean.materialCategory}">
+                            <f:selectItems value="#{adminCatalogBean.categoryOptions}" var="cat"
+                                           itemLabel="#{cat}" itemValue="#{cat}"/>
+                        </h:selectOneMenu>
+                    </div>
+                </div>
+                <div class="form-row-three">
+                    <div class="field">
+                        <h:outputLabel for="materialUnit" value="Unit"/>
+                        <h:inputText id="materialUnit" value="#{adminMaterialBean.materialUnit}" required="true"
+                                     requiredMessage="Unit is required"/>
+                    </div>
+                    <div class="field">
+                        <h:outputLabel for="materialUnitCost" value="Unit Cost"/>
+                        <h:inputText id="materialUnitCost" value="#{adminMaterialBean.materialUnitCost}"
+                                     required="true" requiredMessage="Unit cost is required"/>
+                    </div>
+                    <div class="field">
+                        <h:outputLabel for="materialSupplierId" value="Suggested Supplier"/>
+                        <h:selectOneMenu id="materialSupplierId" value="#{adminMaterialBean.materialSupplierId}"
+                                         required="true" requiredMessage="Supplier is required">
+                            <f:selectItem itemLabel="-- Select supplier --" itemValue=""/>
+                            <f:selectItems value="#{adminMaterialBean.suppliers}" var="sup"
+                                           itemLabel="#{sup.name()}" itemValue="#{sup.id()}"/>
+                        </h:selectOneMenu>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <h:commandButton value="Save Material" action="#{adminMaterialBean.saveMaterial}"
+                                     styleClass="btn btn-primary"/>
+                    <h:commandButton value="Clear" action="#{adminMaterialBean.cancelMaterialEdit}"
+                                     immediate="true" styleClass="btn btn-secondary"/>
+                </div>
+            </h:form>
+
+            <h:form id="materialsTableForm">
+                <table class="detail-table">
+                    <thead>
+                        <tr>
+                            <th>Key</th>
+                            <th>Display Name</th>
+                            <th>Category</th>
+                            <th>Unit</th>
+                            <th>Unit Cost</th>
+                            <th>Supplier</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <ui:repeat value="#{adminMaterialBean.materials}" var="mat">
+                            <tr>
+                                <td><code>#{mat.materialKey()}</code></td>
+                                <td>#{mat.displayName()}</td>
+                                <td>#{mat.category()}</td>
+                                <td>#{mat.unit()}</td>
+                                <td>#{mat.unitCost()}</td>
+                                <td>#{mat.supplierName()}</td>
+                                <td>
+                                    <h:commandButton value="Edit" action="#{adminMaterialBean.editMaterial(mat)}"
+                                                     styleClass="btn btn-secondary"/>
+                                    <h:commandButton value="Delete" action="#{adminMaterialBean.deleteMaterial(mat.id())}"
+                                                     styleClass="btn btn-secondary"/>
+                                </td>
+                            </tr>
+                        </ui:repeat>
+                    </tbody>
+                </table>
+            </h:form>
+        </section>
+    </ui:define>
+</ui:composition>
+</html>

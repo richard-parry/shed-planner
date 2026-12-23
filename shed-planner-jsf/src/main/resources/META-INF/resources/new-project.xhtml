@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets">
+<f:metadata>
+    <f:viewAction action="#{createProjectBean.init}"/>
+</f:metadata>
+<ui:composition template="/templates/layout.xhtml">
+    <ui:define name="title">New Project - Shed Planner</ui:define>
+    <ui:define name="content">
+        <section class="card">
+            <h2>Create New Project</h2>
+            <p class="welcome-subtitle">Enter your shed details below. Dimensions and build options are optional.</p>
+            <h:form id="createProjectForm" styleClass="form-grid">
+                <div class="field">
+                    <h:outputLabel for="name" value="Project Name"/>
+                    <h:inputText id="name" value="#{createProjectBean.name}" required="true"
+                                 requiredMessage="Project name is required"/>
+                    <h:message for="name" styleClass="msg-error"/>
+                </div>
+                <div class="field">
+                    <h:outputLabel for="description" value="Description"/>
+                    <h:inputTextarea id="description" value="#{createProjectBean.description}" rows="3"
+                                     required="true" requiredMessage="Project description is required"/>
+                    <h:message for="description" styleClass="msg-error"/>
+                </div>
+
+                <div class="form-row-three">
+                    <div class="field">
+                        <h:outputLabel for="width" value="Width (m)"/>
+                        <h:inputText id="width" value="#{createProjectBean.widthMeters}"/>
+                    </div>
+                    <div class="field">
+                        <h:outputLabel for="length" value="Length (m)"/>
+                        <h:inputText id="length" value="#{createProjectBean.lengthMeters}"/>
+                    </div>
+                    <div class="field">
+                        <h:outputLabel for="height" value="Height (m)"/>
+                        <h:inputText id="height" value="#{createProjectBean.heightMeters}"/>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <div class="field-label-row">
+                        <h:outputLabel for="baseMaterial" value="Base Material"/>
+                        <span class="tooltip-wrapper">
+                            <span class="tooltip-trigger" tabindex="0" aria-label="Base material comparison guide">?</span>
+                            <span class="tooltip-popover" role="tooltip">
+                                <strong class="tooltip-title">Base Type Guide</strong>
+                                <table class="tooltip-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Base Type</th>
+                                            <th>Best For</th>
+                                            <th>Drainage</th>
+                                            <th>DIY Difficulty</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <ui:repeat value="#{createProjectBean.baseMaterialOptions}" var="baseOpt">
+                                            <tr>
+                                                <td><strong>#{baseOpt.name()}</strong></td>
+                                                <td>#{baseOpt.primaryDetail()}</td>
+                                                <td>#{baseOpt.secondaryDetail()}</td>
+                                                <td>#{baseOpt.tertiaryDetail()}</td>
+                                            </tr>
+                                        </ui:repeat>
+                                    </tbody>
+                                </table>
+                            </span>
+                        </span>
+                    </div>
+                    <h:selectOneMenu id="baseMaterial" value="#{createProjectBean.baseMaterial}">
+                        <f:selectItem itemLabel="-- Not specified --" itemValue=""/>
+                        <f:selectItems value="#{createProjectBean.baseMaterialOptions}" var="opt"
+                                       itemLabel="#{opt.name()}" itemValue="#{opt.name()}"
+                                       itemDescription="#{opt.toTooltipText('Best for', 'Drainage', 'DIY difficulty')}"/>
+                        <f:ajax event="change" render="baseMaterialTip"/>
+                    </h:selectOneMenu>
+                    <h:panelGroup id="baseMaterialTip" layout="block">
+                        <h:panelGroup layout="block" styleClass="option-tooltip"
+                                      rendered="#{createProjectBean.selectedBaseMaterialInfo != null}">
+                            <strong>#{createProjectBean.selectedBaseMaterialInfo.name()}:</strong>
+                            Best for: #{createProjectBean.selectedBaseMaterialInfo.primaryDetail()} |
+                            Drainage: #{createProjectBean.selectedBaseMaterialInfo.secondaryDetail()} |
+                            DIY Difficulty: #{createProjectBean.selectedBaseMaterialInfo.tertiaryDetail()}
+                        </h:panelGroup>
+                    </h:panelGroup>
+                </div>
+
+                <div class="field">
+                    <div class="field-label-row">
+                        <h:outputLabel for="roofType" value="Roof Type"/>
+                        <span class="tooltip-wrapper">
+                            <span class="tooltip-trigger" tabindex="0" aria-label="Roof type comparison guide">?</span>
+                            <span class="tooltip-popover" role="tooltip">
+                                <strong class="tooltip-title">Roof Type Guide</strong>
+                                <table class="tooltip-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Roof Design</th>
+                                            <th>Headroom &amp; Storage</th>
+                                            <th>Weather &amp; Drainage</th>
+                                            <th>Best For</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <ui:repeat value="#{createProjectBean.roofTypeOptions}" var="roofOpt">
+                                            <tr>
+                                                <td><strong>#{roofOpt.name()}</strong></td>
+                                                <td>#{roofOpt.primaryDetail()}</td>
+                                                <td>#{roofOpt.secondaryDetail()}</td>
+                                                <td>#{roofOpt.tertiaryDetail()}</td>
+                                            </tr>
+                                        </ui:repeat>
+                                    </tbody>
+                                </table>
+                            </span>
+                        </span>
+                    </div>
+                    <h:selectOneMenu id="roofType" value="#{createProjectBean.roofType}">
+                        <f:selectItem itemLabel="-- Select roof type --" itemValue=""/>
+                        <f:selectItems value="#{createProjectBean.roofTypeOptions}" var="opt"
+                                       itemLabel="#{opt.name()}" itemValue="#{opt.name()}"
+                                       itemDescription="#{opt.toTooltipText('Headroom &amp; Storage', 'Weather &amp; Drainage', 'Best for')}"/>
+                        <f:ajax event="change" render="roofTypeTip"/>
+                    </h:selectOneMenu>
+                    <h:panelGroup id="roofTypeTip" layout="block">
+                        <h:panelGroup layout="block" styleClass="option-tooltip"
+                                      rendered="#{createProjectBean.selectedRoofTypeInfo != null}">
+                            <strong>#{createProjectBean.selectedRoofTypeInfo.name()}:</strong>
+                            Headroom &amp; Storage: #{createProjectBean.selectedRoofTypeInfo.primaryDetail()} |
+                            Weather &amp; Drainage: #{createProjectBean.selectedRoofTypeInfo.secondaryDetail()} |
+                            Best for: #{createProjectBean.selectedRoofTypeInfo.tertiaryDetail()}
+                        </h:panelGroup>
+                    </h:panelGroup>
+                </div>
+
+                <div class="form-row-two">
+                    <div class="field">
+                        <h:outputLabel for="cladding" value="Cladding"/>
+                        <h:selectOneMenu id="cladding" value="#{createProjectBean.cladding}">
+                            <f:selectItem itemLabel="-- Select cladding --" itemValue=""/>
+                            <f:selectItems value="#{createProjectBean.claddingOptions}" var="clad"
+                                           itemLabel="#{clad}" itemValue="#{clad}"/>
+                        </h:selectOneMenu>
+                    </div>
+                    <div class="field">
+                        <h:outputLabel for="roofingMaterial" value="Roofing Material"/>
+                        <h:selectOneMenu id="roofingMaterial" value="#{createProjectBean.roofingMaterial}">
+                            <f:selectItem itemLabel="-- Select roofing material --" itemValue=""/>
+                            <f:selectItems value="#{createProjectBean.roofingMaterialOptions}" var="roofMat"
+                                           itemLabel="#{roofMat}" itemValue="#{roofMat}"/>
+                        </h:selectOneMenu>
+                    </div>
+                </div>
+
+                <div class="form-row-three">
+                    <div class="field">
+                        <h:outputLabel for="studSpacing" value="Framing / Stud Spacing"/>
+                        <h:selectOneMenu id="studSpacing" value="#{createProjectBean.studSpacing}">
+                            <f:selectItem itemLabel="-- Default (400mm) --" itemValue=""/>
+                            <f:selectItem itemLabel="400mm centres (standard)" itemValue="400"/>
+                            <f:selectItem itemLabel="600mm centres (wide)" itemValue="600"/>
+                        </h:selectOneMenu>
+                    </div>
+                    <div class="field">
+                        <h:outputLabel for="floorDecking" value="Floor Decking"/>
+                        <h:selectOneMenu id="floorDecking" value="#{createProjectBean.floorDecking}">
+                            <f:selectItem itemLabel="-- Default (18mm OSB) --" itemValue=""/>
+                            <f:selectItems value="#{createProjectBean.floorDeckingOptions}" var="deck"
+                                           itemLabel="#{deck}" itemValue="#{deck}"/>
+                        </h:selectOneMenu>
+                    </div>
+                    <div class="field">
+                        <h:outputLabel for="floorSupportStrategy" value="Floor Support Strategy"/>
+                        <h:selectOneMenu id="floorSupportStrategy" value="#{createProjectBean.floorSupportStrategy}">
+                            <f:selectItem itemLabel="-- Default (Deeper Timber) --" itemValue=""/>
+                            <f:selectItems value="#{createProjectBean.floorSupportStrategyOptions}" var="strat"
+                                           itemLabel="#{strat}" itemValue="#{strat}"/>
+                        </h:selectOneMenu>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <h:commandButton value="Create Project" action="#{createProjectBean.createProject}"
+                                     styleClass="btn btn-primary"/>
+                    <h:link outcome="/projects.xhtml" value="Cancel" styleClass="btn btn-secondary btn-link"/>
+                </div>
+            </h:form>
+        </section>
+    </ui:define>
+</ui:composition>
+</html>

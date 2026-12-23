@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets">
+<f:metadata>
+    <f:viewParam name="id" value="#{projectPlanBean.projectId}"/>
+    <f:viewAction action="#{projectPlanBean.init}"/>
+</f:metadata>
+<ui:composition template="/templates/layout.xhtml">
+    <ui:define name="title">Build Plan - Shed Planner</ui:define>
+    <ui:define name="content">
+        <h:panelGroup rendered="#{projectPlanBean.project != null}">
+            <section class="card plan-header">
+                <div>
+                    <h2>#{projectPlanBean.project.name()}</h2>
+                    <p class="welcome-subtitle">#{projectPlanBean.project.description()}</p>
+                </div>
+                <h:link outcome="/projects.xhtml" value="Back to Projects" styleClass="btn btn-secondary"/>
+            </section>
+
+            <h:panelGroup rendered="#{not empty projectPlanBean.project.parameters()}">
+                <section class="card">
+                    <h3>Project Parameters</h3>
+                    <table class="detail-table">
+                        <thead>
+                            <tr><th>Parameter</th><th>Value</th><th>Unit</th></tr>
+                        </thead>
+                        <tbody>
+                            <ui:repeat value="#{projectPlanBean.project.parameters()}" var="projectParam">
+                                <tr>
+                                    <td>#{projectParam.key()}</td>
+                                    <td>#{projectParam.value()}</td>
+                                    <td>#{projectParam.unit()}</td>
+                                </tr>
+                            </ui:repeat>
+                        </tbody>
+                    </table>
+                </section>
+            </h:panelGroup>
+
+            <section class="card">
+                <h2>Materials Required</h2>
+                <h:panelGroup rendered="#{empty projectPlanBean.project.materials()}">
+                    <p class="empty-state">No materials listed for this project yet.</p>
+                </h:panelGroup>
+                <h:panelGroup rendered="#{not empty projectPlanBean.project.materials()}">
+                    <table class="detail-table">
+                        <thead>
+                            <tr>
+                                <th>Material</th>
+                                <th>Quantity</th>
+                                <th>Unit</th>
+                                <th>Est. Cost</th>
+                                <th>Suggested Supplier</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <ui:repeat value="#{projectPlanBean.project.materials()}" var="mat">
+                                <tr>
+                                    <td>#{mat.name()}</td>
+                                    <td>#{mat.quantity()}</td>
+                                    <td>#{mat.unit()}</td>
+                                    <td>#{mat.estimatedCost()}</td>
+                                    <td>#{mat.suggestedSupplier()}</td>
+                                </tr>
+                            </ui:repeat>
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="3"><strong>Total Estimated Cost</strong></td>
+                                <td colspan="2"><strong>#{projectPlanBean.totalEstimatedCost}</strong></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </h:panelGroup>
+            </section>
+
+            <section class="card">
+                <h2>Build Stages</h2>
+                <h:panelGroup rendered="#{empty projectPlanBean.project.stages()}">
+                    <p class="empty-state">No build stages listed for this project yet.</p>
+                </h:panelGroup>
+                <ui:repeat value="#{projectPlanBean.project.stages()}" var="stage">
+                    <div class="stage-card">
+                        <h3>Stage #{stage.stageOrder()}: #{stage.title()}</h3>
+                        <p>#{stage.instructions()}</p>
+
+                        <div class="stage-materials">
+                            <h4>Materials Required for This Stage</h4>
+                            <h:panelGroup rendered="#{empty stage.materials()}">
+                                <p class="empty-state">No specific materials assigned to this stage.</p>
+                            </h:panelGroup>
+                            <h:panelGroup rendered="#{not empty stage.materials()}">
+                                <ul class="stage-materials-list">
+                                    <ui:repeat value="#{stage.materials()}" var="stageMat">
+                                        <li>
+                                            <strong>#{stageMat.name()}</strong>
+                                            — #{stageMat.quantity()} #{stageMat.unit()}
+                                        </li>
+                                    </ui:repeat>
+                                </ul>
+                            </h:panelGroup>
+                        </div>
+
+                        <ui:repeat value="#{stage.diagrams()}" var="diagram">
+                            <div class="diagram-box">
+                                <strong>#{diagram.title()} (#{diagram.format()})</strong>
+                                <h:panelGroup layout="block" rendered="#{projectPlanBean.isSvgDiagram(diagram)}">
+                                    <img src="#{projectPlanBean.toSvgDataUri(diagram)}"
+                                         alt="#{diagram.title()}"
+                                         class="diagram-svg"/>
+                                </h:panelGroup>
+                                <h:panelGroup layout="block" rendered="#{not projectPlanBean.isSvgDiagram(diagram)}">
+                                    <h:outputText value="#{diagram.contentRef()}" escape="true"/>
+                                </h:panelGroup>
+                            </div>
+                        </ui:repeat>
+                    </div>
+                </ui:repeat>
+            </section>
+        </h:panelGroup>
+    </ui:define>
+</ui:composition>
+</html>

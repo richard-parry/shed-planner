@@ -1,0 +1,471 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #f4f6f8;
+    color: #1f2933;
+    line-height: 1.5;
+}
+
+.app-header {
+    background: #2c4c3b;
+    color: #ffffff;
+    padding: 0.9rem 1.5rem;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12);
+    position: relative;
+    z-index: 20;
+}
+
+.header-inner {
+    max-width: 1080px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+}
+
+.brand {
+    margin: 0;
+    font-size: 1.35rem;
+}
+
+.brand-link {
+    color: #ffffff;
+    text-decoration: none;
+}
+
+.brand-link:hover,
+.brand-link:focus {
+    text-decoration: underline;
+}
+
+.hamburger-menu {
+    position: relative;
+}
+
+.hamburger-btn {
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    width: 34px;
+    height: 34px;
+    padding: 6px;
+    border-radius: 5px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.hamburger-btn::-webkit-details-marker {
+    display: none;
+}
+
+.hamburger-btn:hover,
+.hamburger-btn:focus {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.hamburger-bar {
+    display: block;
+    width: 100%;
+    height: 2px;
+    background: #ffffff;
+    border-radius: 1px;
+}
+
+.hamburger-dropdown {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    left: 0;
+    min-width: 190px;
+    background: #ffffff;
+    border: 1px solid #d9e2ec;
+    border-radius: 6px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+    padding: 0.35rem 0;
+    z-index: 40;
+}
+
+.menu-item {
+    display: block;
+    padding: 0.6rem 1rem;
+    color: #1f2933;
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 0.95rem;
+}
+
+.menu-item:hover,
+.menu-item:focus {
+    background: #eef4f0;
+    color: #2c4c3b;
+}
+
+.header-nav {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.user-greeting {
+    font-size: 0.95rem;
+}
+
+.container {
+    max-width: 1080px;
+    margin: 2rem auto;
+    padding: 0 1.25rem;
+}
+
+.card {
+    background: #ffffff;
+    border-radius: 8px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.welcome-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.welcome-header h2 {
+    margin: 0 0 0.25rem 0;
+}
+
+.welcome-subtitle {
+    margin: 0;
+    color: #52606d;
+    font-size: 0.95rem;
+}
+
+.auth-card {
+    max-width: 440px;
+    margin: 2rem auto;
+}
+
+.form-grid {
+    display: grid;
+    gap: 0.95rem;
+}
+
+.form-row-two {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.9rem;
+}
+
+.form-row-three {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.9rem;
+}
+
+.field label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+    font-size: 0.9rem;
+}
+
+.field-label-row {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-bottom: 0.25rem;
+}
+
+.field-label-row label {
+    margin-bottom: 0;
+}
+
+.field input,
+.field textarea,
+.field select {
+    width: 100%;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid #cbd2d9;
+    border-radius: 5px;
+    font: inherit;
+    background: #ffffff;
+}
+
+.tooltip-wrapper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.tooltip-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    background: #2c4c3b;
+    color: #ffffff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: help;
+}
+
+.tooltip-popover {
+    display: none;
+    position: absolute;
+    top: calc(100% + 0.45rem);
+    left: 0;
+    width: min(680px, 85vw);
+    padding: 0.85rem;
+    background: #1f2933;
+    color: #f4f6f8;
+    border-radius: 6px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+    z-index: 30;
+}
+
+.tooltip-wrapper:hover .tooltip-popover,
+.tooltip-wrapper:focus-within .tooltip-popover {
+    display: block;
+}
+
+.tooltip-title {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-size: 0.9rem;
+    color: #ffffff;
+}
+
+.tooltip-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+}
+
+.tooltip-table th,
+.tooltip-table td {
+    text-align: left;
+    padding: 0.35rem 0.5rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+    vertical-align: top;
+}
+
+.tooltip-table th {
+    color: #cfe0d6;
+    font-weight: 600;
+}
+
+.option-tooltip {
+    margin-top: 0.4rem;
+    padding: 0.55rem 0.75rem;
+    background: #eef4f0;
+    border-left: 3px solid #2c4c3b;
+    border-radius: 0 4px 4px 0;
+    font-size: 0.85rem;
+    color: #243b2f;
+}
+
+.form-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.25rem;
+}
+
+.btn {
+    display: inline-block;
+    padding: 0.55rem 1.1rem;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.92rem;
+    text-decoration: none;
+}
+
+.btn-primary {
+    background: #2c4c3b;
+    color: #ffffff;
+}
+
+.btn-primary:hover {
+    background: #223b2e;
+}
+
+.btn-secondary {
+    background: #e4e7eb;
+    color: #1f2933;
+}
+
+.btn-secondary:hover {
+    background: #cbd2d9;
+}
+
+.messages {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 1rem 0;
+}
+
+.msg-info {
+    background: #e6f4ea;
+    color: #1b5e20;
+    border-left: 4px solid #2e7d32;
+    padding: 0.65rem 1rem;
+    border-radius: 4px;
+    margin-bottom: 0.5rem;
+}
+
+.msg-error {
+    background: #fdecea;
+    color: #8a1c1c;
+    border-left: 4px solid #c62828;
+    padding: 0.65rem 1rem;
+    border-radius: 4px;
+    margin-bottom: 0.5rem;
+}
+
+.project-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1.25rem;
+}
+
+.project-tile {
+    background: #ffffff;
+    border: 1px solid #d9e2ec;
+    border-radius: 8px;
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.project-tile h3 {
+    margin: 0 0 0.45rem 0;
+    color: #2c4c3b;
+}
+
+.project-tile p {
+    margin: 0 0 0.75rem 0;
+    color: #52606d;
+}
+
+.project-meta {
+    font-size: 0.8rem;
+    color: #7b8794;
+    margin-bottom: 0.85rem;
+}
+
+.detail-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 0.5rem;
+}
+
+.detail-table th,
+.detail-table td {
+    text-align: left;
+    padding: 0.5rem 0.65rem;
+    border-bottom: 1px solid #e4e7eb;
+}
+
+.detail-table tfoot td {
+    border-top: 2px solid #cbd2d9;
+    border-bottom: none;
+    background: #f9fafb;
+}
+
+.plan-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.plan-header h2 {
+    margin: 0 0 0.25rem 0;
+}
+
+.stage-card {
+    border-left: 4px solid #2c4c3b;
+    padding: 0.9rem 1.1rem;
+    margin-bottom: 1rem;
+    background: #f9fafb;
+    border-radius: 0 6px 6px 0;
+}
+
+.stage-card h3 {
+    margin: 0 0 0.45rem 0;
+    color: #2c4c3b;
+}
+
+.stage-materials {
+    margin: 0.75rem 0;
+    padding: 0.65rem 0.85rem;
+    background: #eef4f0;
+    border-radius: 5px;
+}
+
+.stage-materials h4 {
+    margin: 0 0 0.35rem 0;
+    font-size: 0.9rem;
+    color: #243b2f;
+}
+
+.stage-materials-list {
+    margin: 0;
+    padding-left: 1.25rem;
+    font-size: 0.92rem;
+}
+
+.diagram-box {
+    margin-top: 0.5rem;
+    padding: 0.5rem;
+    background: #ffffff;
+    border: 1px solid #d9e2ec;
+    border-radius: 4px;
+}
+
+.diagram-svg {
+    display: block;
+    width: 100%;
+    max-width: 520px;
+    height: auto;
+    margin: 0.5rem auto 0 auto;
+}
+
+.alt-link {
+    margin-top: 1rem;
+    font-size: 0.9rem;
+}
+
+.empty-state {
+    color: #52606d;
+    font-style: italic;
+}
+
+@media (max-width: 640px) {
+    .form-row-two,
+    .form-row-three {
+        grid-template-columns: 1fr;
+    }
+}

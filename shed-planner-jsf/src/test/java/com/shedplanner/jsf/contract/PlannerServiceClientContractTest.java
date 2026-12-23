@@ -1,0 +1,84 @@
+package com.shedplanner.jsf.contract;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.shedplanner.jsf.client.AdminCatalogClient;
+import com.shedplanner.jsf.client.PlannerServiceClient;
+import com.shedplanner.jsf.client.RemoteServiceException;
+import com.shedplanner.jsf.dto.CatalogMaterialDto;
+import com.shedplanner.jsf.dto.CreateProjectRequest;
+import com.shedplanner.jsf.dto.ProjectDetailDto;
+import com.shedplanner.jsf.dto.ProjectParameterDto;
+import com.shedplanner.jsf.dto.ProjectSummaryDto;
+import com.shedplanner.jsf.dto.SupplierDto;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.cloud.contract.stubrunner.spring.AutoConfigureStubRunner;
+import org.springframework.cloud.contract.stubrunner.spring.StubRunnerPort;
+import org.springframework.cloud.contract.stubrunner.spring.StubRunnerProperties;
+import org.springframework.web.client.RestClient;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
+@AutoConfigureStubRunner(
+    ids = "com.shedplanner:shed-planner-service:+:stubs:0",
+    stubsMode = StubRunnerProperties.StubsMode.LOCAL)
+class PlannerServiceClientContractTest {
+
+  private static final UUID PROJECT_ID = UUID.fromString("22222222-2222-2222-2222-222222222222");
+
+  @StubRunnerPort("shed-planner-service")
+  private int serviceStubPort;
+
+  @Test
+  void projectOperationsMatchPlannerServiceContract() {
+    RestClient restClient =
+        RestClient.builder().baseUrl("http://localhost:" + serviceStubPort).build();
+    PlannerServiceClient client = new PlannerServiceClient(restClient);
+    AdminCatalogClient adminClient = new AdminCatalogClient(restClient);
+
+    List<ProjectSummaryDto> projects = client.listProjects("valid-token");
+    assertThat(projects).hasSize(1);
+    assertThat(projects.get(0).id()).isEqualTo(PROJECT_ID);
+    assertThat(projects.get(0).name()).isEqualTo("Garden Tool Shed");
+
+    CreateProjectRequest request =
+        new CreateProjectRequest(
+            "Garden Tool Shed",
+            "Compact 2m by 3m timber shed",
+            List.of(
+                new ProjectParameterDto("width", "2.0", "m"),
+                new ProjectParameterDto("length", "3.0", "m")));
+    ProjectDetailDto created = client.createProject("valid-token", request);
+    assertThat(created.id()).isEqualTo(PROJECT_ID);
+    assertThat(created.materials()).isNotEmpty();
+    assertThat(created.stages()).isNotEmpty();
+
+    ProjectDetailDto fetched = client.getProject("valid-token", PROJECT_ID);
+    assertThat(fetched.id()).isEqualTo(PROJECT_ID);
+    assertThat(fetched.stages().get(0).materials())
+        .extracting("name")
+        .containsExactly("Concrete Foundation Blocks");
+    assertThat(fetched.stages().get(0).diagrams()).isNotEmpty();
+
+    assertThatThrownBy(() -> client.listProjects(""))
+        .isInstanceOf(RemoteServiceException.class)
+        .extracting("statusCode")
+        .isEqualTo(401);
+
+    List<SupplierDto> suppliers = adminClient.listSuppliers("admin-token");
+    assertThat(suppliers).hasSize(1);
+    assertThat(suppliers.get(0).name()).isEqualTo("Travis Perkins");
+
+    List<CatalogMaterialDto> materials = adminClient.listMaterials("admin-token");
+    assertThat(materials).hasSize(1);
+    assertThat(materials.get(0).materialKey()).isEqualTo("osb3_18mm");
+
+    assertThatThrownBy(() -> adminClient.listSuppliers("valid-token"))
+        .isInstanceOf(RemoteServiceException.class)
+        .extracting("statusCode")
+        .isEqualTo(403);
+  }
+}

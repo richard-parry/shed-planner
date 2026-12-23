@@ -22,3 +22,22 @@
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
+
+# Local H2 database files
+data/
+*.mv.db
+*.trace.db
+
+# Runtime service logs
+logs/
+
+# Maven build outputs
+target/
+
+# OWASP Dependency-Check local database cache
+.dependency-check-data/
+
+# IDE metadata
+.idea/
+*.iml
+.vscode/

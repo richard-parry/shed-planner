@@ -1,0 +1,18 @@
+description: Register a new user account
+request:
+  method: POST
+  url: /api/auth/register
+  headers:
+    Content-Type: application/json
+  body:
+    username: alice
+    email: alice@example.com
+    password: password123
+response:
+  status: 201
+  headers:
+    Content-Type: application/json
+  body:
+    token: valid-token
+    userId: 11111111-1111-1111-1111-111111111111
+    username: alice

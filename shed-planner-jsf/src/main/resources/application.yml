@@ -1,0 +1,25 @@
+server:
+  port: 8080
+
+shed:
+  admin:
+    username: ${SHED_ADMIN_USERNAME:admin}
+  h2:
+    cookie-secure: ${SHED_H2_COOKIE_SECURE:false}
+  services:
+    auth-base-url: ${SHED_AUTH_BASE_URL:http://localhost:8081}
+    planner-base-url: ${SHED_PLANNER_BASE_URL:http://localhost:8082}
+
+joinfaces:
+  faces:
+    project-stage: Development
+
+spring:
+  application:
+    name: shed-planner-jsf
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

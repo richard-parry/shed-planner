@@ -1,0 +1,17 @@
+description: Authenticate an existing user account
+request:
+  method: POST
+  url: /api/auth/login
+  headers:
+    Content-Type: application/json
+  body:
+    username: alice
+    password: password123
+response:
+  status: 200
+  headers:
+    Content-Type: application/json
+  body:
+    token: valid-token
+    userId: 11111111-1111-1111-1111-111111111111
+    username: alice

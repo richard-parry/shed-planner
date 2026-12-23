@@ -1,0 +1,99 @@
+package com.shedplanner.service.controller;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.shedplanner.service.config.SecurityConfig;
+import com.shedplanner.service.dto.ProjectDetailDto;
+import com.shedplanner.service.dto.ProjectSummaryDto;
+import com.shedplanner.service.security.AuthClient;
+import com.shedplanner.service.security.AuthTokenFilter;
+import com.shedplanner.service.security.AuthenticatedUser;
+import com.shedplanner.service.service.ProjectNotFoundException;
+import com.shedplanner.service.service.ProjectService;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+@WebMvcTest(controllers = {ProjectController.class, GlobalExceptionHandler.class})
+@Import({SecurityConfig.class, AuthTokenFilter.class})
+class ProjectControllerTest {
+
+  private static final UUID PROJECT_ID = UUID.fromString("22222222-2222-2222-2222-222222222222");
+
+  @Autowired private MockMvc mockMvc;
+
+  @MockitoBean private AuthClient authClient;
+  @MockitoBean private ProjectService projectService;
+
+  @Test
+  void rejectsUnauthenticatedRequestWith401() throws Exception {
+    mockMvc
+        .perform(get("/api/projects"))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.error").value("UNAUTHORIZED"));
+  }
+
+  @Test
+  void listsCreatesGetsAndHandlesErrors() throws Exception {
+    when(authClient.validateBearerToken("tok"))
+        .thenReturn(Optional.of(new AuthenticatedUser("u1", "alice")));
+    Instant now = Instant.parse("2026-01-15T10:00:00Z");
+    when(projectService.listProjectsForUser("u1"))
+        .thenReturn(List.of(new ProjectSummaryDto(PROJECT_ID, "Shed", "Desc", now)));
+    when(projectService.createProject(eq("u1"), any()))
+        .thenReturn(
+            new ProjectDetailDto(
+                PROJECT_ID, "u1", "Shed", "Desc", now, List.of(), List.of(), List.of()));
+    when(projectService.getProjectForUser(PROJECT_ID, "u1"))
+        .thenThrow(new ProjectNotFoundException("Not found"));
+
+    mockMvc
+        .perform(get("/api/projects").header(HttpHeaders.AUTHORIZATION, "Bearer tok"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[0].name").value("Shed"));
+
+    mockMvc
+        .perform(
+            post("/api/projects")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer tok")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {"name":"Shed","description":"Desc","parameters":[]}
+                    """))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.ownerId").value("u1"));
+
+    mockMvc
+        .perform(
+            post("/api/projects")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer tok")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {"name":"","description":"","parameters":[]}
+                    """))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.error").value("VALIDATION_ERROR"));
+
+    mockMvc
+        .perform(get("/api/projects/" + PROJECT_ID).header(HttpHeaders.AUTHORIZATION, "Bearer tok"))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.error").value("NOT_FOUND"));
+  }
+}

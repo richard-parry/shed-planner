@@ -1,0 +1,12 @@
+description: Reject unauthenticated requests to list projects
+priority: 5
+request:
+  method: GET
+  url: /api/projects
+response:
+  status: 401
+  headers:
+    Content-Type: application/json
+  body:
+    error: UNAUTHORIZED
+    message: Authentication required
