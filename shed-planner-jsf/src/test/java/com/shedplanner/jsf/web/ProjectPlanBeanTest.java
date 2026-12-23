@@ -63,6 +63,8 @@ class ProjectPlanBeanTest {
             "Garden Shed",
             "Desc",
             Instant.now(),
+            "<svg id='f'/>",
+            "<svg id='s'/>",
             List.of(),
             List.of(
                 new MaterialItemDto(
@@ -76,7 +78,8 @@ class ProjectPlanBeanTest {
                     "Foundation",
                     "Lay blocks",
                     List.of(new StageMaterialDto("Blocks", new BigDecimal("12"), "blocks")),
-                    List.of())));
+                    List.of())),
+            List.of());
     when(client.getProject("tok", PROJECT_ID)).thenReturn(detail);
 
     assertThat(bean.init()).isNull();
@@ -107,5 +110,36 @@ class ProjectPlanBeanTest {
     assertThat(bean.isSvgDiagram(txt)).isFalse();
     assertThat(bean.isSvgDiagram(bad)).isFalse();
     assertThat(bean.toSvgDataUri(bad)).isEmpty();
+    assertThat(bean.hasSvg("<svg/>")).isTrue();
+    assertThat(bean.toSvgDataUri("<svg/>")).startsWith("data:image/svg+xml;base64,");
+  }
+
+  @Test
+  void parsesStructuredAndLegacyInstructions() {
+    assertThat(bean.parseInstructions(null)).isEmpty();
+    assertThat(bean.parseInstructions("   ")).isEmpty();
+
+    String formatted =
+        """
+        Overview:
+        Build the foundation carefully.
+
+        Step-by-Step Guide:
+        1. Clear and level the site.
+        12. Double-check diagonals.
+
+        Design & Material Notes:
+        - Use 150mm DPC strips.
+        """;
+
+    assertThat(bean.parseInstructions(formatted))
+        .containsExactly(
+            new ProjectPlanBean.InstructionLine("HEADING", "Overview:"),
+            new ProjectPlanBean.InstructionLine("PARAGRAPH", "Build the foundation carefully."),
+            new ProjectPlanBean.InstructionLine("HEADING", "Step-by-Step Guide:"),
+            new ProjectPlanBean.InstructionLine("STEP", "1. Clear and level the site."),
+            new ProjectPlanBean.InstructionLine("STEP", "12. Double-check diagonals."),
+            new ProjectPlanBean.InstructionLine("HEADING", "Design & Material Notes:"),
+            new ProjectPlanBean.InstructionLine("BULLET", "Use 150mm DPC strips."));
   }
 }

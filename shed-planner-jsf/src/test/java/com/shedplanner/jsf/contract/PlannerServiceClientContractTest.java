@@ -43,6 +43,8 @@ class PlannerServiceClientContractTest {
     assertThat(projects).hasSize(1);
     assertThat(projects.get(0).id()).isEqualTo(PROJECT_ID);
     assertThat(projects.get(0).name()).isEqualTo("Garden Tool Shed");
+    assertThat(projects.get(0).frontViewSvg()).isEqualTo("<svg/>");
+    assertThat(projects.get(0).sideViewSvg()).isEqualTo("<svg/>");
 
     CreateProjectRequest request =
         new CreateProjectRequest(
@@ -53,8 +55,11 @@ class PlannerServiceClientContractTest {
                 new ProjectParameterDto("length", "3.0", "m")));
     ProjectDetailDto created = client.createProject("valid-token", request);
     assertThat(created.id()).isEqualTo(PROJECT_ID);
+    assertThat(created.frontViewSvg()).isEqualTo("<svg/>");
+    assertThat(created.sideViewSvg()).isEqualTo("<svg/>");
     assertThat(created.materials()).isNotEmpty();
     assertThat(created.stages()).isNotEmpty();
+    assertThat(created.cutList()).isNotEmpty();
 
     ProjectDetailDto fetched = client.getProject("valid-token", PROJECT_ID);
     assertThat(fetched.id()).isEqualTo(PROJECT_ID);
@@ -62,6 +67,8 @@ class PlannerServiceClientContractTest {
         .extracting("name")
         .containsExactly("Concrete Foundation Blocks");
     assertThat(fetched.stages().get(0).diagrams()).isNotEmpty();
+    assertThat(fetched.cutList()).isNotEmpty();
+    assertThat(fetched.cutList().get(0).component()).isEqualTo("Internal Floor Joists");
 
     assertThatThrownBy(() -> client.listProjects(""))
         .isInstanceOf(RemoteServiceException.class)

@@ -37,11 +37,18 @@ class ProjectsBeanTest {
     assertThat(bean.init()).isEqualTo("/login.xhtml?faces-redirect=true");
 
     session.login(new AuthResponse("tok", "u1", "alice"));
-    ProjectSummaryDto summary = new ProjectSummaryDto(PROJECT_ID, "Shed", "Desc", Instant.now());
+    ProjectSummaryDto summary =
+        new ProjectSummaryDto(
+            PROJECT_ID, "Shed", "Desc", Instant.now(), "<svg id='f'/>", "<svg id='s'/>");
     when(client.listProjects("tok")).thenReturn(List.of(summary));
 
     assertThat(bean.init()).isNull();
     assertThat(bean.getProjects()).containsExactly(summary);
+    assertThat(bean.hasSvg("<svg id='f'/>")).isTrue();
+    assertThat(bean.hasSvg("not-svg")).isFalse();
+    assertThat(bean.hasSvg(null)).isFalse();
+    assertThat(bean.toSvgDataUri("<svg id='f'/>")).startsWith("data:image/svg+xml;base64,");
+    assertThat(bean.toSvgDataUri("not-svg")).isEmpty();
   }
 
   @Test

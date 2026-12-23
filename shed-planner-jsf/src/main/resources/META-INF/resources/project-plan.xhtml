@@ -19,6 +19,28 @@
                 <h:link outcome="/projects.xhtml" value="Back to Projects" styleClass="btn btn-secondary"/>
             </section>
 
+            <h:panelGroup rendered="#{projectPlanBean.hasSvg(projectPlanBean.project.frontViewSvg()) or projectPlanBean.hasSvg(projectPlanBean.project.sideViewSvg())}">
+                <section class="card">
+                    <h3>Finished Shed Elevations</h3>
+                    <div class="elevation-grid">
+                        <h:panelGroup layout="block" styleClass="tile-diagram-card"
+                                      rendered="#{projectPlanBean.hasSvg(projectPlanBean.project.frontViewSvg())}">
+                            <span class="tile-diagram-label">Front View</span>
+                            <img src="#{projectPlanBean.toSvgDataUri(projectPlanBean.project.frontViewSvg())}"
+                                 alt="#{projectPlanBean.project.name()} front view"
+                                 class="tile-diagram-svg"/>
+                        </h:panelGroup>
+                        <h:panelGroup layout="block" styleClass="tile-diagram-card"
+                                      rendered="#{projectPlanBean.hasSvg(projectPlanBean.project.sideViewSvg())}">
+                            <span class="tile-diagram-label">Side View</span>
+                            <img src="#{projectPlanBean.toSvgDataUri(projectPlanBean.project.sideViewSvg())}"
+                                 alt="#{projectPlanBean.project.name()} side view"
+                                 class="tile-diagram-svg"/>
+                        </h:panelGroup>
+                    </div>
+                </section>
+            </h:panelGroup>
+
             <h:panelGroup rendered="#{not empty projectPlanBean.project.parameters()}">
                 <section class="card">
                     <h3>Project Parameters</h3>
@@ -76,6 +98,40 @@
                 </h:panelGroup>
             </section>
 
+            <h:panelGroup rendered="#{not empty projectPlanBean.project.cutList()}">
+                <section class="card">
+                    <h2>Cut List</h2>
+                    <div class="table-scroll">
+                        <table class="detail-table cut-list-table">
+                            <thead>
+                                <tr>
+                                    <th>Stage</th>
+                                    <th>Component</th>
+                                    <th>Material</th>
+                                    <th>Qty</th>
+                                    <th>Cut Size</th>
+                                    <th>Stock / Source</th>
+                                    <th>Notes</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <ui:repeat value="#{projectPlanBean.project.cutList()}" var="cut">
+                                    <tr>
+                                        <td>#{cut.stage()}</td>
+                                        <td><strong>#{cut.component()}</strong></td>
+                                        <td>#{cut.material()}</td>
+                                        <td>#{cut.quantity()}</td>
+                                        <td>#{cut.cutDimensions()}</td>
+                                        <td>#{cut.stockSource()}</td>
+                                        <td>#{cut.notes()}</td>
+                                    </tr>
+                                </ui:repeat>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </h:panelGroup>
+
             <section class="card">
                 <h2>Build Stages</h2>
                 <h:panelGroup rendered="#{empty projectPlanBean.project.stages()}">
@@ -84,7 +140,22 @@
                 <ui:repeat value="#{projectPlanBean.project.stages()}" var="stage">
                     <div class="stage-card">
                         <h3>Stage #{stage.stageOrder()}: #{stage.title()}</h3>
-                        <p>#{stage.instructions()}</p>
+                        <div class="stage-instructions">
+                            <ui:repeat value="#{projectPlanBean.parseInstructions(stage.instructions())}" var="line">
+                                <h:panelGroup rendered="#{line.type() eq 'HEADING'}">
+                                    <h4 class="instruction-heading">#{line.text()}</h4>
+                                </h:panelGroup>
+                                <h:panelGroup rendered="#{line.type() eq 'STEP'}">
+                                    <div class="instruction-step">#{line.text()}</div>
+                                </h:panelGroup>
+                                <h:panelGroup rendered="#{line.type() eq 'BULLET'}">
+                                    <div class="instruction-bullet">&#8226; #{line.text()}</div>
+                                </h:panelGroup>
+                                <h:panelGroup rendered="#{line.type() eq 'PARAGRAPH'}">
+                                    <p class="instruction-paragraph">#{line.text()}</p>
+                                </h:panelGroup>
+                            </ui:repeat>
+                        </div>
 
                         <div class="stage-materials">
                             <h4>Materials Required for This Stage</h4>

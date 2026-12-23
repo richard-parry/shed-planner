@@ -13,6 +13,19 @@
             <h2>Create New Project</h2>
             <p class="welcome-subtitle">Enter your shed details below. Dimensions and build options are optional.</p>
             <h:form id="createProjectForm" styleClass="form-grid">
+                <h:panelGroup layout="block" styleClass="field"
+                              rendered="#{not empty projectTemplateBean.existingProjects}">
+                    <h:outputLabel for="templateProject" value="Base Off Existing Project (Optional)"/>
+                    <h:selectOneMenu id="templateProject" value="#{projectTemplateBean.sourceProjectId}">
+                        <f:selectItem itemLabel="-- Start from scratch --" itemValue=""/>
+                        <f:selectItems value="#{projectTemplateBean.existingProjects}" var="existingProj"
+                                       itemLabel="#{existingProj.name()}" itemValue="#{existingProj.id().toString()}"/>
+                        <f:ajax event="change" execute="@this"
+                                listener="#{projectTemplateBean.loadFromExistingProject}"
+                                render="projectParametersPanel"/>
+                    </h:selectOneMenu>
+                </h:panelGroup>
+
                 <div class="field">
                     <h:outputLabel for="name" value="Project Name"/>
                     <h:inputText id="name" value="#{createProjectBean.name}" required="true"
@@ -26,6 +39,7 @@
                     <h:message for="description" styleClass="msg-error"/>
                 </div>
 
+                <h:panelGroup id="projectParametersPanel" layout="block" styleClass="form-grid">
                 <div class="form-row-three">
                     <div class="field">
                         <h:outputLabel for="width" value="Width (m)"/>
@@ -182,6 +196,7 @@
                         </h:selectOneMenu>
                     </div>
                 </div>
+                </h:panelGroup>
 
                 <div class="form-actions">
                     <h:commandButton value="Create Project" action="#{createProjectBean.createProject}"

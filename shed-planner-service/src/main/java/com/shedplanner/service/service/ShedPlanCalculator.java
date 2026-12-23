@@ -1,22 +1,25 @@
 package com.shedplanner.service.service;
 
 import com.shedplanner.service.service.RoofPlanCalculator.RoofCalc;
+import com.shedplanner.service.service.ShedCalculationResult.BirdsmouthSpec;
 import com.shedplanner.service.service.ShedCalculationResult.FloorSupportOption;
+import com.shedplanner.service.service.ShedCalculationResult.SheetMaterialPlan;
+import com.shedplanner.service.service.ShedCalculationResult.TimberFramePlan;
 import com.shedplanner.service.service.UkSpanTables.TimberSection;
+import com.shedplanner.service.service.WallPlanCalculator.WallCalc;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
-/** Pure engineering calculator producing material quantities from shed parameters. */
+/** Pure engineering calculator producing material quantities, stock plans, and cut geometry. */
 public final class ShedPlanCalculator {
 
   private static final double OSB_SHEET_AREA_M2 = 2.44 * 1.22;
   private static final double FLOORING_BOARD_AREA_M2 = 2.40 * 0.60;
   private static final double STANDARD_WASTE_FACTOR = 1.10;
-  private static final double FEATHER_BOARD_WASTE_FACTOR = 1.15;
-  private static final double DOOR_OPENING_AREA_M2 = 0.85 * 1.90;
   private static final double MAX_BEARER_SUPPORT_SPACING_M = 1.5;
-  private static final double MEMBRANE_ROLL_AREA_M2 = 37.5;
-  private static final double CLADDING_NAILS_M2_PER_PACK = 25.0;
   private static final double SCREWS_M2_PER_BOX = 25.0;
+  private static final double TWO_ROW_NOGGIN_WIDTH_M = 2.4;
 
   private ShedPlanCalculator() {}
 
@@ -37,23 +40,36 @@ public final class ShedPlanCalculator {
     FloorSupportOption selectedFloor = selectFloorOption(params, deeperOption, moreSupportsOption);
     int activeSupports = params.isSolidBase() ? 0 : selectedFloor.totalSupports();
     int activeBearerRows = params.isSolidBase() ? 0 : selectedFloor.bearerRows();
-    int bearerLinearM =
-        params.isSolidBase()
-            ? 0
-            : (int) Math.ceil(activeBearerRows * UkSpanTables.roundToStockLength(length));
+    TimberFramePlan bearerTimberPlan = computeBearerTimberPlan(activeBearerRows, length);
 
     int floorJoistCount = (int) Math.ceil(length / spacingM) + 1;
-    double floorTimberM =
-        floorJoistCount * UkSpanTables.roundToStockLength(width)
-            + 2.0 * UkSpanTables.roundToStockLength(length);
-    int floorJoistLinearM = (int) Math.ceil(floorTimberM);
+    TimberFramePlan floorTimberPlan =
+        computeFloorTimberPlan(selectedFloor.section(), floorJoistCount, width, length, spacingMm);
     int joistHangers = floorJoistCount * 2;
 
-    int osb18FloorSheets = ceilSheets(floorArea, STANDARD_WASTE_FACTOR, OSB_SHEET_AREA_M2);
-    int flooring22Boards = ceilSheets(floorArea, STANDARD_WASTE_FACTOR, FLOORING_BOARD_AREA_M2);
+    int osb18FloorSheets = ceilSheets(floorArea, OSB_SHEET_AREA_M2);
+    int flooring22Boards = ceilSheets(floorArea, FLOORING_BOARD_AREA_M2);
+    SheetMaterialPlan floorDeckPlan =
+        SheetMaterialCalculator.buildFloorDeckPlan(
+            params, width, length, osb18FloorSheets, flooring22Boards);
 
     RoofCalc roof = RoofPlanCalculator.computeRoof(params, width, length, spacingMm, spacingM);
-    WallCalc wall = computeWalls(params, width, length, height, spacingMm, spacingM, roof);
+    WallCalc wall =
+        WallPlanCalculator.computeWalls(params, width, length, height, spacingMm, spacingM, roof);
+    BirdsmouthSpec birdsmouthSpec =
+        RoofPlanCalculator.computeBirdsmouth(
+            roof.pitchDegrees(),
+            roof.rafterSection().depthMm(),
+            wall.studSection().depthMm(),
+            roof.overhangAlongSlopeMm(),
+            roof.isMonoPitch());
+    TimberFramePlan roofTimberPlan = computeRoofTimberPlan(params, roof, width, spacingMm);
+
+    SheetMaterialPlan wallSheathingPlan =
+        SheetMaterialCalculator.buildWallSheathingPlan(
+            wall.netWallAreaM2(), wall.osb9Sheets(), wall.heightSpec());
+    SheetMaterialPlan roofSheathingPlan =
+        SheetMaterialCalculator.buildRoofSheathingPlan(roof, roof.osb18Sheets());
 
     int totalScrewsBoxes =
         Math.max(
@@ -70,15 +86,15 @@ public final class ShedPlanCalculator {
         selectedFloor,
         activeSupports,
         activeBearerRows,
-        bearerLinearM,
+        bearerTimberPlan.totalPurchasedLinearMeters(),
         floorJoistCount,
-        floorJoistLinearM,
+        floorTimberPlan.totalPurchasedLinearMeters(),
         joistHangers,
         osb18FloorSheets,
         flooring22Boards,
         wall.studSection(),
         wall.studCount(),
-        wall.timberLinearMeters(),
+        wall.timberPlan().totalPurchasedLinearMeters(),
         wall.netWallAreaM2(),
         wall.osb9Sheets(),
         wall.claddingAreaM2(),
@@ -90,12 +106,93 @@ public final class ShedPlanCalculator {
         roof.roofAreaM2(),
         roof.rafterSection(),
         roof.rafterMemberCount(),
-        roof.timberLinearMeters(),
+        roofTimberPlan.totalPurchasedLinearMeters(),
         roof.requiresPurlin(),
         roof.osb18Sheets(),
         roof.coveringKey(),
         roof.coveringQuantity(),
-        totalScrewsBoxes);
+        totalScrewsBoxes,
+        roof.roofLengthM(),
+        roof.rafterCutLengthM(),
+        roof.secondaryRafterLengthM(),
+        wall.heightSpec(),
+        birdsmouthSpec,
+        bearerTimberPlan,
+        floorTimberPlan,
+        wall.timberPlan(),
+        roofTimberPlan,
+        floorDeckPlan,
+        wallSheathingPlan,
+        roofSheathingPlan);
+  }
+
+  private static TimberFramePlan computeBearerTimberPlan(int activeBearerRows, double lengthM) {
+    if (activeBearerRows <= 0) {
+      return TimberStockOptimizer.optimizeTimber("100x100mm Treated Timber", List.of(), 0, 0);
+    }
+    List<Integer> cuts = new ArrayList<>();
+    List<Integer> singleRun = StockRunSplitter.splitRunToStock((int) Math.round(lengthM * 1000.0));
+    for (int r = 0; r < activeBearerRows; r++) {
+      cuts.addAll(singleRun);
+    }
+    return TimberStockOptimizer.optimizeTimber("100x100mm Treated Timber", cuts, 0, 0);
+  }
+
+  private static TimberFramePlan computeFloorTimberPlan(
+      TimberSection section, int floorJoistCount, double widthM, double lengthM, int spacingMm) {
+    List<Integer> cuts = new ArrayList<>();
+    List<Integer> rimPieces = StockRunSplitter.splitRunToStock((int) Math.round(lengthM * 1000.0));
+    cuts.addAll(rimPieces);
+    cuts.addAll(rimPieces);
+
+    int internalJoistLen =
+        Math.max(100, (int) Math.round(widthM * 1000.0) - 2 * section.thicknessMm());
+    for (int i = 0; i < floorJoistCount; i++) {
+      cuts.add(internalJoistLen);
+    }
+    int nogginRows = widthM > TWO_ROW_NOGGIN_WIDTH_M ? 2 : 1;
+    int nogginCount = nogginRows * Math.max(1, floorJoistCount - 1);
+    int nogginLen = Math.max(100, spacingMm - section.thicknessMm());
+    return TimberStockOptimizer.optimizeTimber(
+        section.displayLabel(), cuts, nogginCount, nogginLen);
+  }
+
+  private static TimberFramePlan computeRoofTimberPlan(
+      ShedParameters params, RoofCalc roof, double widthM, int spacingMm) {
+    TimberSection section = roof.rafterSection();
+    List<Integer> cuts = new ArrayList<>();
+    int rafterCutMm = (int) Math.round(roof.rafterCutLengthM() * 1000.0);
+    for (int i = 0; i < roof.rafterMemberCount(); i++) {
+      cuts.add(rafterCutMm);
+    }
+    int blockingBays =
+        roof.isMonoPitch()
+            ? Math.max(1, roof.rafterMemberCount() - 1)
+            : addPitchedRoofMembers(cuts, params, roof, widthM);
+    int nogginLen = Math.max(100, spacingMm - section.thicknessMm());
+    return TimberStockOptimizer.optimizeTimber(
+        section.displayLabel(), cuts, 2 * blockingBays, nogginLen);
+  }
+
+  private static int addPitchedRoofMembers(
+      List<Integer> cuts, ShedParameters params, RoofCalc roof, double widthM) {
+    String lowerRoof = params.roofType().toLowerCase(Locale.ROOT);
+    int pairs = roof.rafterMemberCount() / 2;
+    boolean isGambrel = lowerRoof.contains("barn") || lowerRoof.contains("gambrel");
+    if (isGambrel) {
+      int upperCutMm = (int) Math.round(roof.secondaryRafterLengthM() * 1000.0);
+      for (int i = 0; i < roof.rafterMemberCount(); i++) {
+        cuts.add(upperCutMm);
+      }
+    }
+    cuts.addAll(StockRunSplitter.splitRunToStock((int) Math.round(roof.roofLengthM() * 1000.0)));
+    double tieSpanM = isGambrel ? widthM * 0.75 : widthM;
+    int tieCount = Math.max(2, (pairs + 1) / 2);
+    List<Integer> tiePieces = StockRunSplitter.splitRunToStock((int) Math.round(tieSpanM * 1000.0));
+    for (int i = 0; i < tieCount; i++) {
+      cuts.addAll(tiePieces);
+    }
+    return Math.max(1, pairs - 1);
   }
 
   private static FloorSupportOption computeDeeperTimberOption(
@@ -133,56 +230,7 @@ public final class ShedPlanCalculator {
     return params.prefersMoreGroundSupports() ? moreSupportsOption : deeperOption;
   }
 
-  private static WallCalc computeWalls(
-      ShedParameters params,
-      double width,
-      double length,
-      double height,
-      int spacingMm,
-      double spacingM,
-      RoofCalc roof) {
-    TimberSection studSection = UkSpanTables.selectWallStud(width, length, height, spacingMm);
-    int frontBackStuds = 2 * ((int) Math.ceil(length / spacingM) + 1) + 2;
-    int sideStuds = 2 * ((int) Math.ceil(width / spacingM) + 1);
-    int studCount = frontBackStuds + sideStuds;
-    double perimeter = 2.0 * (width + length);
-    int wallTimberM =
-        (int) Math.ceil((studCount * height + 4.0 * perimeter) * STANDARD_WASTE_FACTOR);
-
-    double grossWallArea = perimeter * height + roof.gableExtraAreaM2();
-    double netWallArea = Math.max(1.0, grossWallArea - DOOR_OPENING_AREA_M2);
-    int osb9Sheets = ceilSheets(netWallArea, STANDARD_WASTE_FACTOR, OSB_SHEET_AREA_M2);
-
-    String lowerCladding = params.cladding().toLowerCase(Locale.ROOT);
-    double claddingWaste =
-        lowerCladding.contains("feather") ? FEATHER_BOARD_WASTE_FACTOR : STANDARD_WASTE_FACTOR;
-    int claddingAreaM2 = (int) Math.ceil(netWallArea * claddingWaste);
-    int membraneRolls =
-        Math.max(1, (int) Math.ceil(netWallArea * STANDARD_WASTE_FACTOR / MEMBRANE_ROLL_AREA_M2));
-    int nailPacks = Math.max(1, (int) Math.ceil(claddingAreaM2 / CLADDING_NAILS_M2_PER_PACK));
-
-    return new WallCalc(
-        studSection,
-        studCount,
-        wallTimberM,
-        netWallArea,
-        osb9Sheets,
-        claddingAreaM2,
-        membraneRolls,
-        nailPacks);
+  private static int ceilSheets(double areaM2, double unitAreaM2) {
+    return Math.max(1, (int) Math.ceil(areaM2 * STANDARD_WASTE_FACTOR / unitAreaM2));
   }
-
-  private static int ceilSheets(double areaM2, double wasteFactor, double unitAreaM2) {
-    return Math.max(1, (int) Math.ceil(areaM2 * wasteFactor / unitAreaM2));
-  }
-
-  private record WallCalc(
-      TimberSection studSection,
-      int studCount,
-      int timberLinearMeters,
-      double netWallAreaM2,
-      int osb9Sheets,
-      int claddingAreaM2,
-      int membraneRolls,
-      int claddingNailPacks) {}
 }

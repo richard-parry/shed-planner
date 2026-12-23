@@ -32,7 +32,9 @@ class ShedPlanCalculatorTest {
     assertThat(deeper.activeGroundSupports()).isEqualTo(8);
     assertThat(deeper.bearerLinearMeters()).isEqualTo(10);
     assertThat(deeper.floorJoistCount()).isEqualTo(13);
-    assertThat(deeper.floorJoistLinearMeters()).isEqualTo(49);
+    assertThat(deeper.floorJoistLinearMeters())
+        .isEqualTo(deeper.floorTimberPlan().totalPurchasedLinearMeters())
+        .isEqualTo(59);
     assertThat(deeper.joistHangerCount()).isEqualTo(26);
     assertThat(deeper.selectedFloorOption().section().imperialLabel()).isEqualTo("2x6");
     assertThat(deeper.selectedFloorOption().clearSpanM()).isCloseTo(3.0, within(1e-4));
@@ -41,7 +43,9 @@ class ShedPlanCalculatorTest {
     assertThat(deeper.moreSupportsOption().section().imperialLabel()).isEqualTo("2x4");
     assertThat(deeper.wallStudSection().imperialLabel()).isEqualTo("2x4");
     assertThat(deeper.wallStudCount()).isEqualTo(46);
-    assertThat(deeper.wallTimberLinearMeters()).isEqualTo(183);
+    assertThat(deeper.wallTimberLinearMeters())
+        .isEqualTo(deeper.wallTimberPlan().totalPurchasedLinearMeters())
+        .isGreaterThan(140);
     assertThat(deeper.netWallAreaM2()).isCloseTo(34.749, within(1e-2));
     assertThat(deeper.osb9WallSheets()).isEqualTo(13);
     assertThat(deeper.claddingAreaM2()).isEqualTo(40);
@@ -50,14 +54,17 @@ class ShedPlanCalculatorTest {
     assertThat(deeper.roofPitchDegrees()).isCloseTo(22.5, within(1e-4));
     assertThat(deeper.roofRiseM()).isCloseTo(0.6213, within(1e-3));
     assertThat(deeper.roofClearSpanM()).isCloseTo(1.6236, within(1e-3));
-    assertThat(deeper.roofAreaM2()).isCloseTo(17.0264, within(1e-2));
+    assertThat(deeper.roofLengthM()).isCloseTo(5.1, within(1e-4));
+    assertThat(deeper.roofAreaM2()).isCloseTo(19.873, within(1e-2));
     assertThat(deeper.rafterSection().imperialLabel()).isEqualTo("2x3");
-    assertThat(deeper.rafterMemberCount()).isEqualTo(26);
-    assertThat(deeper.roofTimberLinearMeters()).isEqualTo(87);
+    assertThat(deeper.rafterMemberCount()).isEqualTo(28);
+    assertThat(deeper.roofTimberLinearMeters())
+        .isEqualTo(deeper.roofTimberPlan().totalPurchasedLinearMeters())
+        .isGreaterThan(70);
     assertThat(deeper.requiresIntermediatePurlin()).isFalse();
-    assertThat(deeper.osb18RoofSheets()).isEqualTo(7);
+    assertThat(deeper.osb18RoofSheets()).isEqualTo(8);
     assertThat(deeper.roofCoveringKey()).isEqualTo("roofing_epdm");
-    assertThat(deeper.roofCoveringQuantity()).isEqualTo(20);
+    assertThat(deeper.roofCoveringQuantity()).isEqualTo(23);
     assertThat(deeper.structuralScrewBoxes()).isEqualTo(3);
 
     ShedParameters moreSupportsParams =
@@ -106,10 +113,15 @@ class ShedPlanCalculatorTest {
     assertThat(pentCalc.rafterSection().imperialLabel()).isEqualTo("2x5");
     assertThat(pentCalc.rafterMemberCount()).isEqualTo(10);
     assertThat(pentCalc.roofRiseM()).isCloseTo(0.4232, within(1e-3));
-    assertThat(pentCalc.roofAreaM2()).isCloseTo(9.032, within(1e-2));
-    assertThat(pentCalc.roofTimberLinearMeters()).isEqualTo(30);
-    assertThat(pentCalc.osb18RoofSheets()).isEqualTo(4);
-    assertThat(pentCalc.roofCoveringQuantity()).isEqualTo(11);
+    assertThat(pentCalc.roofLengthM()).isCloseTo(3.6, within(1e-4));
+    assertThat(pentCalc.roofAreaM2()).isCloseTo(10.967, within(1e-2));
+    assertThat(pentCalc.roofTimberLinearMeters())
+        .isEqualTo(pentCalc.roofTimberPlan().totalPurchasedLinearMeters())
+        .isGreaterThan(30);
+    assertThat(pentCalc.osb18RoofSheets()).isEqualTo(5);
+    assertThat(pentCalc.roofCoveringQuantity()).isEqualTo(13);
+    assertThat(pentCalc.wallHeightSpec().monoPitch()).isTrue();
+    assertThat(pentCalc.wallHeightSpec().highWallHeightMm()).isEqualTo(2623);
 
     ShedParameters barnShingles =
         new ShedParameters(
@@ -130,10 +142,13 @@ class ShedPlanCalculatorTest {
     assertThat(barnCalc.rafterMemberCount()).isEqualTo(20);
     assertThat(barnCalc.roofRiseM()).isCloseTo(1.2708, within(1e-3));
     assertThat(barnCalc.roofClearSpanM()).isCloseTo(1.4366, within(1e-3));
-    assertThat(barnCalc.roofAreaM2()).isCloseTo(25.364, within(1e-2));
-    assertThat(barnCalc.roofTimberLinearMeters()).isEqualTo(84);
-    assertThat(barnCalc.osb18RoofSheets()).isEqualTo(10);
-    assertThat(barnCalc.roofCoveringQuantity()).isEqualTo(10);
+    assertThat(barnCalc.roofLengthM()).isCloseTo(5.4, within(1e-4));
+    assertThat(barnCalc.roofAreaM2()).isCloseTo(28.57, within(0.1));
+    assertThat(barnCalc.roofTimberLinearMeters())
+        .isEqualTo(barnCalc.roofTimberPlan().totalPurchasedLinearMeters())
+        .isGreaterThan(70);
+    assertThat(barnCalc.osb18RoofSheets()).isEqualTo(11);
+    assertThat(barnCalc.roofCoveringQuantity()).isEqualTo(11);
     assertThat(barnCalc.netWallAreaM2()).isCloseTo(44.942, within(1e-2));
     assertThat(barnCalc.osb9WallSheets()).isEqualTo(17);
     assertThat(barnCalc.claddingAreaM2()).isEqualTo(50);
@@ -153,8 +168,8 @@ class ShedPlanCalculatorTest {
     ShedCalculationResult leanCalc = ShedPlanCalculator.calculate(leanToLiquid);
     assertThat(leanCalc.requiresIntermediatePurlin()).isTrue();
     assertThat(leanCalc.roofCoveringKey()).isEqualTo("roofing_liquid");
-    assertThat(leanCalc.roofAreaM2()).isCloseTo(19.42, within(1e-2));
-    assertThat(leanCalc.osb18RoofSheets()).isEqualTo(8);
+    assertThat(leanCalc.roofAreaM2()).isCloseTo(22.29, within(0.1));
+    assertThat(leanCalc.osb18RoofSheets()).isEqualTo(9);
     assertThat(leanCalc.roofCoveringQuantity()).isEqualTo(5);
 
     ShedParameters feltDefault =

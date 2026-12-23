@@ -1,12 +1,19 @@
 package com.shedplanner.service.service;
 
+import com.shedplanner.service.service.ShedCalculationResult.BirdsmouthSpec;
 import com.shedplanner.service.service.UkSpanTables.TimberSection;
 import java.util.Locale;
 
-/** Roof framing, sheathing, and covering calculator using UK C24 span tables. */
+/** Roof framing, sheathing, covering, and birdsmouth calculator using UK C24 span tables. */
 final class RoofPlanCalculator {
 
-  private static final double ROOF_OVERHANG_M = 0.15;
+  static final double ROOF_OVERHANG_M = 0.30;
+  static final int ROOF_OVERHANG_MM = 300;
+  static final double FLAT_PITCH_DEG = 10.0;
+  static final double APEX_PITCH_DEG = 22.5;
+  static final double GAMBREL_LOWER_PITCH_DEG = 60.0;
+  static final double GAMBREL_UPPER_PITCH_DEG = 20.0;
+
   private static final double STANDARD_WASTE_FACTOR = 1.10;
   private static final double OSB_SHEET_AREA_M2 = 2.44 * 1.22;
   private static final double FELT_ROLL_COVERAGE_M2 = 8.5;
@@ -14,13 +21,10 @@ final class RoofPlanCalculator {
   private static final double METAL_ROOF_WASTE_FACTOR = 1.12;
   private static final double SHINGLE_PACK_COVERAGE_M2 = 3.0;
   private static final double LIQUID_TIN_COVERAGE_M2 = 5.0;
-
-  private static final double FLAT_PITCH_DEG = 10.0;
-  private static final double APEX_PITCH_DEG = 22.5;
-  private static final double GAMBREL_LOWER_PITCH_DEG = 60.0;
-  private static final double GAMBREL_UPPER_PITCH_DEG = 20.0;
   private static final double GAMBREL_LOWER_RUN_RATIO = 0.25;
   private static final double GAMBREL_UPPER_RUN_RATIO = 0.75;
+  private static final double RIGHT_ANGLE_DEG = 90.0;
+  private static final int MIN_MAX_NOTCH_MM = 10;
 
   private RoofPlanCalculator() {}
 
@@ -32,7 +36,7 @@ final class RoofPlanCalculator {
 
     RoofCalc geometry;
     if (lowerRoof.contains("pent") || lowerRoof.contains("lean")) {
-      geometry = computeMonoPitchRoof(width, roofLength, spacingMm, rafterBays);
+      geometry = computeMonoPitchRoof(width, length, roofLength, spacingMm, rafterBays);
     } else if (lowerRoof.contains("barn") || lowerRoof.contains("gambrel")) {
       geometry = computeGambrelRoof(width, roofLength, spacingMm, rafterBays);
     } else {
@@ -53,22 +57,54 @@ final class RoofPlanCalculator {
         geometry.gableExtraAreaM2(),
         geometry.rafterSection(),
         geometry.rafterMemberCount(),
-        geometry.timberLinearMeters(),
+        geometry.rafterCutLengthM(),
+        geometry.secondaryRafterLengthM(),
+        geometry.roofLengthM(),
+        geometry.overhangAlongSlopeMm(),
+        geometry.isMonoPitch(),
         geometry.requiresPurlin(),
         osb18RoofSheets,
         coveringKey,
         coveringQty);
   }
 
+  static BirdsmouthSpec computeBirdsmouth(
+      double pitchDeg,
+      int rafterDepthMm,
+      int wallPlateWidthMm,
+      int overhangAlongSlopeMm,
+      boolean monoPitch) {
+    int maxDepthMm = Math.max(MIN_MAX_NOTCH_MM, rafterDepthMm / 3);
+    double rad = Math.toRadians(pitchDeg);
+    double sinP = Math.sin(rad);
+    double seatMm = (wallPlateWidthMm * sinP > maxDepthMm) ? (maxDepthMm / sinP) : wallPlateWidthMm;
+    int seatCutLengthMm = (int) Math.round(seatMm);
+    int perpendicularDepthMm = (int) Math.round(seatMm * sinP);
+    int plumbCutDepthMm = (int) Math.round(seatMm * Math.tan(rad));
+    int cutsPerRafter = monoPitch ? 2 : 1;
+    return new BirdsmouthSpec(
+        overhangAlongSlopeMm,
+        pitchDeg,
+        RIGHT_ANGLE_DEG - pitchDeg,
+        seatCutLengthMm,
+        plumbCutDepthMm,
+        perpendicularDepthMm,
+        maxDepthMm,
+        cutsPerRafter);
+  }
+
   private static RoofCalc computeMonoPitchRoof(
-      double width, double roofLength, int spacingMm, int rafterCount) {
-    double rise = width * Math.tan(Math.toRadians(FLAT_PITCH_DEG));
-    double slopeLength = Math.hypot(width, rise) + 2.0 * ROOF_OVERHANG_M;
+      double width, double length, double roofLength, int spacingMm, int rafterCount) {
+    double pitchRad = Math.toRadians(FLAT_PITCH_DEG);
+    double rise = width * Math.tan(pitchRad);
+    double overhangAlongSlope = ROOF_OVERHANG_M / Math.cos(pitchRad);
+    double slopeLength = Math.hypot(width, rise) + 2.0 * overhangAlongSlope;
     double roofArea = slopeLength * roofLength;
     TimberSection section = UkSpanTables.selectFlatRoofJoist(width, spacingMm);
     boolean purlin = UkSpanTables.exceedsFlatRoofSingleSpan(width, spacingMm);
-    int linearM = (int) Math.ceil(rafterCount * UkSpanTables.roundToStockLength(slopeLength));
-    double gableArea = width * rise;
+    // High wall extra area (length * rise) plus two tapered end-wall triangles (width * rise)
+    double gableArea = (width + length) * rise;
+    int overhangAlongSlopeMm = (int) Math.round(overhangAlongSlope * 1000.0);
     return new RoofCalc(
         FLAT_PITCH_DEG,
         rise,
@@ -77,7 +113,11 @@ final class RoofPlanCalculator {
         gableArea,
         section,
         rafterCount,
-        linearM,
+        slopeLength,
+        0.0,
+        roofLength,
+        overhangAlongSlopeMm,
+        true,
         purlin,
         0,
         "",
@@ -86,17 +126,16 @@ final class RoofPlanCalculator {
 
   private static RoofCalc computeApexRoof(
       double width, double roofLength, int spacingMm, int rafterPairs) {
+    double pitchRad = Math.toRadians(APEX_PITCH_DEG);
     double halfWidth = width / 2.0;
-    double rise = halfWidth * Math.tan(Math.toRadians(APEX_PITCH_DEG));
+    double rise = halfWidth * Math.tan(pitchRad);
     double clearSpan = Math.hypot(halfWidth, rise);
-    double eachSlope = clearSpan + ROOF_OVERHANG_M;
+    double overhangAlongSlope = ROOF_OVERHANG_M / Math.cos(pitchRad);
+    double eachSlope = clearSpan + overhangAlongSlope;
     double roofArea = 2.0 * eachSlope * roofLength;
     TimberSection section = UkSpanTables.selectPitchedRoofRafter(clearSpan, spacingMm);
     boolean purlin = UkSpanTables.exceedsPitchedRoofSingleSpan(clearSpan, spacingMm);
-    double totalTimber =
-        2.0 * rafterPairs * UkSpanTables.roundToStockLength(eachSlope)
-            + UkSpanTables.roundToStockLength(roofLength)
-            + rafterPairs * 0.5 * UkSpanTables.roundToStockLength(width);
+    int overhangAlongSlopeMm = (int) Math.round(overhangAlongSlope * 1000.0);
     return new RoofCalc(
         APEX_PITCH_DEG,
         rise,
@@ -105,7 +144,11 @@ final class RoofPlanCalculator {
         width * rise,
         section,
         rafterPairs * 2,
-        (int) Math.ceil(totalTimber),
+        eachSlope,
+        0.0,
+        roofLength,
+        overhangAlongSlopeMm,
+        false,
         purlin,
         0,
         "",
@@ -126,10 +169,6 @@ final class RoofPlanCalculator {
     double roofArea = 2.0 * sideSlope * roofLength;
     TimberSection section = UkSpanTables.selectPitchedRoofRafter(clearSpan, spacingMm);
     boolean purlin = UkSpanTables.exceedsPitchedRoofSingleSpan(clearSpan, spacingMm);
-    double totalTimber =
-        2.0 * rafterPairs * UkSpanTables.roundToStockLength(sideSlope)
-            + UkSpanTables.roundToStockLength(roofLength)
-            + rafterPairs * 0.5 * UkSpanTables.roundToStockLength(width);
     double gableArea = 2.0 * (lowerRun * lowerRise + upperRun * (2.0 * lowerRise + upperRise));
     return new RoofCalc(
         GAMBREL_LOWER_PITCH_DEG,
@@ -139,7 +178,11 @@ final class RoofPlanCalculator {
         gableArea,
         section,
         rafterPairs * 2,
-        (int) Math.ceil(totalTimber),
+        lowerSlope + ROOF_OVERHANG_M,
+        upperSlope,
+        roofLength,
+        ROOF_OVERHANG_MM,
+        false,
         purlin,
         0,
         "",
@@ -184,7 +227,11 @@ final class RoofPlanCalculator {
       double gableExtraAreaM2,
       TimberSection rafterSection,
       int rafterMemberCount,
-      int timberLinearMeters,
+      double rafterCutLengthM,
+      double secondaryRafterLengthM,
+      double roofLengthM,
+      int overhangAlongSlopeMm,
+      boolean isMonoPitch,
       boolean requiresPurlin,
       int osb18Sheets,
       String coveringKey,

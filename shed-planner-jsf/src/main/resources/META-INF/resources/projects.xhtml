@@ -29,6 +29,23 @@
                         <div>
                             <h3>#{project.name()}</h3>
                             <p>#{project.description()}</p>
+                            <h:panelGroup layout="block" styleClass="tile-diagrams"
+                                          rendered="#{projectsBean.hasSvg(project.frontViewSvg()) or projectsBean.hasSvg(project.sideViewSvg())}">
+                                <h:panelGroup layout="block" styleClass="tile-diagram-card"
+                                              rendered="#{projectsBean.hasSvg(project.frontViewSvg())}">
+                                    <span class="tile-diagram-label">Front View</span>
+                                    <img src="#{projectsBean.toSvgDataUri(project.frontViewSvg())}"
+                                         alt="#{project.name()} front view"
+                                         class="tile-diagram-svg"/>
+                                </h:panelGroup>
+                                <h:panelGroup layout="block" styleClass="tile-diagram-card"
+                                              rendered="#{projectsBean.hasSvg(project.sideViewSvg())}">
+                                    <span class="tile-diagram-label">Side View</span>
+                                    <img src="#{projectsBean.toSvgDataUri(project.sideViewSvg())}"
+                                         alt="#{project.name()} side view"
+                                         class="tile-diagram-svg"/>
+                                </h:panelGroup>
+                            </h:panelGroup>
                             <div class="project-meta">Created: #{project.createdAt()}</div>
                         </div>
                         <h:link outcome="/project-plan.xhtml" value="View Plan" styleClass="btn btn-secondary">

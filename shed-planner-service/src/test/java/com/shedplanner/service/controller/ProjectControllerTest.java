@@ -54,11 +54,22 @@ class ProjectControllerTest {
         .thenReturn(Optional.of(new AuthenticatedUser("u1", "alice")));
     Instant now = Instant.parse("2026-01-15T10:00:00Z");
     when(projectService.listProjectsForUser("u1"))
-        .thenReturn(List.of(new ProjectSummaryDto(PROJECT_ID, "Shed", "Desc", now)));
+        .thenReturn(
+            List.of(new ProjectSummaryDto(PROJECT_ID, "Shed", "Desc", now, "<svg/>", "<svg/>")));
     when(projectService.createProject(eq("u1"), any()))
         .thenReturn(
             new ProjectDetailDto(
-                PROJECT_ID, "u1", "Shed", "Desc", now, List.of(), List.of(), List.of()));
+                PROJECT_ID,
+                "u1",
+                "Shed",
+                "Desc",
+                now,
+                "<svg/>",
+                "<svg/>",
+                List.of(),
+                List.of(),
+                List.of(),
+                List.of()));
     when(projectService.getProjectForUser(PROJECT_ID, "u1"))
         .thenThrow(new ProjectNotFoundException("Not found"));
 

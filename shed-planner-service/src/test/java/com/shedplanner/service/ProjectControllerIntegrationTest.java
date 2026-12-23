@@ -61,10 +61,13 @@ class ProjectControllerIntegrationTest {
                         }
                         """))
             .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.frontViewSvg").isNotEmpty())
+            .andExpect(jsonPath("$.sideViewSvg").isNotEmpty())
             .andExpect(jsonPath("$.materials").isNotEmpty())
             .andExpect(jsonPath("$.stages").isNotEmpty())
             .andExpect(jsonPath("$.stages[0].materials").isNotEmpty())
             .andExpect(jsonPath("$.stages[0].diagrams").isNotEmpty())
+            .andExpect(jsonPath("$.cutList").isNotEmpty())
             .andReturn();
 
     JsonNode created = objectMapper.readTree(createResult.getResponse().getContentAsString());
@@ -74,7 +77,9 @@ class ProjectControllerIntegrationTest {
     mockMvc
         .perform(get("/api/projects").header(HttpHeaders.AUTHORIZATION, "Bearer alice-token"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$[0].id").value(projectId));
+        .andExpect(jsonPath("$[0].id").value(projectId))
+        .andExpect(jsonPath("$[0].frontViewSvg").isNotEmpty())
+        .andExpect(jsonPath("$[0].sideViewSvg").isNotEmpty());
 
     mockMvc
         .perform(

@@ -39,6 +39,7 @@
             <Class name="com.shedplanner.jsf.web.AuthBean"/>
             <Class name="com.shedplanner.jsf.web.CreateProjectBean"/>
             <Class name="com.shedplanner.jsf.web.ProjectPlanBean"/>
+            <Class name="com.shedplanner.jsf.web.ProjectTemplateBean"/>
             <Class name="com.shedplanner.jsf.web.ProjectsBean"/>
         </Or>
         <Bug pattern="EI_EXPOSE_REP2"/>
@@ -53,9 +54,12 @@
         <Bug pattern="SERVLET_HEADER,COOKIE_USAGE"/>
     </Match>
 
-    <!-- ShedDiagramBuilder escapes all interpolated values (&, <, >, ", ') before embedding text inside static SVG markup. -->
+    <!-- Diagram builders escape all interpolated values (&, <, >, ", ') before embedding text inside static SVG markup. -->
     <Match>
-        <Class name="com.shedplanner.service.service.ShedDiagramBuilder"/>
+        <Or>
+            <Class name="com.shedplanner.service.service.ShedDiagramBuilder"/>
+            <Class name="com.shedplanner.service.service.ShedElevationSvgBuilder"/>
+        </Or>
         <Bug pattern="POTENTIAL_XML_INJECTION"/>
     </Match>
 </FindBugsFilter>

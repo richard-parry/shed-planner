@@ -6,8 +6,7 @@ import com.shedplanner.jsf.dto.MaterialItemDto;
 import com.shedplanner.jsf.dto.ProjectDetailDto;
 import com.shedplanner.jsf.dto.StageDiagramDto;
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
-import java.util.Base64;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import lombok.Getter;
@@ -62,22 +61,55 @@ public class ProjectPlanBean {
         .reduce(BigDecimal.ZERO, BigDecimal::add);
   }
 
+  public boolean hasSvg(String svg) {
+    return SvgDataUriHelper.isSvgContent(svg);
+  }
+
+  public String toSvgDataUri(String svg) {
+    return SvgDataUriHelper.toDataUri(svg);
+  }
+
   public boolean isSvgDiagram(StageDiagramDto diagram) {
     if (diagram == null || diagram.format() == null || diagram.contentRef() == null) {
       return false;
     }
     String fmt = diagram.format().trim();
     return ("SVG".equals(fmt) || "svg".equals(fmt))
-        && diagram.contentRef().trim().startsWith("<svg");
+        && SvgDataUriHelper.isSvgContent(diagram.contentRef());
   }
 
   public String toSvgDataUri(StageDiagramDto diagram) {
     if (!isSvgDiagram(diagram)) {
       return "";
     }
-    String encoded =
-        Base64.getEncoder()
-            .encodeToString(diagram.contentRef().trim().getBytes(StandardCharsets.UTF_8));
-    return "data:image/svg+xml;base64," + encoded;
+    return SvgDataUriHelper.toDataUri(diagram.contentRef());
   }
+
+  public List<InstructionLine> parseInstructions(String instructions) {
+    if (instructions == null || instructions.isBlank()) {
+      return List.of();
+    }
+    return instructions
+        .lines()
+        .map(String::trim)
+        .filter(line -> !line.isEmpty())
+        .map(this::toInstructionLine)
+        .toList();
+  }
+
+  private InstructionLine toInstructionLine(String line) {
+    if (line.endsWith(":") && line.length() <= 40) {
+      return new InstructionLine("HEADING", line);
+    }
+    if (line.startsWith("- ")) {
+      return new InstructionLine("BULLET", line.substring(2).trim());
+    }
+    int dotSpace = line.indexOf(". ");
+    if (dotSpace > 0 && line.substring(0, dotSpace).chars().allMatch(Character::isDigit)) {
+      return new InstructionLine("STEP", line);
+    }
+    return new InstructionLine("PARAGRAPH", line);
+  }
+
+  public record InstructionLine(String type, String text) {}
 }

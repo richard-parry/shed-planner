@@ -44,6 +44,12 @@ public class ShedProject {
   @Column(name = "updated_at", nullable = false)
   private Instant updatedAt;
 
+  @Column(name = "front_view_svg", length = 4000)
+  private String frontViewSvg;
+
+  @Column(name = "side_view_svg", length = 4000)
+  private String sideViewSvg;
+
   @OneToMany(mappedBy = "project", cascade = CascadeType.ALL, orphanRemoval = true)
   private List<ProjectParameter> parameters = new ArrayList<>();
 

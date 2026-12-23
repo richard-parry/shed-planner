@@ -11,6 +11,7 @@ import com.shedplanner.service.controller.ProjectController;
 import com.shedplanner.service.dto.BuildStageDto;
 import com.shedplanner.service.dto.CatalogMaterialDto;
 import com.shedplanner.service.dto.CreateProjectRequest;
+import com.shedplanner.service.dto.CutListItemDto;
 import com.shedplanner.service.dto.MaterialItemDto;
 import com.shedplanner.service.dto.ProjectDetailDto;
 import com.shedplanner.service.dto.ProjectParameterDto;
@@ -72,6 +73,8 @@ public abstract class BaseContractTest {
             "Garden Tool Shed",
             "Compact 2m by 3m timber shed",
             CREATED_AT,
+            "<svg/>",
+            "<svg/>",
             List.of(
                 new ProjectParameterDto("width", "2.0", "m"),
                 new ProjectParameterDto("length", "3.0", "m")),
@@ -90,13 +93,27 @@ public abstract class BaseContractTest {
                     List.of(
                         new StageMaterialDto(
                             "Concrete Foundation Blocks", new BigDecimal("12"), "blocks")),
-                    List.of(new StageDiagramDto("Foundation Layout", "SVG", "<svg/>")))));
+                    List.of(new StageDiagramDto("Foundation Layout", "SVG", "<svg/>")))),
+            List.of(
+                new CutListItemDto(
+                    "Stage 2: Floor",
+                    "Internal Floor Joists",
+                    "47x100mm (2x4) C24",
+                    9,
+                    "1906mm",
+                    "Standard stock lengths",
+                    "Fix flush on joist hangers.")));
 
     when(projectService.listProjectsForUser(USER_ID))
         .thenReturn(
             List.of(
                 new ProjectSummaryDto(
-                    PROJECT_ID, "Garden Tool Shed", "Compact 2m by 3m timber shed", CREATED_AT)));
+                    PROJECT_ID,
+                    "Garden Tool Shed",
+                    "Compact 2m by 3m timber shed",
+                    CREATED_AT,
+                    "<svg/>",
+                    "<svg/>")));
     when(projectService.createProject(eq(USER_ID), any(CreateProjectRequest.class)))
         .thenReturn(detail);
     when(projectService.getProjectForUser(PROJECT_ID, USER_ID)).thenReturn(detail);

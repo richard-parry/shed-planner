@@ -35,7 +35,7 @@ class PlannerServiceClientTest {
         .andRespond(
             withSuccess(
                 """
-                [{"id":"22222222-2222-2222-2222-222222222222","name":"Shed","description":"Desc","createdAt":"2026-01-01T00:00:00Z"}]
+                [{"id":"22222222-2222-2222-2222-222222222222","name":"Shed","description":"Desc","createdAt":"2026-01-01T00:00:00Z","frontViewSvg":"<svg/>","sideViewSvg":"<svg/>"}]
                 """,
                 MediaType.APPLICATION_JSON));
     server
@@ -44,7 +44,7 @@ class PlannerServiceClientTest {
         .andRespond(
             withSuccess(
                 """
-                {"id":"22222222-2222-2222-2222-222222222222","ownerId":"u1","name":"Shed","description":"Desc","createdAt":"2026-01-01T00:00:00Z","parameters":[],"materials":[],"stages":[]}
+                {"id":"22222222-2222-2222-2222-222222222222","ownerId":"u1","name":"Shed","description":"Desc","createdAt":"2026-01-01T00:00:00Z","frontViewSvg":"<svg/>","sideViewSvg":"<svg/>","parameters":[],"materials":[],"stages":[],"cutList":[]}
                 """,
                 MediaType.APPLICATION_JSON));
     server
@@ -53,7 +53,7 @@ class PlannerServiceClientTest {
         .andRespond(
             withSuccess(
                 """
-                {"id":"22222222-2222-2222-2222-222222222222","ownerId":"u1","name":"Shed","description":"Desc","createdAt":"2026-01-01T00:00:00Z","parameters":[],"materials":[],"stages":[]}
+                {"id":"22222222-2222-2222-2222-222222222222","ownerId":"u1","name":"Shed","description":"Desc","createdAt":"2026-01-01T00:00:00Z","frontViewSvg":"<svg/>","sideViewSvg":"<svg/>","parameters":[],"materials":[],"stages":[],"cutList":[]}
                 """,
                 MediaType.APPLICATION_JSON));
 

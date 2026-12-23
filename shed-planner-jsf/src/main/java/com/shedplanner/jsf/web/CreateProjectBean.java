@@ -7,6 +7,8 @@ import com.shedplanner.jsf.dto.ProjectDetailDto;
 import com.shedplanner.jsf.dto.ProjectParameterDto;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
@@ -173,6 +175,38 @@ public class CreateProjectBean {
       notifier.addError(ex.getMessage());
       return null;
     }
+  }
+
+  public void resetParametersToDefaults() {
+    applyParameters(List.of());
+    baseMaterial = DEFAULT_BASE_MATERIAL;
+  }
+
+  public void applyParameters(List<ProjectParameterDto> parameters) {
+    Map<String, String> values = toParameterMap(parameters);
+    widthMeters = values.getOrDefault("width", "");
+    lengthMeters = values.getOrDefault("length", "");
+    heightMeters = values.getOrDefault("height", "");
+    baseMaterial = values.getOrDefault("base_material", "");
+    roofType = values.getOrDefault("roof_type", "");
+    cladding = values.getOrDefault("cladding", "");
+    roofingMaterial = values.getOrDefault("roofing_material", "");
+    studSpacing = values.getOrDefault("stud_spacing", "");
+    floorDecking = values.getOrDefault("floor_decking", "");
+    floorSupportStrategy = values.getOrDefault("floor_support_strategy", "");
+  }
+
+  private Map<String, String> toParameterMap(List<ProjectParameterDto> parameters) {
+    if (parameters == null) {
+      return Map.of();
+    }
+    return parameters.stream()
+        .filter(p -> p != null && p.key() != null)
+        .collect(
+            Collectors.toMap(
+                p -> p.key().trim(),
+                p -> p.value() == null ? "" : p.value().trim(),
+                (existing, replacement) -> replacement));
   }
 
   private ShedOptionInfo findOption(List<ShedOptionInfo> options, String selectedName) {

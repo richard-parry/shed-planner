@@ -32,6 +32,14 @@ public class ProjectsBean {
     return null;
   }
 
+  public boolean hasSvg(String svg) {
+    return SvgDataUriHelper.isSvgContent(svg);
+  }
+
+  public String toSvgDataUri(String svg) {
+    return SvgDataUriHelper.toDataUri(svg);
+  }
+
   private void loadProjects() {
     try {
       projects = plannerServiceClient.listProjects(userSession.getToken());

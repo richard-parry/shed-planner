@@ -39,11 +39,11 @@ class BasePlanGeneratorTest {
     assertMaterial(project, "100x100mm Treated Timber Bearer Beam", "9", "70.20", "Travis Perkins");
     assertMaterial(project, "22mm P5 T&G Flooring Board (2400x600mm)", "10", "155.00", "Jewson");
     assertMaterial(
-        project, "18mm OSB3 Structural Sheet (2440x1220mm)", "6", "171.00", "Travis Perkins");
+        project, "18mm OSB3 Structural Sheet (2440x1220mm)", "7", "199.50", "Travis Perkins");
     assertMaterial(
         project, "9mm OSB3 Wall Sheathing Sheet (2440x1220mm)", "12", "210.00", "Travis Perkins");
     assertMaterial(project, "Feather Edge Timber Cladding (125x22mm)", "36", "792.00", "Jewson");
-    assertMaterial(project, "1.2mm EPDM Rubber Roof Membrane", "18", "297.00", "Jewson");
+    assertMaterial(project, "1.2mm EPDM Rubber Roof Membrane", "21", "346.50", "Jewson");
     assertMaterial(
         project, "Exterior Structural Wood Screws (Box of 100)", "3", "43.50", "Screwfix");
 
@@ -56,6 +56,8 @@ class BasePlanGeneratorTest {
               assertThat(material.getProject()).isSameAs(project);
             });
 
+    assertThat(project.getFrontViewSvg()).startsWith("<svg").endsWith("</svg>");
+    assertThat(project.getSideViewSvg()).startsWith("<svg").endsWith("</svg>");
     assertThat(project.getStages()).hasSize(5);
     assertThat(project.getStages()).extracting("stageOrder").containsExactly(1, 2, 3, 4, 5);
     assertThat(project.getStages().get(0).getInstructions())
@@ -100,7 +102,7 @@ class BasePlanGeneratorTest {
 
     generator.populateStarterPlan(project);
 
-    assertMaterial(project, "Premium 18mm OSB3", "7", "280.00", "Custom Timber Co");
+    assertMaterial(project, "Premium 18mm OSB3", "8", "320.00", "Custom Timber Co");
     assertMaterial(
         project, "500x500mm Interlocking Plastic Base Grids", "29", "217.50", "Travis Perkins");
     assertMaterial(project, "Loglap Interlocking Cladding (125x22mm)", "26", "832.00", "Jewson");

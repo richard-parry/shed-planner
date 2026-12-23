@@ -10,13 +10,17 @@ public record ProjectDetailDto(
     String name,
     String description,
     Instant createdAt,
+    String frontViewSvg,
+    String sideViewSvg,
     List<ProjectParameterDto> parameters,
     List<MaterialItemDto> materials,
-    List<BuildStageDto> stages) {
+    List<BuildStageDto> stages,
+    List<CutListItemDto> cutList) {
 
   public ProjectDetailDto {
     parameters = parameters == null ? List.of() : List.copyOf(parameters);
     materials = materials == null ? List.of() : List.copyOf(materials);
     stages = stages == null ? List.of() : List.copyOf(stages);
+    cutList = cutList == null ? List.of() : List.copyOf(cutList);
   }
 }

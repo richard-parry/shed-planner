@@ -41,6 +41,9 @@ public class BasePlanGenerator {
                 Collectors.toMap(
                     CatalogMaterial::getMaterialKey, Function.identity(), (a, b) -> a));
 
+    project.setFrontViewSvg(ShedElevationSvgBuilder.buildFrontViewSvg(params, calc));
+    project.setSideViewSvg(ShedElevationSvgBuilder.buildSideViewSvg(params, calc));
+
     BuildStage foundation = buildFoundationStage(project, params, calc, catalog);
     BuildStage floor = buildFloorStage(project, params, calc, catalog);
     BuildStage walls = buildWallStage(project, params, calc, catalog);
@@ -74,35 +77,18 @@ public class BasePlanGenerator {
       Map<String, CatalogMaterial> catalog) {
     BuildStage stage;
     if (params.isSolidBase()) {
-      stage = new BuildStage(1, "Foundation & Base", buildSolidBaseInstructions(params, calc));
+      stage =
+          new BuildStage(
+              1,
+              "Foundation & Base",
+              StageInstructionBuilder.buildFoundationInstructions(params, calc));
       addSolidBaseMaterials(project, stage, params, calc, catalog);
     } else {
-      String supportType = params.usesGroundScrews() ? "ground screws" : "concrete pier pillars";
-      var alt =
-          params.prefersMoreGroundSupports()
-              ? calc.deeperTimberOption()
-              : calc.moreSupportsOption();
-      String instructions =
-          String.format(
-              Locale.ROOT,
-              "Non-solid base (%s) for %.1fm x %.1fm shed. Mark out %d bearer rows with %d %s "
-                  + "per row (%d total) to carry 100x100mm bearer beams. Active strategy: %s (%s joists, %.2fm clear span). "
-                  + "Alternative: %s uses %d supports with %s joists (%.2fm clear span).",
-              params.baseMaterial(),
-              params.widthMeters(),
-              params.lengthMeters(),
-              calc.activeBearerRows(),
-              calc.supportsPerBearer(),
-              supportType,
-              calc.activeGroundSupports(),
-              calc.selectedFloorOption().label(),
-              calc.selectedFloorOption().section().displayLabel(),
-              calc.selectedFloorOption().clearSpanM(),
-              alt.label(),
-              alt.totalSupports(),
-              alt.section().displayLabel(),
-              alt.clearSpanM());
-      stage = new BuildStage(1, "Foundation & Base", instructions);
+      stage =
+          new BuildStage(
+              1,
+              "Foundation & Base",
+              StageInstructionBuilder.buildFoundationInstructions(params, calc));
       String supportKey = params.usesGroundScrews() ? "ground_screw" : "foundation_pillar";
       addItem(project, stage, catalog, supportKey, BigDecimal.valueOf(calc.activeGroundSupports()));
       addItem(
@@ -157,52 +143,16 @@ public class BasePlanGenerator {
     addItem(project, stage, catalog, "dpc_roll", BigDecimal.ONE);
   }
 
-  private String buildSolidBaseInstructions(ShedParameters params, ShedCalculationResult calc) {
-    return String.format(
-        Locale.ROOT,
-        "Solid base (%s) covering %.2f m2. Excavate, compact MOT Type 1 sub-base, level the top surface, "
-            + "and lay DPC beneath floor framing. If opting for an elevated timber base instead: "
-            + "Option A (%s) needs %d supports with %s joists; Option B (%s) needs %d supports with %s joists.",
-        params.baseMaterial(),
-        calc.floorAreaM2(),
-        calc.deeperTimberOption().label(),
-        calc.deeperTimberOption().totalSupports(),
-        calc.deeperTimberOption().section().displayLabel(),
-        calc.moreSupportsOption().label(),
-        calc.moreSupportsOption().totalSupports(),
-        calc.moreSupportsOption().section().displayLabel());
-  }
-
   private BuildStage buildFloorStage(
       ShedProject project,
       ShedParameters params,
       ShedCalculationResult calc,
       Map<String, CatalogMaterial> catalog) {
-    String deckSummary =
-        params.usesFlooringBoards22mm()
-            ? calc.flooring22Boards() + " x 22mm P5 T&G flooring boards"
-            : calc.osb18FloorSheets() + " x 18mm OSB3 sheets";
-    String instructions =
-        String.format(
-            Locale.ROOT,
-            "Construct floor deck at %dmm centres using %d joists (%s, %d m linear incl. rim joists) and %d hangers. "
-                + "Selected floor option: %s. Support comparison: Deeper Timber (%s, %d supports) vs More Supports (%s, %d supports). "
-                + "Decking quantities (incl. 10%% waste): %d x 18mm OSB3 sheets (2440x1220mm) OR %d x 22mm flooring boards (2400x600mm). "
-                + "BOM includes %s.",
-            params.studSpacingMm(),
-            calc.floorJoistCount(),
-            calc.selectedFloorOption().section().displayLabel(),
-            calc.floorJoistLinearMeters(),
-            calc.joistHangerCount(),
-            calc.selectedFloorOption().label(),
-            calc.deeperTimberOption().section().displayLabel(),
-            calc.deeperTimberOption().totalSupports(),
-            calc.moreSupportsOption().section().displayLabel(),
-            calc.moreSupportsOption().totalSupports(),
-            calc.osb18FloorSheets(),
-            calc.flooring22Boards(),
-            deckSummary);
-    BuildStage stage = new BuildStage(2, "Floor Framing & Decking", instructions);
+    BuildStage stage =
+        new BuildStage(
+            2,
+            "Floor Framing & Decking",
+            StageInstructionBuilder.buildFloorInstructions(params, calc));
     addItem(
         project,
         stage,
@@ -229,23 +179,11 @@ public class BasePlanGenerator {
       ShedParameters params,
       ShedCalculationResult calc,
       Map<String, CatalogMaterial> catalog) {
-    String instructions =
-        String.format(
-            Locale.ROOT,
-            "Frame walls for %.1fm x %.1fm x %.1fm shed at %dmm stud centres using %s studs "
-                + "(selected from footprint & spacing: 2x2 / 2x3 / 2x4 sizing rule). "
-                + "Cut %d studs plus sole/double top plates and noggins (%d m linear total), square corners, "
-                + "and sheath %.2f m2 net wall/gable area with %d x 9mm OSB3 sheets (2440x1220mm, incl. 10%% waste).",
-            params.widthMeters(),
-            params.lengthMeters(),
-            params.heightMeters(),
-            params.studSpacingMm(),
-            calc.wallStudSection().displayLabel(),
-            calc.wallStudCount(),
-            calc.wallTimberLinearMeters(),
-            calc.netWallAreaM2(),
-            calc.osb9WallSheets());
-    BuildStage stage = new BuildStage(3, "Wall Framing & 9mm OSB Sheathing", instructions);
+    BuildStage stage =
+        new BuildStage(
+            3,
+            "Wall Framing & 9mm OSB Sheathing",
+            StageInstructionBuilder.buildWallInstructions(params, calc));
     addItem(
         project,
         stage,
@@ -266,29 +204,11 @@ public class BasePlanGenerator {
       ShedParameters params,
       ShedCalculationResult calc,
       Map<String, CatalogMaterial> catalog) {
-    String purlinNote =
-        calc.requiresIntermediatePurlin()
-            ? " Clear span exceeds single C24 stock span table limit — install an intermediate purlin/support beam."
-            : "";
-    String instructions =
-        String.format(
-            Locale.ROOT,
-            "Build %s (%.1f deg pitch, %.2fm rise, %.2fm clear rafter span) using %s timber per UK C24 span tables "
-                + "(%d rafters, %d m linear incl. ridge/ties/150mm overhangs). Deck %.2f m2 roof with %d x 18mm OSB3 boards "
-                + "(incl. 10%% waste) and weatherproof with %s.%s",
-            params.roofType(),
-            calc.roofPitchDegrees(),
-            calc.roofRiseM(),
-            calc.roofClearSpanM(),
-            calc.rafterSection().displayLabel(),
-            calc.rafterMemberCount(),
-            calc.roofTimberLinearMeters(),
-            calc.roofAreaM2(),
-            calc.osb18RoofSheets(),
-            params.roofingMaterial(),
-            purlinNote);
     BuildStage stage =
-        new BuildStage(4, "Roof Structure, 18mm OSB Decking & Weatherproofing", instructions);
+        new BuildStage(
+            4,
+            "Roof Structure, 18mm OSB Decking & Weatherproofing",
+            StageInstructionBuilder.buildRoofInstructions(params, calc));
     addItem(
         project,
         stage,
@@ -316,18 +236,11 @@ public class BasePlanGenerator {
       ShedParameters params,
       ShedCalculationResult calc,
       Map<String, CatalogMaterial> catalog) {
-    String instructions =
-        String.format(
-            Locale.ROOT,
-            "Wrap the 9mm OSB3 sheathing with %d roll(s) of breathable wall membrane (lap joints 150mm). "
-                + "Fix %d m2 of %s cladding (net wall/gable area %.2f m2 plus overlap/cutting waste) "
-                + "using %d pack(s) of stainless annular ring nails.",
-            calc.breatherMembraneRolls(),
-            calc.claddingAreaM2(),
-            params.cladding(),
-            calc.netWallAreaM2(),
-            calc.claddingNailPacks());
-    BuildStage stage = new BuildStage(5, "Breather Membrane & Exterior Cladding", instructions);
+    BuildStage stage =
+        new BuildStage(
+            5,
+            "Breather Membrane & Exterior Cladding",
+            StageInstructionBuilder.buildCladdingInstructions(params, calc));
     addItem(
         project,
         stage,

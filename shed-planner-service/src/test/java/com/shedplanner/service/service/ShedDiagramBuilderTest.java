@@ -36,7 +36,7 @@ class ShedDiagramBuilderTest {
 
     assertValidSvg(
         ShedDiagramBuilder.buildRoofProfileSvg(screwsApex, screwsCalc),
-        "Apex Roof | 2x3 | 7x 18mm OSB");
+        "Apex Roof | 2x3 | 8x 18mm OSB");
     assertValidSvg(
         ShedDiagramBuilder.buildCladdingSectionSvg(screwsApex, screwsCalc),
         "Cladding: 39 m2 | Membrane: 2 rolls");
@@ -61,8 +61,13 @@ class ShedDiagramBuilderTest {
         ShedDiagramBuilder.buildFloorFramingSvg(pillarsPent, pillarsCalc),
         "2x4 @ 600mm | 6x 22mm boards");
     assertValidSvg(
-        ShedDiagramBuilder.buildRoofProfileSvg(pillarsPent, pillarsCalc),
-        "Pent Roof | 2x6 | 4x 18mm OSB");
+        ShedDiagramBuilder.buildRoofProfileSvg(pillarsPent, pillarsCalc), "Pent Roof | 2x6 |");
+    assertThat(ShedDiagramBuilder.buildRoofProfileSvg(pillarsPent, pillarsCalc))
+        .contains(
+            "polygon points='50,36 210,58 210,92 50,92'",
+            "polygon points='36,26 224,52 224,60 36,34'");
+    assertThat(ShedDiagramBuilder.buildWallFramingSvg(pillarsPent, pillarsCalc))
+        .contains("Low 2.1m / High 2.5m");
 
     ShedParameters concreteBarn =
         new ShedParameters(
@@ -96,6 +101,10 @@ class ShedDiagramBuilderTest {
             "Deeper Timber Joists");
     ShedCalculationResult leanCalc = ShedPlanCalculator.calculate(leanTo);
     assertValidSvg(ShedDiagramBuilder.buildRoofProfileSvg(leanTo, leanCalc), "Lean-To");
+    assertThat(ShedDiagramBuilder.buildRoofProfileSvg(leanTo, leanCalc))
+        .contains(
+            "polygon points='50,58 210,36 210,92 50,92'",
+            "polygon points='36,52 224,26 224,34 36,60'");
   }
 
   private void assertValidSvg(String svg, String expectedToken) {

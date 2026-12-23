@@ -109,6 +109,9 @@ class CreateProjectBeanTest {
             "Workshop Shed",
             "Heavy duty workshop",
             Instant.now(),
+            "<svg/>",
+            "<svg/>",
+            List.of(),
             List.of(),
             List.of(),
             List.of());
@@ -159,5 +162,54 @@ class CreateProjectBeanTest {
     verify(client).createProject(eq("tok"), captor.capture());
     assertThat(captor.getValue().parameters())
         .containsExactly(new ProjectParameterDto("base_material", "Paving Slabs", ""));
+  }
+
+  @Test
+  void appliesAndResetsParametersWithoutTouchingNameOrDescription() {
+    bean.setName("My New Shed");
+    bean.setDescription("Keep this description");
+
+    bean.applyParameters(
+        List.of(
+            new ProjectParameterDto(" width ", " 3.2 ", "m"),
+            new ProjectParameterDto("length", "4.8", "m"),
+            new ProjectParameterDto("height", "2.4", "m"),
+            new ProjectParameterDto("base_material", "Ground Screws", ""),
+            new ProjectParameterDto("roof_type", "Pent Roof", ""),
+            new ProjectParameterDto("cladding", "Feather Board", ""),
+            new ProjectParameterDto("roofing_material", "EPDM", ""),
+            new ProjectParameterDto("stud_spacing", "600", "mm"),
+            new ProjectParameterDto("floor_decking", "22mm Flooring Boards", ""),
+            new ProjectParameterDto("floor_support_strategy", "More Ground Supports", ""),
+            new ProjectParameterDto("unknown_key", "ignored", "")));
+
+    assertThat(bean.getName()).isEqualTo("My New Shed");
+    assertThat(bean.getDescription()).isEqualTo("Keep this description");
+    assertThat(bean.getWidthMeters()).isEqualTo("3.2");
+    assertThat(bean.getLengthMeters()).isEqualTo("4.8");
+    assertThat(bean.getHeightMeters()).isEqualTo("2.4");
+    assertThat(bean.getBaseMaterial()).isEqualTo("Ground Screws");
+    assertThat(bean.getRoofType()).isEqualTo("Pent Roof");
+    assertThat(bean.getCladding()).isEqualTo("Feather Board");
+    assertThat(bean.getRoofingMaterial()).isEqualTo("EPDM");
+    assertThat(bean.getStudSpacing()).isEqualTo("600");
+    assertThat(bean.getFloorDecking()).isEqualTo("22mm Flooring Boards");
+    assertThat(bean.getFloorSupportStrategy()).isEqualTo("More Ground Supports");
+
+    // Applying a sparser template clears stale values including baseMaterial
+    bean.applyParameters(List.of(new ProjectParameterDto("width", "2.0", "m")));
+    assertThat(bean.getWidthMeters()).isEqualTo("2.0");
+    assertThat(bean.getLengthMeters()).isEmpty();
+    assertThat(bean.getBaseMaterial()).isEmpty();
+    assertThat(bean.getRoofType()).isEmpty();
+    assertThat(bean.getCladding()).isEmpty();
+
+    bean.applyParameters(null);
+    assertThat(bean.getWidthMeters()).isEmpty();
+
+    bean.resetParametersToDefaults();
+    assertThat(bean.getBaseMaterial()).isEqualTo(CreateProjectBean.DEFAULT_BASE_MATERIAL);
+    assertThat(bean.getWidthMeters()).isEmpty();
+    assertThat(bean.getStudSpacing()).isEmpty();
   }
 }

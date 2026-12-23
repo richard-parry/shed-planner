@@ -46,11 +46,15 @@ class ProjectServiceTest {
     Instant now = Instant.now();
     ShedProject project = new ShedProject("u1", "Shed A", "Desc", now, now);
     project.setId(id);
+    project.setFrontViewSvg("<svg id='f'/>");
+    project.setSideViewSvg("<svg id='s'/>");
     when(projectRepository.findByOwnerIdOrderByCreatedAtDesc("u1")).thenReturn(List.of(project));
 
     List<ProjectSummaryDto> result = projectService.listProjectsForUser("u1");
 
-    assertThat(result).containsExactly(new ProjectSummaryDto(id, "Shed A", "Desc", now));
+    assertThat(result)
+        .containsExactly(
+            new ProjectSummaryDto(id, "Shed A", "Desc", now, "<svg id='f'/>", "<svg id='s'/>"));
   }
 
   @Test

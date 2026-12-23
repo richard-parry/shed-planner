@@ -343,7 +343,7 @@ body {
 
 .project-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
     gap: 1.25rem;
 }
 
@@ -368,6 +368,42 @@ body {
     color: #52606d;
 }
 
+.tile-diagrams {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    margin: 0.75rem 0;
+}
+
+.elevation-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-top: 0.5rem;
+}
+
+.tile-diagram-card {
+    background: #f9fafb;
+    border: 1px solid #d9e2ec;
+    border-radius: 6px;
+    padding: 0.35rem;
+}
+
+.tile-diagram-label {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-align: center;
+    color: #52606d;
+    margin-bottom: 0.25rem;
+}
+
+.tile-diagram-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
 .project-meta {
     font-size: 0.8rem;
     color: #7b8794;
@@ -378,6 +414,16 @@ body {
     width: 100%;
     border-collapse: collapse;
     margin-top: 0.5rem;
+}
+
+.table-scroll {
+    overflow-x: auto;
+}
+
+.cut-list-table th,
+.cut-list-table td {
+    font-size: 0.86rem;
+    vertical-align: top;
 }
 
 .detail-table th,
@@ -416,6 +462,41 @@ body {
 .stage-card h3 {
     margin: 0 0 0.45rem 0;
     color: #2c4c3b;
+}
+
+.stage-instructions {
+    margin: 0.5rem 0 0.85rem 0;
+    line-height: 1.55;
+    font-size: 0.94rem;
+}
+
+.instruction-heading {
+    margin: 0.75rem 0 0.25rem 0;
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: #2c4c3b;
+}
+
+.instruction-heading:first-child {
+    margin-top: 0;
+}
+
+.instruction-step {
+    margin: 0.28rem 0;
+    padding-left: 0.75rem;
+}
+
+.instruction-bullet {
+    margin: 0.22rem 0;
+    padding-left: 1rem;
+    color: #3e4c59;
+    font-size: 0.9rem;
+}
+
+.instruction-paragraph {
+    margin: 0.25rem 0;
 }
 
 .stage-materials {
@@ -465,7 +546,8 @@ body {
 
 @media (max-width: 640px) {
     .form-row-two,
-    .form-row-three {
+    .form-row-three,
+    .elevation-grid {
         grid-template-columns: 1fr;
     }
 }

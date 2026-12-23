@@ -78,13 +78,23 @@ public final class ShedDiagramBuilder {
           .append(x)
           .append("' y2='92' stroke='#8b5a2b' stroke-width='1.5'/>");
     }
+    String heightNote = "";
+    if (calc.wallHeightSpec().monoPitch()) {
+      heightNote =
+          String.format(
+              Locale.ROOT,
+              " | Low %.1fm / High %.1fm",
+              calc.wallHeightSpec().lowWallHeightMm() / 1000.0,
+              calc.wallHeightSpec().highWallHeightMm() / 1000.0);
+    }
     String label =
         calc.wallStudSection().imperialLabel()
             + " @ "
             + params.studSpacingMm()
             + "mm | "
             + calc.osb9WallSheets()
-            + "x 9mm OSB";
+            + "x 9mm OSB"
+            + heightNote;
     svg.append(
             "<rect x='108' y='34' width='44' height='58' fill='#ffffff' stroke='#5a3e1b' stroke-width='2'/>")
         .append(text(130, 109, escape(label)))
@@ -98,12 +108,12 @@ public final class ShedDiagramBuilder {
     String profile;
     if (lowerRoof.contains("pent")) {
       profile =
-          "<polygon points='40,56 220,30 220,40 40,66' fill='#4a5568' stroke='#1a202c'/>"
-              + "<rect x='50' y='56' width='160' height='36' fill='#e8d5b7' stroke='#8b5a2b'/>";
+          "<polygon points='50,36 210,58 210,92 50,92' fill='#e8d5b7' stroke='#8b5a2b'/>"
+              + "<polygon points='36,26 224,52 224,60 36,34' fill='#4a5568' stroke='#1a202c'/>";
     } else if (lowerRoof.contains("lean")) {
       profile =
-          "<polygon points='40,30 220,56 220,66 40,40' fill='#4a5568' stroke='#1a202c'/>"
-              + "<rect x='50' y='40' width='160' height='52' fill='#e8d5b7' stroke='#8b5a2b'/>";
+          "<polygon points='50,58 210,36 210,92 50,92' fill='#e8d5b7' stroke='#8b5a2b'/>"
+              + "<polygon points='36,52 224,26 224,34 36,60' fill='#4a5568' stroke='#1a202c'/>";
     } else if (lowerRoof.contains("barn") || lowerRoof.contains("gambrel")) {
       profile =
           "<polygon points='38,60 66,28 130,16 194,28 222,60' fill='#4a5568' stroke='#1a202c'/>"
