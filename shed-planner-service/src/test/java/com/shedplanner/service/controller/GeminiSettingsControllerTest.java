@@ -41,7 +41,8 @@ class GeminiSettingsControllerTest {
     when(authClient.validateBearerToken("tok"))
         .thenReturn(Optional.of(new AuthenticatedUser("u1", "alice")));
     Instant now = Instant.parse("2026-01-15T10:00:00Z");
-    GeminiKeyStatusDto configured = new GeminiKeyStatusDto(true, "AIza...1234", now);
+    GeminiKeyStatusDto configured =
+        new GeminiKeyStatusDto(true, "AIza...1234", now, true, "flux.1-dev-ggml");
     when(geminiSettingsService.getKeyStatus("u1")).thenReturn(configured);
     when(geminiSettingsService.saveApiKey("u1", "AIzaSyValidKeyValue1234")).thenReturn(configured);
 

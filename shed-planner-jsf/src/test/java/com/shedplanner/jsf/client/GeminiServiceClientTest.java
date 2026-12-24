@@ -47,11 +47,13 @@ class GeminiServiceClientTest {
         .andExpect(header(HttpHeaders.AUTHORIZATION, "Bearer tok"))
         .andRespond(
             withSuccess(
-                "{\"configured\":true,\"maskedKey\":\"AIza...1234\",\"updatedAt\":\"2026-01-15T10:00:00Z\"}",
+                "{\"configured\":true,\"maskedKey\":\"AIza...1234\",\"updatedAt\":\"2026-01-15T10:00:00Z\",\"localAiFallbackEnabled\":true,\"localAiModel\":\"flux.1-dev-ggml\"}",
                 MediaType.APPLICATION_JSON));
     GeminiKeyStatusDto status = client.getKeyStatus("tok");
     assertThat(status.configured()).isTrue();
     assertThat(status.maskedKey()).isEqualTo("AIza...1234");
+    assertThat(status.localAiFallbackEnabled()).isTrue();
+    assertThat(status.localAiModel()).isEqualTo("flux.1-dev-ggml");
 
     mockServer.reset();
     mockServer
@@ -61,7 +63,7 @@ class GeminiServiceClientTest {
         .andExpect(jsonPath("$.apiKey").value("AIzaSyKey123456"))
         .andRespond(
             withSuccess(
-                "{\"configured\":true,\"maskedKey\":\"AIza...3456\",\"updatedAt\":\"2026-01-15T10:00:00Z\"}",
+                "{\"configured\":true,\"maskedKey\":\"AIza...3456\",\"updatedAt\":\"2026-01-15T10:00:00Z\",\"localAiFallbackEnabled\":true,\"localAiModel\":\"flux.1-dev-ggml\"}",
                 MediaType.APPLICATION_JSON));
     assertThat(client.saveApiKey("tok", "AIzaSyKey123456").maskedKey()).isEqualTo("AIza...3456");
 

@@ -237,7 +237,8 @@ public abstract class BaseContractTest {
                     SUPPLIER_ID,
                     "Travis Perkins")));
 
-    GeminiKeyStatusDto keyStatus = new GeminiKeyStatusDto(true, "AIza...1234", CREATED_AT);
+    GeminiKeyStatusDto keyStatus =
+        new GeminiKeyStatusDto(true, "AIza...1234", CREATED_AT, true, "flux.1-dev-ggml");
     when(geminiSettingsService.getKeyStatus(USER_ID)).thenReturn(keyStatus);
     when(geminiSettingsService.saveApiKey(USER_ID, "AIzaSyTestKeyValue1234")).thenReturn(keyStatus);
 

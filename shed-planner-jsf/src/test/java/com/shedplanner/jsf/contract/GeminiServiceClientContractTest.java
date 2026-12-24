@@ -39,10 +39,14 @@ class GeminiServiceClientContractTest {
     GeminiKeyStatusDto status = client.getKeyStatus("valid-token");
     assertThat(status.configured()).isTrue();
     assertThat(status.maskedKey()).isEqualTo("AIza...1234");
+    assertThat(status.localAiFallbackEnabled()).isTrue();
+    assertThat(status.localAiModel()).isEqualTo("flux.1-dev-ggml");
 
     GeminiKeyStatusDto saved = client.saveApiKey("valid-token", "AIzaSyTestKeyValue1234");
     assertThat(saved.configured()).isTrue();
     assertThat(saved.maskedKey()).isEqualTo("AIza...1234");
+    assertThat(saved.localAiFallbackEnabled()).isTrue();
+    assertThat(saved.localAiModel()).isEqualTo("flux.1-dev-ggml");
 
     client.deleteApiKey("valid-token");
 

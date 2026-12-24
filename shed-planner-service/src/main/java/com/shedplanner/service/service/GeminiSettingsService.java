@@ -1,9 +1,11 @@
 package com.shedplanner.service.service;
 
+import com.shedplanner.service.config.LocalAiProperties;
 import com.shedplanner.service.domain.UserGeminiSetting;
 import com.shedplanner.service.dto.GeminiKeyStatusDto;
 import com.shedplanner.service.repository.UserGeminiSettingRepository;
 import java.time.Instant;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,13 +16,24 @@ public class GeminiSettingsService {
 
   private final UserGeminiSettingRepository settingRepository;
   private final ApiKeyCryptoService cryptoService;
+  private final LocalAiProperties localAiProperties;
 
   @Transactional(readOnly = true)
   public GeminiKeyStatusDto getKeyStatus(String ownerId) {
     return settingRepository
         .findById(ownerId)
-        .map(s -> new GeminiKeyStatusDto(true, s.getMaskedApiKey(), s.getUpdatedAt()))
-        .orElseGet(() -> new GeminiKeyStatusDto(false, "", null));
+        .map(
+            s ->
+                new GeminiKeyStatusDto(
+                    true,
+                    s.getMaskedApiKey(),
+                    s.getUpdatedAt(),
+                    localAiProperties.enabled(),
+                    localAiProperties.model()))
+        .orElseGet(
+            () ->
+                new GeminiKeyStatusDto(
+                    false, "", null, localAiProperties.enabled(), localAiProperties.model()));
   }
 
   @Transactional
@@ -34,7 +47,12 @@ public class GeminiSettingsService {
     Instant now = Instant.now();
     UserGeminiSetting setting = new UserGeminiSetting(ownerId, encrypted, masked, now);
     UserGeminiSetting saved = settingRepository.save(setting);
-    return new GeminiKeyStatusDto(true, saved.getMaskedApiKey(), saved.getUpdatedAt());
+    return new GeminiKeyStatusDto(
+        true,
+        saved.getMaskedApiKey(),
+        saved.getUpdatedAt(),
+        localAiProperties.enabled(),
+        localAiProperties.model());
   }
 
   @Transactional
@@ -43,15 +61,19 @@ public class GeminiSettingsService {
   }
 
   @Transactional(readOnly = true)
+  public Optional<String> findDecryptedApiKey(String ownerId) {
+    return settingRepository
+        .findById(ownerId)
+        .map(setting -> cryptoService.decrypt(setting.getEncryptedApiKey()));
+  }
+
+  @Transactional(readOnly = true)
   public String requireDecryptedApiKey(String ownerId) {
-    UserGeminiSetting setting =
-        settingRepository
-            .findById(ownerId)
-            .orElseThrow(
-                () ->
-                    new GeminiKeyNotConfiguredException(
-                        "No Gemini API key configured for your account. Add your key in Gemini API"
-                            + " Key settings."));
-    return cryptoService.decrypt(setting.getEncryptedApiKey());
+    return findDecryptedApiKey(ownerId)
+        .orElseThrow(
+            () ->
+                new GeminiKeyNotConfiguredException(
+                    "No Gemini API key configured for your account. Add your key in Gemini API"
+                        + " Key settings."));
   }
 }

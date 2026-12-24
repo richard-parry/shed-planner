@@ -7,6 +7,7 @@ import com.shedplanner.service.service.GeminiIntegrationException;
 import com.shedplanner.service.service.GeminiInvalidKeyException;
 import com.shedplanner.service.service.GeminiKeyNotConfiguredException;
 import com.shedplanner.service.service.GeminiRateLimitException;
+import com.shedplanner.service.service.LocalAiIntegrationException;
 import com.shedplanner.service.service.ProjectNotFoundException;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
@@ -59,6 +60,12 @@ public class GlobalExceptionHandler {
   public ResponseEntity<ErrorResponse> handleGeminiIntegration(GeminiIntegrationException ex) {
     return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
         .body(new ErrorResponse("GEMINI_API_ERROR", ex.getMessage()));
+  }
+
+  @ExceptionHandler(LocalAiIntegrationException.class)
+  public ResponseEntity<ErrorResponse> handleLocalAiIntegration(LocalAiIntegrationException ex) {
+    return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+        .body(new ErrorResponse("LOCALAI_API_ERROR", ex.getMessage()));
   }
 
   @ExceptionHandler(MethodArgumentNotValidException.class)

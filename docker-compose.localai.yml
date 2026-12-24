@@ -1,0 +1,68 @@
+services:
+  # Option 1: NVIDIA GPU Service (Recommended)
+  localai-gpu:
+    image: localai/localai:latest-gpu-nvidia-cuda-12
+    profiles: ["gpu"]
+    networks:
+      ai-network:
+        aliases:
+          - localai
+    ports:
+      # Mapped to 8085 on host by default so it does not clash with shed-planner-jsf (8080)
+      - "${LOCALAI_PORT:-8085}:8080"
+    environment:
+      - DEBUG=${LOCALAI_DEBUG:-true}
+      - LOCALAI_GENERATED_CONTENT_PATH=/tmp/localai-generated
+      # Automatically downloads the model from the LocalAI gallery on startup
+      - 'PRELOAD_MODELS=[{"id":"flux.1-dev-ggml","overrides":{"options":["diffusion_model","clip_l_path:clip_l.safetensors","t5xxl_path:t5xxl_fp16.safetensors","vae_path:ae.safetensors","sampler:euler","scheduler:simple","keep_clip_on_cpu:true"]}}]'
+    volumes:
+      - ./localai-data/models:/models
+      - ./localai-data/backends:/backends
+      - ./localai-data/data:/data
+      - ./localai-data/configuration:/configuration
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/readyz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    restart: unless-stopped
+
+  # Option 2: CPU Fallback Service (Slower, works without a GPU)
+  localai-cpu:
+    image: localai/localai:latest
+    profiles: ["cpu"]
+    networks:
+      ai-network:
+        aliases:
+          - localai
+    ports:
+      # Mapped to 8085 on host by default so it does not clash with shed-planner-jsf (8080)
+      - "${LOCALAI_PORT:-8085}:8080"
+    environment:
+      - DEBUG=${LOCALAI_DEBUG:-true}
+      - LOCALAI_GENERATED_CONTENT_PATH=/tmp/localai-generated
+      - 'PRELOAD_MODELS=[{"id":"flux.1-dev-ggml","overrides":{"options":["diffusion_model","clip_l_path:clip_l.safetensors","t5xxl_path:t5xxl_fp16.safetensors","vae_path:ae.safetensors","sampler:euler","scheduler:simple","keep_clip_on_cpu:true"]}}]'
+    volumes:
+      - ./localai-data/models:/models
+      - ./localai-data/backends:/backends
+      - ./localai-data/data:/data
+      - ./localai-data/configuration:/configuration
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/readyz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    restart: unless-stopped
+
+networks:
+  ai-network:
+    driver: bridge

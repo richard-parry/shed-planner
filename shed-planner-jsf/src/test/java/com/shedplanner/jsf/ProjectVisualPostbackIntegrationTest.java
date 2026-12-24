@@ -130,7 +130,12 @@ class ProjectVisualPostbackIntegrationTest {
                 List.of()));
     when(geminiServiceClient.getKeyStatus("tok"))
         .thenReturn(
-            new GeminiKeyStatusDto(true, "AIza...1234", Instant.parse("2026-01-15T10:00:00Z")));
+            new GeminiKeyStatusDto(
+                true,
+                "AIza...1234",
+                Instant.parse("2026-01-15T10:00:00Z"),
+                true,
+                "flux.1-dev-ggml"));
     ProjectVisualDto visual =
         new ProjectVisualDto(
             PROJECT_ID,
@@ -244,6 +249,24 @@ class ProjectVisualPostbackIntegrationTest {
       assertThat(deleteKeyPost.headers().firstValue("Location").orElse(""))
           .contains("/gemini-settings.xhtml");
       verify(geminiServiceClient).deleteApiKey("tok");
+
+      // Verify LocalAI fallback renders visualForm and notice when no Gemini key is configured
+      when(geminiServiceClient.getKeyStatus("tok"))
+          .thenReturn(new GeminiKeyStatusDto(false, "", null, true, "flux.1-dev-ggml"));
+      when(geminiServiceClient.getProjectVisual("tok", PROJECT_ID)).thenReturn(Optional.empty());
+      HttpResponse<String> fallbackPlanGet = get(client, "/project-plan.xhtml?id=" + PROJECT_ID);
+      assertThat(fallbackPlanGet.statusCode()).isEqualTo(HttpStatus.OK.value());
+      assertThat(fallbackPlanGet.body())
+          .contains("LocalAI Fallback Active")
+          .contains("flux.1-dev-ggml")
+          .contains("visualForm")
+          .contains("Generate Concept Visual");
+
+      HttpResponse<String> fallbackSettingsGet = get(client, "/gemini-settings.xhtml");
+      assertThat(fallbackSettingsGet.statusCode()).isEqualTo(HttpStatus.OK.value());
+      assertThat(fallbackSettingsGet.body())
+          .contains("LocalAI fallback enabled")
+          .contains("flux.1-dev-ggml");
     }
   }
 

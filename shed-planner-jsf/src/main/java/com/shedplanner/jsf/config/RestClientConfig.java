@@ -11,7 +11,6 @@ import org.springframework.web.client.RestClient;
 public class RestClientConfig {
 
   private static final int CONNECT_TIMEOUT_SECONDS = 15;
-  private static final int PLANNER_READ_TIMEOUT_SECONDS = 120;
 
   @Bean
   @Qualifier("authRestClient")
@@ -24,7 +23,8 @@ public class RestClientConfig {
   RestClient plannerRestClient(ServiceClientProperties properties) {
     SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
     requestFactory.setConnectTimeout(Duration.ofSeconds(CONNECT_TIMEOUT_SECONDS));
-    requestFactory.setReadTimeout(Duration.ofSeconds(PLANNER_READ_TIMEOUT_SECONDS));
+    requestFactory.setReadTimeout(
+        Duration.ofSeconds(properties.effectivePlannerReadTimeoutSeconds()));
     return RestClient.builder()
         .baseUrl(properties.plannerBaseUrl())
         .requestFactory(requestFactory)

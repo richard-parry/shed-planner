@@ -345,6 +345,12 @@ body {
     color: #1b5e20;
 }
 
+.key-status-fallback {
+    background: #e8f1fb;
+    border-left: 4px solid #1d4ed8;
+    color: #1e3a8a;
+}
+
 .key-status-missing {
     background: #f9fafb;
     border: 1px solid #d9e2ec;

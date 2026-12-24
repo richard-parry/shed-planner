@@ -45,7 +45,7 @@ public class GeminiServiceClient {
               .header(HttpHeaders.AUTHORIZATION, BEARER_PREFIX + token)
               .retrieve()
               .body(GeminiKeyStatusDto.class);
-      return status == null ? new GeminiKeyStatusDto(false, "", null) : status;
+      return status == null ? new GeminiKeyStatusDto(false, "", null, false, "") : status;
     } catch (RestClientResponseException ex) {
       throw new RemoteServiceException(
           ex.getStatusCode().value(),

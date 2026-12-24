@@ -20,6 +20,7 @@ import com.shedplanner.service.service.GeminiIntegrationException;
 import com.shedplanner.service.service.GeminiInvalidKeyException;
 import com.shedplanner.service.service.GeminiKeyNotConfiguredException;
 import com.shedplanner.service.service.GeminiRateLimitException;
+import com.shedplanner.service.service.LocalAiIntegrationException;
 import com.shedplanner.service.service.ProjectVisualService;
 import java.time.Instant;
 import java.util.Optional;
@@ -120,6 +121,14 @@ class ProjectVisualControllerTest {
         .perform(post(url).header(HttpHeaders.AUTHORIZATION, "Bearer tok"))
         .andExpect(status().isBadGateway())
         .andExpect(jsonPath("$.error").value("GEMINI_API_ERROR"));
+
+    when(projectVisualService.generateVisualForUser(
+            eq(PROJECT_ID), eq("u1"), any(GenerateVisualRequest.class)))
+        .thenThrow(new LocalAiIntegrationException("LocalAI unreachable"));
+    mockMvc
+        .perform(post(url).header(HttpHeaders.AUTHORIZATION, "Bearer tok"))
+        .andExpect(status().isBadGateway())
+        .andExpect(jsonPath("$.error").value("LOCALAI_API_ERROR"));
 
     mockMvc
         .perform(delete(url).header(HttpHeaders.AUTHORIZATION, "Bearer tok"))

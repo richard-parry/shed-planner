@@ -34,6 +34,7 @@
             <Class name="com.shedplanner.service.service.CatalogService"/>
             <Class name="com.shedplanner.service.service.GeminiImageService"/>
             <Class name="com.shedplanner.service.service.GeminiSettingsService"/>
+            <Class name="com.shedplanner.service.service.LocalAiImageService"/>
             <Class name="com.shedplanner.service.service.ProjectService"/>
             <Class name="com.shedplanner.service.service.ProjectVisualService"/>
             <Class name="com.shedplanner.jsf.client.AdminCatalogClient"/>

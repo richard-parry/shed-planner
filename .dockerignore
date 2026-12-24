@@ -1,0 +1,11 @@
+.git
+.idea
+.vscode
+**/target
+data
+logs
+localai-data
+.dependency-check-data
+*.log
+*.mv.db
+*.trace.db

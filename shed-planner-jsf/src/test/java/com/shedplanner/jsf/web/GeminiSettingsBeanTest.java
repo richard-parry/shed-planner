@@ -43,7 +43,8 @@ class GeminiSettingsBeanTest {
 
     session.login(new AuthResponse("tok", "u1", "alice"));
     GeminiKeyStatusDto configured =
-        new GeminiKeyStatusDto(true, "AIza...5678", Instant.parse("2026-01-15T10:00:00Z"));
+        new GeminiKeyStatusDto(
+            true, "AIza...5678", Instant.parse("2026-01-15T10:00:00Z"), true, "flux.1-dev-ggml");
     when(client.getKeyStatus("tok")).thenReturn(configured);
 
     assertThat(bean.getStatus()).isEqualTo(configured);
@@ -55,8 +56,11 @@ class GeminiSettingsBeanTest {
   void loadsSavesAndRemovesApiKey() {
     session.login(new AuthResponse("tok", "u1", "alice"));
     GeminiKeyStatusDto configured =
-        new GeminiKeyStatusDto(true, "AIza...1234", Instant.parse("2026-01-15T10:00:00Z"));
-    when(client.getKeyStatus("tok")).thenReturn(configured);
+        new GeminiKeyStatusDto(
+            true, "AIza...1234", Instant.parse("2026-01-15T10:00:00Z"), true, "flux.1-dev-ggml");
+    GeminiKeyStatusDto fallbackOnly =
+        new GeminiKeyStatusDto(false, "", null, true, "flux.1-dev-ggml");
+    when(client.getKeyStatus("tok")).thenReturn(configured).thenReturn(fallbackOnly);
 
     assertThat(bean.init()).isNull();
     assertThat(bean.getStatus()).isEqualTo(configured);
@@ -73,6 +77,8 @@ class GeminiSettingsBeanTest {
 
     assertThat(bean.deleteKey()).isEqualTo("/gemini-settings.xhtml?faces-redirect=true");
     assertThat(bean.getStatus().configured()).isFalse();
+    assertThat(bean.getStatus().localAiFallbackEnabled()).isTrue();
+    assertThat(bean.getStatus().localAiModel()).isEqualTo("flux.1-dev-ggml");
     verify(notifier).addInfo("Gemini API key removed");
   }
 

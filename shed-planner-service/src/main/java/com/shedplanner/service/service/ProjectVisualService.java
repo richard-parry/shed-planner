@@ -1,5 +1,6 @@
 package com.shedplanner.service.service;
 
+import com.shedplanner.service.config.LocalAiProperties;
 import com.shedplanner.service.domain.ProjectVisual;
 import com.shedplanner.service.domain.ShedProject;
 import com.shedplanner.service.dto.GenerateVisualRequest;
@@ -26,6 +27,8 @@ public class ProjectVisualService {
   private final ProjectVisualRepository visualRepository;
   private final GeminiSettingsService geminiSettingsService;
   private final GeminiImageService geminiImageService;
+  private final LocalAiImageService localAiImageService;
+  private final LocalAiProperties localAiProperties;
 
   @Transactional(readOnly = true)
   public Optional<ProjectVisualDto> getVisualForUser(UUID projectId, String ownerId) {
@@ -37,29 +40,32 @@ public class ProjectVisualService {
   public ProjectVisualDto generateVisualForUser(
       UUID projectId, String ownerId, GenerateVisualRequest request) {
     ShedProject project = requireOwnedProject(projectId, ownerId);
-    String apiKey = geminiSettingsService.requireDecryptedApiKey(ownerId);
+    Optional<String> apiKey = geminiSettingsService.findDecryptedApiKey(ownerId);
+    if (apiKey.isEmpty() && !localAiProperties.enabled()) {
+      throw new GeminiKeyNotConfiguredException(
+          "No Gemini API key configured for your account. Add your key in Gemini API Key settings"
+              + " or enable the LocalAI fallback.");
+    }
 
-    String settingNote =
-        request == null || request.settingNote() == null ? "" : request.settingNote().trim();
-    String aspectRatio =
-        request == null || request.aspectRatio() == null || request.aspectRatio().isBlank()
-            ? DEFAULT_ASPECT_RATIO
-            : request.aspectRatio().trim();
+    String settingNote = resolveSettingNote(request);
+    String aspectRatio = resolveAspectRatio(request);
 
     ShedParameters params = ShedParameters.fromProject(project);
     String prompt = ShedVisualPromptBuilder.buildPrompt(project, params, settingNote);
-    String safeProjectId = projectId.toString().replace("\r", "").replace("\n", "");
+    String safeProjectId = sanitize(projectId.toString());
+    String provider = apiKey.isPresent() ? "Gemini" : "LocalAI";
     LOGGER.info(
-        "Generating concept visual for project {} (aspectRatio={})",
+        "Generating concept visual for project {} using {} (aspectRatio={})",
         safeProjectId,
-        aspectRatio.replace("\r", " ").replace("\n", " "));
-    GeminiImageService.GeneratedImage generated =
-        geminiImageService.generateImage(apiKey, prompt, aspectRatio);
+        provider,
+        sanitize(aspectRatio));
+    GeneratedImage generated = generateWithProvider(apiKey, prompt, aspectRatio);
     LOGGER.info(
-        "Generated concept visual for project {} (model={}, mimeType={})",
+        "Generated concept visual for project {} using {} (model={}, mimeType={})",
         safeProjectId,
-        generated.modelName().replace("\r", " ").replace("\n", " "),
-        generated.mimeType().replace("\r", " ").replace("\n", " "));
+        provider,
+        sanitize(generated.modelName()),
+        sanitize(generated.mimeType()));
 
     ProjectVisual visual =
         new ProjectVisual(
@@ -74,6 +80,31 @@ public class ProjectVisualService {
             Instant.now());
     ProjectVisual saved = visualRepository.save(visual);
     return toDto(saved);
+  }
+
+  private GeneratedImage generateWithProvider(
+      Optional<String> apiKey, String prompt, String aspectRatio) {
+    return apiKey
+        .map(key -> geminiImageService.generateImage(key, prompt, aspectRatio))
+        .orElseGet(() -> localAiImageService.generateImage(prompt, aspectRatio));
+  }
+
+  private String resolveSettingNote(GenerateVisualRequest request) {
+    if (request == null || request.settingNote() == null) {
+      return "";
+    }
+    return request.settingNote().trim();
+  }
+
+  private String resolveAspectRatio(GenerateVisualRequest request) {
+    if (request == null || request.aspectRatio() == null || request.aspectRatio().isBlank()) {
+      return DEFAULT_ASPECT_RATIO;
+    }
+    return request.aspectRatio().trim();
+  }
+
+  private String sanitize(String value) {
+    return value.replace("\r", " ").replace("\n", " ");
   }
 
   @Transactional

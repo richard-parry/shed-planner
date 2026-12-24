@@ -16,7 +16,8 @@ public class GeminiSettingsBean {
 
   private static final String LOGIN_REDIRECT = "/login.xhtml?faces-redirect=true";
   private static final String SETTINGS_REDIRECT = "/gemini-settings.xhtml?faces-redirect=true";
-  private static final GeminiKeyStatusDto UNCONFIGURED = new GeminiKeyStatusDto(false, "", null);
+  private static final GeminiKeyStatusDto UNCONFIGURED =
+      new GeminiKeyStatusDto(false, "", null, false, "");
 
   private final GeminiServiceClient geminiServiceClient;
   private final UserSessionBean userSession;
@@ -77,7 +78,7 @@ public class GeminiSettingsBean {
     }
     try {
       geminiServiceClient.deleteApiKey(userSession.getToken());
-      status = UNCONFIGURED;
+      status = fetchStatus();
       statusLoaded = true;
       apiKey = "";
       notifier.addInfo("Gemini API key removed");

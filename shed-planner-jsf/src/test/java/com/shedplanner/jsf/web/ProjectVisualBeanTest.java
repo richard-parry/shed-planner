@@ -42,6 +42,8 @@ class ProjectVisualBeanTest {
   @Test
   void returnsDefaultsWhenLoggedOutAndLoadsVisualLazilyWhenLoggedIn() {
     assertThat(bean.getKeyStatus().configured()).isFalse();
+    assertThat(bean.isVisualGenerationAvailable()).isFalse();
+    assertThat(bean.isUsingLocalAiFallback()).isFalse();
     assertThat(bean.getVisual()).isNull();
     assertThat(bean.isHasVisual()).isFalse();
     assertThat(bean.getVisualDataUri()).isEmpty();
@@ -51,7 +53,8 @@ class ProjectVisualBeanTest {
     bean = new ProjectVisualBean(client, session, notifier, projectPlanBean);
     session.login(new AuthResponse("tok", "u1", "alice"));
     when(client.getKeyStatus("tok"))
-        .thenReturn(new GeminiKeyStatusDto(true, "AIza...1234", Instant.now()));
+        .thenReturn(
+            new GeminiKeyStatusDto(true, "AIza...1234", Instant.now(), true, "flux.1-dev-ggml"));
     ProjectVisualDto visual =
         new ProjectVisualDto(
             PROJECT_ID,
@@ -65,11 +68,30 @@ class ProjectVisualBeanTest {
 
     assertThat(bean.getKeyStatus().configured()).isTrue();
     assertThat(bean.getKeyStatus().maskedKey()).isEqualTo("AIza...1234");
+    assertThat(bean.isVisualGenerationAvailable()).isTrue();
+    assertThat(bean.isUsingLocalAiFallback()).isFalse();
     verify(client, times(1)).getKeyStatus("tok");
 
     assertThat(bean.isHasVisual()).isTrue();
     assertThat(bean.getVisualDataUri()).isEqualTo("data:image/png;base64,iVBORw0KGgo=");
     verify(client, times(1)).getProjectVisual("tok", PROJECT_ID);
+  }
+
+  @Test
+  void reportsLocalAiFallbackStateWhenNoGeminiKeyConfigured() {
+    session.login(new AuthResponse("tok", "u1", "alice"));
+    when(client.getKeyStatus("tok"))
+        .thenReturn(new GeminiKeyStatusDto(false, "", null, true, "flux.1-dev-ggml"));
+
+    assertThat(bean.isVisualGenerationAvailable()).isTrue();
+    assertThat(bean.isUsingLocalAiFallback()).isTrue();
+    assertThat(bean.getKeyStatus().localAiModel()).isEqualTo("flux.1-dev-ggml");
+
+    bean = new ProjectVisualBean(client, session, notifier, projectPlanBean);
+    when(client.getKeyStatus("tok"))
+        .thenReturn(new GeminiKeyStatusDto(false, "", null, false, "flux.1-dev-ggml"));
+    assertThat(bean.isVisualGenerationAvailable()).isFalse();
+    assertThat(bean.isUsingLocalAiFallback()).isFalse();
   }
 
   @Test
@@ -103,11 +125,38 @@ class ProjectVisualBeanTest {
     bean.setProjectId(PROJECT_ID.toString());
     bean.setSettingNote("  Sunny garden  ");
     bean.setAspectRatio("4:3");
+    ProjectVisualDto generatedVisual =
+        new ProjectVisualDto(
+            PROJECT_ID,
+            "image/png",
+            "iVBORw0KGgo=",
+            "Sunny garden",
+            "4:3",
+            "flux.1-dev-ggml",
+            Instant.now());
+    when(client.generateProjectVisual(
+            "tok", PROJECT_ID, new GenerateVisualRequest("Sunny garden", "4:3")))
+        .thenReturn(generatedVisual);
     assertThat(bean.generateVisual())
         .isEqualTo("/project-plan.xhtml?id=" + PROJECT_ID + "&faces-redirect=true");
     verify(client)
         .generateProjectVisual("tok", PROJECT_ID, new GenerateVisualRequest("Sunny garden", "4:3"));
-    verify(notifier).addInfo("Concept visual generated with Gemini Nano Banana");
+    verify(notifier).addInfo("Concept visual generated with flux.1-dev-ggml");
+
+    when(client.generateProjectVisual(
+            "tok", PROJECT_ID, new GenerateVisualRequest("Sunny garden", "4:3")))
+        .thenReturn(
+            new ProjectVisualDto(
+                PROJECT_ID,
+                "image/png",
+                "iVBORw0KGgo=",
+                "Sunny garden",
+                "4:3",
+                "  ",
+                Instant.now()));
+    assertThat(bean.generateVisual())
+        .isEqualTo("/project-plan.xhtml?id=" + PROJECT_ID + "&faces-redirect=true");
+    verify(notifier).addInfo("Concept visual generated with AI visualizer");
 
     when(client.generateProjectVisual(
             "tok", PROJECT_ID, new GenerateVisualRequest("Sunny garden", "4:3")))

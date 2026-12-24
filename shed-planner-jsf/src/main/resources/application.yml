@@ -9,6 +9,7 @@ shed:
   services:
     auth-base-url: ${SHED_AUTH_BASE_URL:http://localhost:8081}
     planner-base-url: ${SHED_PLANNER_BASE_URL:http://localhost:8082}
+    planner-read-timeout-seconds: ${SHED_PLANNER_READ_TIMEOUT_SECONDS:300}
 
 joinfaces:
   faces:
