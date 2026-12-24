@@ -8,6 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.shedplanner.service.config.LocalAiProperties;
 import com.shedplanner.service.domain.UserGeminiSetting;
 import com.shedplanner.service.dto.GeminiKeyStatusDto;
 import com.shedplanner.service.repository.UserGeminiSettingRepository;
@@ -26,7 +27,11 @@ class GeminiSettingsServiceTest {
   void setUp() {
     repository = mock(UserGeminiSettingRepository.class);
     cryptoService = mock(ApiKeyCryptoService.class);
-    service = new GeminiSettingsService(repository, cryptoService);
+    service =
+        new GeminiSettingsService(
+            repository,
+            cryptoService,
+            new LocalAiProperties(true, "http://localhost:8085", "flux.1-dev-ggml", "", 5, 10));
   }
 
   @Test
@@ -36,6 +41,8 @@ class GeminiSettingsServiceTest {
     assertThat(missing.configured()).isFalse();
     assertThat(missing.maskedKey()).isEmpty();
     assertThat(missing.updatedAt()).isNull();
+    assertThat(missing.localAiFallbackEnabled()).isTrue();
+    assertThat(missing.localAiModel()).isEqualTo("flux.1-dev-ggml");
 
     Instant updatedAt = Instant.parse("2026-01-15T10:00:00Z");
     when(repository.findById("bob"))
@@ -44,6 +51,8 @@ class GeminiSettingsServiceTest {
     assertThat(configured.configured()).isTrue();
     assertThat(configured.maskedKey()).isEqualTo("AIza...9999");
     assertThat(configured.updatedAt()).isEqualTo(updatedAt);
+    assertThat(configured.localAiFallbackEnabled()).isTrue();
+    assertThat(configured.localAiModel()).isEqualTo("flux.1-dev-ggml");
   }
 
   @Test
@@ -57,6 +66,8 @@ class GeminiSettingsServiceTest {
     assertThat(saved.configured()).isTrue();
     assertThat(saved.maskedKey()).isEqualTo("AIza...1234");
     assertThat(saved.updatedAt()).isNotNull();
+    assertThat(saved.localAiFallbackEnabled()).isTrue();
+    assertThat(saved.localAiModel()).isEqualTo("flux.1-dev-ggml");
 
     assertThatThrownBy(() -> service.saveApiKey("alice", "   "))
         .isInstanceOf(IllegalArgumentException.class);
@@ -75,6 +86,7 @@ class GeminiSettingsServiceTest {
   @Test
   void requiresConfiguredKeyAndDecryptsIt() {
     when(repository.findById("missing")).thenReturn(Optional.empty());
+    assertThat(service.findDecryptedApiKey("missing")).isEmpty();
     assertThatThrownBy(() -> service.requireDecryptedApiKey("missing"))
         .isInstanceOf(GeminiKeyNotConfiguredException.class);
 
@@ -82,6 +94,7 @@ class GeminiSettingsServiceTest {
         .thenReturn(
             Optional.of(new UserGeminiSetting("alice", "enc-abc", "AIza...1234", Instant.now())));
     when(cryptoService.decrypt("enc-abc")).thenReturn("AIzaSyPlain1234");
+    assertThat(service.findDecryptedApiKey("alice")).contains("AIzaSyPlain1234");
     assertThat(service.requireDecryptedApiKey("alice")).isEqualTo("AIzaSyPlain1234");
   }
 }

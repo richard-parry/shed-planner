@@ -63,22 +63,35 @@ Every module inherits these checks from the root `pom.xml`:
 
 ### Using the Start Script (Recommended)
 
-The start scripts launch all three services in dependency order (`shed-planner-auth` → `shed-planner-service` → `shed-planner-jsf`), wait for each `/actuator/health` endpoint to report `UP`, write logs to `logs/`, and stop all three cleanly when you press `Ctrl+C`.
+The start scripts display an interactive menu so you can choose how to run Shed Planner:
+1. Start Shed services locally - no Docker or LocalAI
+2. Start Shed services locally - with Docker LocalAI (prompts for `cpu` or `gpu` profile)
+3. Start Shed services in Docker - no LocalAI
+4. Start Shed services in Docker - with LocalAI (prompts for `cpu` or `gpu` profile)
+5. Exit and do nothing
+
+When running locally (options 1 & 2), the scripts launch all three services in dependency order (`shed-planner-auth` → `shed-planner-service` → `shed-planner-jsf`), wait for each `/actuator/health` endpoint to report `UP`, write logs to `logs/`, and stop cleanly when you press `Ctrl+C` (also stopping the Docker LocalAI container for option 2).
 
 **Windows (PowerShell):**
 ```powershell
 .\start-all.ps1
 
-# Optional: rebuild packaged JARs before starting
+# Optional: rebuild packaged JARs before starting local services
 .\start-all.ps1 -Build
+
+# Optional: skip interactive prompts
+.\start-all.ps1 -Option 2 -Profile cpu
 ```
 
 **Linux / macOS / Git Bash:**
 ```bash
 ./start-all.sh
 
-# Optional: rebuild packaged JARs before starting
+# Optional: rebuild packaged JARs before starting local services
 ./start-all.sh --build
+
+# Optional: skip interactive prompts
+./start-all.sh --option 4 --profile cpu
 ```
 
 ### Manually in Separate Terminals
@@ -93,11 +106,45 @@ mvn -pl shed-planner-jsf spring-boot:run
 
 Then open [http://localhost:8080](http://localhost:8080) in your browser.
 
-### Photorealistic Shed Visualizer (Gemini Nano Banana)
+### Photorealistic Shed Visualizer (Gemini Nano Banana / LocalAI Fallback)
 
 Each signed-in user can configure their own personal Gemini API key from **Menu → Gemini API Key** (`/gemini-settings.xhtml`). Keys are encrypted at rest in `shed-planner-service` using AES-256-GCM (override `SHED_GEMINI_ENCRYPTION_SECRET` in production) and are never returned in full or shared between users. Once saved, open any build plan (`/project-plan.xhtml?id=<project-id>`) to generate a photorealistic concept render of the shed via `gemini-nano-banana-2.1`.
 
-The `data/` and `logs/` directories are created automatically and excluded from Git via `.gitignore`.
+If a user has **not** saved a Gemini API key and `SHED_LOCALAI_ENABLED=true` (the default), `shed-planner-service` automatically falls back to a Dockerized **LocalAI** OpenAI-compatible image endpoint (`/v1/images/generations`) using `flux.1-dev-ggml` (configurable via `SHED_LOCALAI_MODEL` and `SHED_LOCALAI_BASE_URL`).
+
+## Running with Docker (LocalAI Fallback)
+
+Two Docker Compose options are provided, each supporting both **NVIDIA GPU** (`--profile gpu`) and **CPU** (`--profile cpu`) profiles:
+
+### Option 1: LocalAI Container Only (Apps Run Locally on Host)
+
+Starts only LocalAI on host port `8085` (avoiding clashes with `shed-planner-jsf` on `8080`, `shed-planner-auth` on `8081`, and `shed-planner-service` on `8082`).
+
+```bash
+# GPU (recommended)
+docker compose -f docker-compose.localai.yml --profile gpu up -d
+
+# CPU fallback (slower, no GPU required)
+docker compose -f docker-compose.localai.yml --profile cpu up -d
+```
+
+Then start the 3 Spring Boot services locally with `.\start-all.ps1` (Windows) or `./start-all.sh` (Linux/macOS) and open [http://localhost:8080](http://localhost:8080).
+
+### Option 2: Full Containerized Stack (All 3 Apps + LocalAI)
+
+Builds and runs `shed-planner-auth`, `shed-planner-service`, `shed-planner-jsf`, and LocalAI together on the shared `ai-network`. `shed-planner-jsf` exposes port `8080` (override with `JSF_PORT`), while `shed-planner-service` connects to LocalAI internally at `http://localai:8080`. LocalAI is also mapped to host port `8085` (override with `LOCALAI_PORT`) for inspection.
+
+```bash
+# GPU (recommended)
+docker compose --profile gpu up --build
+
+# CPU fallback (slower, no GPU required)
+docker compose --profile cpu up --build
+```
+
+Open [http://localhost:8080](http://localhost:8080) in your browser. The web apps start immediately even while LocalAI is still downloading model weights on first launch into `./localai-data/` (excluded from Git via `.gitignore`).
+
+The `data/`, `logs/`, and `localai-data/` directories are created automatically and excluded from Git via `.gitignore`.
 
 ## Admin H2 Database Console Access
 

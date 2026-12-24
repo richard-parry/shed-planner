@@ -100,7 +100,7 @@ class ProjectPlanPdfIntegrationTest {
                 null,
                 null));
     when(geminiServiceClient.getKeyStatus("tok"))
-        .thenReturn(new GeminiKeyStatusDto(false, "", null));
+        .thenReturn(new GeminiKeyStatusDto(false, "", null, false, ""));
     when(geminiServiceClient.getProjectVisual("tok", PROJECT_ID)).thenReturn(Optional.empty());
 
     try (HttpClient client =

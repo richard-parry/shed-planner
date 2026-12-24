@@ -8,7 +8,7 @@ Jakarta Faces 4.0 (JSF) web front end for **Shed Planner**, powered by **JoinFac
 - Root URL (`/`) redirects automatically to `/login.xhtml`
 - Clickable **Shed Planner** banner title navigates to the welcome screen (`/projects.xhtml`) showing existing projects for the logged-in user as responsive tiles
 - Left-hand **hamburger menu** (visible when signed in) with quick links to **New Project** (`/new-project.xhtml`), **My Projects** (`/projects.xhtml`), **Gemini API Key** (`/gemini-settings.xhtml`), and **H2 Databases** (`/admin-db.xhtml`, shown only for `admin`)
-- Per-user **Gemini API Key** page (`/gemini-settings.xhtml`) to store, inspect (masked), or remove your personal Gemini API key used for image generation
+- Per-user **Gemini API Key** page (`/gemini-settings.xhtml`) to store, inspect (masked), or remove your personal Gemini API key used for image generation (with automatic LocalAI fallback status when no key is configured)
 - Dedicated **Create New Project** screen (`/new-project.xhtml`) with required name/description plus optional parameters:
   - Width, length, and height (m)
   - **Base Material** (`Poured Concrete`, `Paving Slabs` default, `Plastic Grids`, `Elevated Timber Frame`, `Gravel Base`, `Ground Screws`) with comparison popover and live contextual tooltip
@@ -25,6 +25,7 @@ Jakarta Faces 4.0 (JSF) web front end for **Shed Planner**, powered by **JoinFac
 | `server.port` | `8080` | HTTP port |
 | `SHED_AUTH_BASE_URL` | `http://localhost:8081` | Base URL of `shed-planner-auth` |
 | `SHED_PLANNER_BASE_URL` | `http://localhost:8082` | Base URL of `shed-planner-service` |
+| `SHED_PLANNER_READ_TIMEOUT_SECONDS` | `300` | Read timeout for calls to `shed-planner-service` (sized for LocalAI concept image generation) |
 | `SHED_ADMIN_USERNAME` | `admin` | Username allowed to view **H2 Databases** (`/admin-db.xhtml`) |
 | `SHED_H2_COOKIE_SECURE` | `false` | Set `true` behind HTTPS when clearing the H2 cookie on logout |
 | `joinfaces.faces.project-stage` | `Development` | Jakarta Faces runtime stage |

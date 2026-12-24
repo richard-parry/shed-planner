@@ -30,6 +30,12 @@ Authenticated backend service that stores and generates shed-building projects f
 | `SHED_GEMINI_MODEL` | `gemini-nano-banana-2.1` | Nano Banana image generation model |
 | `SHED_GEMINI_API_REVISION` | `2026-05-20` | Gemini Interactions `Api-Revision` header |
 | `SHED_GEMINI_ENCRYPTION_SECRET` | dev default | Secret used to derive the AES-256-GCM key for encrypting per-user Gemini API keys (override in production) |
+| `SHED_LOCALAI_ENABLED` | `true` | Fall back to LocalAI when a user has not configured a Gemini API key |
+| `SHED_LOCALAI_BASE_URL` / `SPRING_AI_OPENAI_BASE_URL` | `http://localhost:8085` | LocalAI OpenAI-compatible base URL (`/v1/images/generations`) |
+| `SHED_LOCALAI_MODEL` | `flux.1-dev-ggml` | LocalAI model ID to request |
+| `SHED_LOCALAI_API_KEY` / `SPRING_AI_OPENAI_API_KEY` | *(blank)* | Optional Bearer token sent to LocalAI if non-blank |
+| `SHED_LOCALAI_CONNECT_TIMEOUT_SECONDS` | `15` | LocalAI HTTP connect timeout |
+| `SHED_LOCALAI_READ_TIMEOUT_SECONDS` | `300` | LocalAI HTTP read timeout (sized for local GPU/CPU generation) |
 
 ## REST API
 
@@ -44,7 +50,7 @@ All endpoints require `Authorization: Bearer <jwt>`.
 | `PUT` | `/api/gemini-settings` | Encrypt and save the authenticated user's personal Gemini API key |
 | `DELETE` | `/api/gemini-settings` | Remove the authenticated user's personal Gemini API key |
 | `GET` | `/api/projects/{id}/visual` | Fetch the saved Gemini concept visual for an owned project (`204` if none) |
-| `POST` | `/api/projects/{id}/visual` | Generate (or regenerate) a concept visual using the user's personal Gemini API key |
+| `POST` | `/api/projects/{id}/visual` | Generate (or regenerate) a concept visual using the user's Gemini API key, or fall back to LocalAI when no key is configured and `SHED_LOCALAI_ENABLED=true` |
 | `DELETE` | `/api/projects/{id}/visual` | Remove the saved concept visual for an owned project |
 
 ### Example: Create a project

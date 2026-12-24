@@ -193,8 +193,6 @@ public class GeminiImageService {
     return ALLOWED_MIME_TYPES.contains(normalized) ? normalized : DEFAULT_MIME_TYPE;
   }
 
-  public record GeneratedImage(String mimeType, String imageBase64, String modelName) {}
-
   record ImageFormat(
       String type,
       @JsonProperty("aspect_ratio") String aspectRatio,

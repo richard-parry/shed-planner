@@ -28,3 +28,10 @@ shed:
     encryption-secret: test-encryption-secret-for-unit-and-integration-tests
     connect-timeout-seconds: 5
     read-timeout-seconds: 10
+  localai:
+    enabled: false
+    base-url: http://localhost:18090
+    model: flux.1-dev-ggml
+    api-key: ""
+    connect-timeout-seconds: 5
+    read-timeout-seconds: 10

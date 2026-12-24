@@ -7,6 +7,7 @@ import com.shedplanner.jsf.dto.GenerateVisualRequest;
 import com.shedplanner.jsf.dto.ProjectVisualDto;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -56,42 +57,48 @@ public class ProjectVisualBean {
 
   public GeminiKeyStatusDto getKeyStatus() {
     if (!userSession.isLoggedIn()) {
-      return new GeminiKeyStatusDto(false, "", null);
+      return new GeminiKeyStatusDto(false, "", null, false, "");
     }
     if (keyStatus == null) {
       try {
         keyStatus = geminiServiceClient.getKeyStatus(userSession.getToken());
       } catch (RemoteServiceException ex) {
-        keyStatus = new GeminiKeyStatusDto(false, "", null);
+        keyStatus = new GeminiKeyStatusDto(false, "", null, false, "");
       }
     }
     return keyStatus;
   }
 
+  public boolean isVisualGenerationAvailable() {
+    GeminiKeyStatusDto status = getKeyStatus();
+    return status.configured() || status.localAiFallbackEnabled();
+  }
+
+  public boolean isUsingLocalAiFallback() {
+    GeminiKeyStatusDto status = getKeyStatus();
+    return !status.configured() && status.localAiFallbackEnabled();
+  }
+
   public ProjectVisualDto getVisual() {
     if (!visualLoaded) {
       visualLoaded = true;
-      visual = fetchVisual();
+      UUID parsedId = parseProjectIdOrNull();
+      if (userSession.isLoggedIn() && parsedId != null) {
+        try {
+          visual = geminiServiceClient.getProjectVisual(userSession.getToken(), parsedId);
+        } catch (RemoteServiceException ex) {
+          visual = Optional.empty();
+        }
+      }
     }
     return visual.orElse(null);
-  }
-
-  private Optional<ProjectVisualDto> fetchVisual() {
-    UUID parsedId = parseProjectIdOrNull();
-    if (!userSession.isLoggedIn() || parsedId == null) {
-      return Optional.empty();
-    }
-    try {
-      return geminiServiceClient.getProjectVisual(userSession.getToken(), parsedId);
-    } catch (RemoteServiceException ex) {
-      return Optional.empty();
-    }
   }
 
   public boolean isHasVisual() {
     ProjectVisualDto current = getVisual();
     return current != null
-        && isAllowedImageMime(current.mimeType())
+        && current.mimeType() != null
+        && ALLOWED_MIME_TYPES.contains(current.mimeType().trim().toLowerCase(Locale.ROOT))
         && current.imageBase64() != null
         && !current.imageBase64().isBlank();
   }
@@ -116,14 +123,24 @@ public class ProjectVisualBean {
     }
     String redirectTarget = "/project-plan.xhtml?id=" + parsedId + "&faces-redirect=true";
     try {
-      GenerateVisualRequest request =
-          new GenerateVisualRequest(
-              settingNote == null ? "" : settingNote.trim(),
-              aspectRatio == null || aspectRatio.isBlank() ? "16:9" : aspectRatio.trim());
-      geminiServiceClient.generateProjectVisual(userSession.getToken(), parsedId, request);
-      notifier.addInfo("Concept visual generated with Gemini Nano Banana");
+      String cleanNote = Objects.toString(settingNote, "").trim();
+      String cleanRatio =
+          Optional.ofNullable(aspectRatio)
+              .map(String::trim)
+              .filter(s -> !s.isEmpty())
+              .orElse("16:9");
+      ProjectVisualDto generated =
+          geminiServiceClient.generateProjectVisual(
+              userSession.getToken(), parsedId, new GenerateVisualRequest(cleanNote, cleanRatio));
+      String modelLabel =
+          Optional.ofNullable(generated)
+              .map(ProjectVisualDto::modelName)
+              .map(String::trim)
+              .filter(s -> !s.isEmpty())
+              .orElse("AI visualizer");
+      notifier.addInfo("Concept visual generated with " + modelLabel);
     } catch (RemoteServiceException ex) {
-      String message = ex.getMessage() == null ? "" : ex.getMessage();
+      String message = Objects.toString(ex.getMessage(), "");
       LOGGER.warn(
           "Concept visual generation failed for project {} (HTTP {}): {}",
           parsedId.toString().replace("\r", "").replace("\n", ""),
@@ -171,12 +188,5 @@ public class ProjectVisualBean {
     } catch (IllegalArgumentException ex) {
       return null;
     }
-  }
-
-  private boolean isAllowedImageMime(String mimeType) {
-    if (mimeType == null || mimeType.isBlank()) {
-      return false;
-    }
-    return ALLOWED_MIME_TYPES.contains(mimeType.trim().toLowerCase(Locale.ROOT));
   }
 }

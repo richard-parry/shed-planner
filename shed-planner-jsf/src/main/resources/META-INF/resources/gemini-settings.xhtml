@@ -25,8 +25,15 @@
                 </h:panelGroup>
             </h:panelGroup>
 
+            <h:panelGroup layout="block" styleClass="key-status-badge key-status-fallback"
+                          rendered="#{not geminiSettingsBean.status.configured() and geminiSettingsBean.status.localAiFallbackEnabled()}">
+                <strong>Status: Not configured (LocalAI fallback enabled)</strong>
+                — Concept visuals will automatically fall back to your local Dockerized LocalAI model
+                (<code>#{geminiSettingsBean.status.localAiModel()}</code>). Saving a Gemini API key below is optional.
+            </h:panelGroup>
+
             <h:panelGroup layout="block" styleClass="key-status-badge key-status-missing"
-                          rendered="#{not geminiSettingsBean.status.configured()}">
+                          rendered="#{not geminiSettingsBean.status.configured() and not geminiSettingsBean.status.localAiFallbackEnabled()}">
                 <strong>Status: Not configured</strong>
                 — Save a Gemini API key below to enable shed concept visualization.
             </h:panelGroup>

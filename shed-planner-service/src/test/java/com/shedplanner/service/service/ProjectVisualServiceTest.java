@@ -6,9 +6,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.shedplanner.service.config.LocalAiProperties;
 import com.shedplanner.service.domain.ProjectVisual;
 import com.shedplanner.service.domain.ShedProject;
 import com.shedplanner.service.dto.GenerateVisualRequest;
@@ -28,7 +30,9 @@ class ProjectVisualServiceTest {
   private ShedProjectRepository projectRepository;
   private ProjectVisualRepository visualRepository;
   private GeminiSettingsService settingsService;
-  private GeminiImageService imageService;
+  private GeminiImageService geminiImageService;
+  private LocalAiImageService localAiImageService;
+  private LocalAiProperties localAiEnabledProperties;
   private ProjectVisualService service;
 
   @BeforeEach
@@ -36,14 +40,22 @@ class ProjectVisualServiceTest {
     projectRepository = mock(ShedProjectRepository.class);
     visualRepository = mock(ProjectVisualRepository.class);
     settingsService = mock(GeminiSettingsService.class);
-    imageService = mock(GeminiImageService.class);
+    geminiImageService = mock(GeminiImageService.class);
+    localAiImageService = mock(LocalAiImageService.class);
+    localAiEnabledProperties =
+        new LocalAiProperties(true, "http://localhost:8085", "flux.1-dev-ggml", "", 5, 10);
     service =
         new ProjectVisualService(
-            projectRepository, visualRepository, settingsService, imageService);
+            projectRepository,
+            visualRepository,
+            settingsService,
+            geminiImageService,
+            localAiImageService,
+            localAiEnabledProperties);
   }
 
   @Test
-  void getsGeneratesAndDeletesOwnedProjectVisual() {
+  void getsGeneratesWithGeminiAndDeletesOwnedProjectVisual() {
     ShedProject project =
         new ShedProject("alice", "Garden Shed", "Desc", Instant.now(), Instant.now());
     project.setId(PROJECT_ID);
@@ -54,11 +66,9 @@ class ProjectVisualServiceTest {
 
     assertThat(service.getVisualForUser(PROJECT_ID, "alice")).isEmpty();
 
-    when(settingsService.requireDecryptedApiKey("alice")).thenReturn("user-gemini-key");
-    when(imageService.generateImage(eq("user-gemini-key"), anyString(), eq("4:3")))
-        .thenReturn(
-            new GeminiImageService.GeneratedImage(
-                "image/png", "base64data", "gemini-nano-banana-2.1"));
+    when(settingsService.findDecryptedApiKey("alice")).thenReturn(Optional.of("user-gemini-key"));
+    when(geminiImageService.generateImage(eq("user-gemini-key"), anyString(), eq("4:3")))
+        .thenReturn(new GeneratedImage("image/png", "base64data", "gemini-nano-banana-2.1"));
     when(visualRepository.save(any(ProjectVisual.class)))
         .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -71,6 +81,7 @@ class ProjectVisualServiceTest {
     assertThat(generated.settingNote()).isEqualTo("Lawn edge");
     assertThat(generated.aspectRatio()).isEqualTo("4:3");
     assertThat(generated.modelName()).isEqualTo("gemini-nano-banana-2.1");
+    verify(localAiImageService, never()).generateImage(anyString(), anyString());
 
     ProjectVisual stored =
         new ProjectVisual(
@@ -92,23 +103,51 @@ class ProjectVisualServiceTest {
   }
 
   @Test
-  void usesDefaultsAndRejectsNonOwnerAccess() {
+  void fallsBackToLocalAiWhenNoGeminiKeyIsConfiguredAndFallbackEnabled() {
     ShedProject project =
         new ShedProject("alice", "Garden Shed", "Desc", Instant.now(), Instant.now());
     project.setId(PROJECT_ID);
     when(projectRepository.findByIdAndOwnerId(PROJECT_ID, "alice"))
         .thenReturn(Optional.of(project));
-    when(projectRepository.findByIdAndOwnerId(PROJECT_ID, "bob")).thenReturn(Optional.empty());
-    when(settingsService.requireDecryptedApiKey("alice")).thenReturn("user-gemini-key");
-    when(imageService.generateImage(eq("user-gemini-key"), anyString(), eq("16:9")))
-        .thenReturn(
-            new GeminiImageService.GeneratedImage("image/png", "img", "gemini-nano-banana-2.1"));
+    when(settingsService.findDecryptedApiKey("alice")).thenReturn(Optional.empty());
+    when(localAiImageService.generateImage(anyString(), eq("16:9")))
+        .thenReturn(new GeneratedImage("image/png", "localBase64", "flux.1-dev-ggml"));
     when(visualRepository.save(any(ProjectVisual.class)))
         .thenAnswer(invocation -> invocation.getArgument(0));
 
     ProjectVisualDto generated = service.generateVisualForUser(PROJECT_ID, "alice", null);
     assertThat(generated.aspectRatio()).isEqualTo("16:9");
     assertThat(generated.settingNote()).isEmpty();
+    assertThat(generated.imageBase64()).isEqualTo("localBase64");
+    assertThat(generated.modelName()).isEqualTo("flux.1-dev-ggml");
+    verify(geminiImageService, never()).generateImage(anyString(), anyString(), anyString());
+  }
+
+  @Test
+  void rejectsMissingKeyWhenLocalAiFallbackDisabledAndRejectsNonOwnerAccess() {
+    LocalAiProperties disabled =
+        new LocalAiProperties(false, "http://localhost:8085", "flux.1-dev-ggml", "", 5, 10);
+    ProjectVisualService disabledFallbackService =
+        new ProjectVisualService(
+            projectRepository,
+            visualRepository,
+            settingsService,
+            geminiImageService,
+            localAiImageService,
+            disabled);
+
+    ShedProject project =
+        new ShedProject("alice", "Garden Shed", "Desc", Instant.now(), Instant.now());
+    project.setId(PROJECT_ID);
+    when(projectRepository.findByIdAndOwnerId(PROJECT_ID, "alice"))
+        .thenReturn(Optional.of(project));
+    when(projectRepository.findByIdAndOwnerId(PROJECT_ID, "bob")).thenReturn(Optional.empty());
+    when(settingsService.findDecryptedApiKey("alice")).thenReturn(Optional.empty());
+
+    assertThatThrownBy(
+            () -> disabledFallbackService.generateVisualForUser(PROJECT_ID, "alice", null))
+        .isInstanceOf(GeminiKeyNotConfiguredException.class)
+        .hasMessageContaining("LocalAI fallback");
 
     assertThatThrownBy(() -> service.getVisualForUser(PROJECT_ID, "bob"))
         .isInstanceOf(ProjectNotFoundException.class);

@@ -27,4 +27,16 @@ public class RestClientConfig {
         .requestFactory(requestFactory)
         .build();
   }
+
+  @Bean
+  @Qualifier("localAiRestClient")
+  RestClient localAiRestClient(LocalAiProperties properties) {
+    SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+    requestFactory.setConnectTimeout(Duration.ofSeconds(properties.connectTimeoutSeconds()));
+    requestFactory.setReadTimeout(Duration.ofSeconds(properties.readTimeoutSeconds()));
+    return RestClient.builder()
+        .baseUrl(properties.baseUrl())
+        .requestFactory(requestFactory)
+        .build();
+  }
 }

@@ -105,27 +105,37 @@
             <section class="card #{projectPlanBean.project != null and projectVisualBean.hasVisual ? '' : 'no-print'}">
                 <div class="plan-header">
                     <div>
-                        <h3>Concept Visualization (Gemini Nano Banana)</h3>
+                        <h3>Concept Visualization (Gemini Nano Banana / LocalAI)</h3>
                         <p class="welcome-subtitle no-print">
-                            Generate a photorealistic concept render of your finished shed using your personal Gemini API key.
+                            Generate a photorealistic concept render using your personal Gemini API key, or automatically fall back to a local Dockerized LocalAI model when no key is configured.
                         </p>
                     </div>
                     <h:link outcome="/gemini-settings.xhtml" value="Manage API Key"
                             rendered="#{projectPlanBean.project != null and projectVisualBean.keyStatus.configured()}"
                             styleClass="btn btn-secondary no-print"/>
+                    <h:link outcome="/gemini-settings.xhtml" value="Add Gemini API Key"
+                            rendered="#{projectPlanBean.project != null and projectVisualBean.usingLocalAiFallback}"
+                            styleClass="btn btn-secondary no-print"/>
                 </div>
 
+                <h:panelGroup layout="block" styleClass="key-status-badge key-status-fallback no-print"
+                              rendered="#{projectPlanBean.project != null and projectVisualBean.usingLocalAiFallback}">
+                    <strong>LocalAI Fallback Active</strong>
+                    — No Gemini API key is configured for your account, so visuals will be generated locally using
+                    <code>#{projectVisualBean.keyStatus.localAiModel()}</code>.
+                </h:panelGroup>
+
                 <h:panelGroup layout="block" styleClass="key-status-badge key-status-missing no-print"
-                              rendered="#{projectPlanBean.project != null and not projectVisualBean.keyStatus.configured()}">
+                              rendered="#{projectPlanBean.project != null and not projectVisualBean.visualGenerationAvailable}">
                     <p style="margin: 0 0 0.75rem 0;">
-                        No Gemini API key is configured for your account yet. Add your personal key to generate photorealistic renders.
+                        No Gemini API key is configured for your account yet and LocalAI fallback is disabled. Add your personal key to generate photorealistic renders.
                     </p>
                     <h:link outcome="/gemini-settings.xhtml" value="Configure Gemini API Key"
                             styleClass="btn btn-primary"/>
                 </h:panelGroup>
 
                 <h:panelGroup layout="block"
-                              rendered="#{(projectPlanBean.project != null and projectVisualBean.keyStatus.configured()) or facesContext.postback}">
+                              rendered="#{(projectPlanBean.project != null and projectVisualBean.visualGenerationAvailable) or facesContext.postback}">
                     <h:panelGroup layout="block" styleClass="concept-visual-frame"
                                   rendered="#{projectPlanBean.project != null and projectVisualBean.hasVisual}">
                         <img src="#{projectVisualBean.visualDataUri}"

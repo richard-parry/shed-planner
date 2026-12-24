@@ -75,8 +75,7 @@ class GeminiImageServiceTest {
         .andExpect(jsonPath("$.response_format.image_size").value("1K"))
         .andRespond(withSuccess(responseJson, MediaType.APPLICATION_JSON));
 
-    GeminiImageService.GeneratedImage image =
-        service.generateImage("user-api-key", "A timber garden shed", "16:9");
+    GeneratedImage image = service.generateImage("user-api-key", "A timber garden shed", "16:9");
 
     assertThat(image.mimeType()).isEqualTo("image/webp");
     assertThat(image.imageBase64()).isEqualTo("finalImage==");

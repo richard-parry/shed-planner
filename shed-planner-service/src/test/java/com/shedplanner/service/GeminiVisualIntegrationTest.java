@@ -15,6 +15,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.shedplanner.service.security.AuthClient;
 import com.shedplanner.service.security.AuthenticatedUser;
 import com.shedplanner.service.service.GeminiImageService;
+import com.shedplanner.service.service.GeneratedImage;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -100,9 +101,7 @@ class GeminiVisualIntegrationTest {
     // Alice generates a visual using her decrypted key
     when(geminiImageService.generateImage(
             eq("AIzaSyAlicePersonalKey9876"), anyString(), eq("16:9")))
-        .thenReturn(
-            new GeminiImageService.GeneratedImage(
-                "image/png", "iVBORw0KGgo=", "gemini-nano-banana-2.1"));
+        .thenReturn(new GeneratedImage("image/png", "iVBORw0KGgo=", "gemini-nano-banana-2.1"));
 
     mockMvc
         .perform(

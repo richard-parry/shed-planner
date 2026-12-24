@@ -31,6 +31,9 @@ data/
 # Runtime service logs
 logs/
 
+# LocalAI downloaded models and backend data
+localai-data/
+
 # Maven build outputs
 target/
 
