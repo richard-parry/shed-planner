@@ -41,6 +41,7 @@
         <pitest.version>1.20.0</pitest.version>
         <pitest-junit5.version>1.2.3</pitest-junit5.version>
         <owasp.version>12.1.3</owasp.version>
+        <openhtmltopdf.version>1.2.12</openhtmltopdf.version>
         <pitest.skip>false</pitest.skip>
     </properties>
 
@@ -82,6 +83,16 @@
                 <artifactId>archunit-junit5</artifactId>
                 <version>${archunit.version}</version>
                 <scope>test</scope>
+            </dependency>
+            <dependency>
+                <groupId>io.github.openhtmltopdf</groupId>
+                <artifactId>openhtmltopdf-pdfbox</artifactId>
+                <version>${openhtmltopdf.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.github.openhtmltopdf</groupId>
+                <artifactId>openhtmltopdf-svg-support</artifactId>
+                <version>${openhtmltopdf.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

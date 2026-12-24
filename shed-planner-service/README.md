@@ -26,6 +26,10 @@ Authenticated backend service that stores and generates shed-building projects f
 | `SHED_ADMIN_USERNAME` | `admin` | Username granted `ROLE_ADMIN` for H2 console access |
 | `SHED_H2_COOKIE_SECURE` | `false` | Set `true` behind HTTPS for the H2 console auth cookie |
 | `SHED_AUTH_BASE_URL` | `http://localhost:8081` | Base URL of `shed-planner-auth` |
+| `SHED_GEMINI_BASE_URL` | `https://generativelanguage.googleapis.com/v1beta` | Gemini Interactions API base URL |
+| `SHED_GEMINI_MODEL` | `gemini-nano-banana-2.1` | Nano Banana image generation model |
+| `SHED_GEMINI_API_REVISION` | `2026-05-20` | Gemini Interactions `Api-Revision` header |
+| `SHED_GEMINI_ENCRYPTION_SECRET` | dev default | Secret used to derive the AES-256-GCM key for encrypting per-user Gemini API keys (override in production) |
 
 ## REST API
 
@@ -36,6 +40,12 @@ All endpoints require `Authorization: Bearer <jwt>`.
 | `GET` | `/api/projects` | List project summaries for the authenticated user |
 | `POST` | `/api/projects` | Create a new project and populate its starter build plan |
 | `GET` | `/api/projects/{id}` | Retrieve full project details (parameters, materials, stages, diagrams) |
+| `GET` | `/api/gemini-settings` | Return masked configuration status for the authenticated user's Gemini API key |
+| `PUT` | `/api/gemini-settings` | Encrypt and save the authenticated user's personal Gemini API key |
+| `DELETE` | `/api/gemini-settings` | Remove the authenticated user's personal Gemini API key |
+| `GET` | `/api/projects/{id}/visual` | Fetch the saved Gemini concept visual for an owned project (`204` if none) |
+| `POST` | `/api/projects/{id}/visual` | Generate (or regenerate) a concept visual using the user's personal Gemini API key |
+| `DELETE` | `/api/projects/{id}/visual` | Remove the saved concept visual for an owned project |
 
 ### Example: Create a project
 ```bash

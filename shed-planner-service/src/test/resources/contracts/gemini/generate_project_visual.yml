@@ -1,0 +1,22 @@
+description: Generate a photorealistic concept visual for a project using the user's Gemini API key
+request:
+  method: POST
+  url: /api/projects/22222222-2222-2222-2222-222222222222/visual
+  headers:
+    Authorization: Bearer valid-token
+    Content-Type: application/json
+  body:
+    settingNote: Sunny cottage garden
+    aspectRatio: "16:9"
+response:
+  status: 200
+  headers:
+    Content-Type: application/json
+  body:
+    projectId: 22222222-2222-2222-2222-222222222222
+    mimeType: image/png
+    imageBase64: iVBORw0KGgo=
+    settingNote: Sunny cottage garden
+    aspectRatio: "16:9"
+    modelName: gemini-nano-banana-2.1
+    generatedAt: "2026-01-15T10:00:00Z"

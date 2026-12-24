@@ -15,7 +15,9 @@ public record ProjectDetailDto(
     List<ProjectParameterDto> parameters,
     List<MaterialItemDto> materials,
     List<BuildStageDto> stages,
-    List<CutListItemDto> cutList) {
+    List<CutListItemDto> cutList,
+    UkPlanningAssessmentDto ukPlanningAssessment,
+    DiyChecklistDto diyChecklist) {
 
   public ProjectDetailDto {
     parameters = parameters == null ? List.of() : List.copyOf(parameters);

@@ -3,6 +3,10 @@ package com.shedplanner.service.controller;
 import com.shedplanner.service.dto.ErrorResponse;
 import com.shedplanner.service.service.CatalogConflictException;
 import com.shedplanner.service.service.CatalogNotFoundException;
+import com.shedplanner.service.service.GeminiIntegrationException;
+import com.shedplanner.service.service.GeminiInvalidKeyException;
+import com.shedplanner.service.service.GeminiKeyNotConfiguredException;
+import com.shedplanner.service.service.GeminiRateLimitException;
 import com.shedplanner.service.service.ProjectNotFoundException;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
@@ -31,6 +35,30 @@ public class GlobalExceptionHandler {
   public ResponseEntity<ErrorResponse> handleBadRequest(IllegalArgumentException ex) {
     return ResponseEntity.status(HttpStatus.BAD_REQUEST)
         .body(new ErrorResponse("BAD_REQUEST", ex.getMessage()));
+  }
+
+  @ExceptionHandler(GeminiKeyNotConfiguredException.class)
+  public ResponseEntity<ErrorResponse> handleGeminiKeyMissing(GeminiKeyNotConfiguredException ex) {
+    return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+        .body(new ErrorResponse("GEMINI_KEY_NOT_CONFIGURED", ex.getMessage()));
+  }
+
+  @ExceptionHandler(GeminiInvalidKeyException.class)
+  public ResponseEntity<ErrorResponse> handleGeminiKeyInvalid(GeminiInvalidKeyException ex) {
+    return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+        .body(new ErrorResponse("GEMINI_KEY_INVALID", ex.getMessage()));
+  }
+
+  @ExceptionHandler(GeminiRateLimitException.class)
+  public ResponseEntity<ErrorResponse> handleGeminiRateLimit(GeminiRateLimitException ex) {
+    return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+        .body(new ErrorResponse("GEMINI_RATE_LIMITED", ex.getMessage()));
+  }
+
+  @ExceptionHandler(GeminiIntegrationException.class)
+  public ResponseEntity<ErrorResponse> handleGeminiIntegration(GeminiIntegrationException ex) {
+    return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+        .body(new ErrorResponse("GEMINI_API_ERROR", ex.getMessage()));
   }
 
   @ExceptionHandler(MethodArgumentNotValidException.class)

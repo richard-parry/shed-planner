@@ -6,24 +6,35 @@ import static org.mockito.Mockito.when;
 
 import com.shedplanner.service.config.SecurityConfig;
 import com.shedplanner.service.controller.AdminCatalogController;
+import com.shedplanner.service.controller.GeminiSettingsController;
 import com.shedplanner.service.controller.GlobalExceptionHandler;
 import com.shedplanner.service.controller.ProjectController;
+import com.shedplanner.service.controller.ProjectVisualController;
 import com.shedplanner.service.dto.BuildStageDto;
 import com.shedplanner.service.dto.CatalogMaterialDto;
+import com.shedplanner.service.dto.ChecklistItemDto;
 import com.shedplanner.service.dto.CreateProjectRequest;
 import com.shedplanner.service.dto.CutListItemDto;
+import com.shedplanner.service.dto.DiyChecklistDto;
+import com.shedplanner.service.dto.GeminiKeyStatusDto;
+import com.shedplanner.service.dto.GenerateVisualRequest;
 import com.shedplanner.service.dto.MaterialItemDto;
 import com.shedplanner.service.dto.ProjectDetailDto;
 import com.shedplanner.service.dto.ProjectParameterDto;
 import com.shedplanner.service.dto.ProjectSummaryDto;
+import com.shedplanner.service.dto.ProjectVisualDto;
 import com.shedplanner.service.dto.StageDiagramDto;
 import com.shedplanner.service.dto.StageMaterialDto;
 import com.shedplanner.service.dto.SupplierDto;
+import com.shedplanner.service.dto.UkPlanningAssessmentDto;
+import com.shedplanner.service.dto.UpdateChecklistItemRequest;
 import com.shedplanner.service.security.AuthClient;
 import com.shedplanner.service.security.AuthTokenFilter;
 import com.shedplanner.service.security.AuthenticatedUser;
 import com.shedplanner.service.service.CatalogService;
+import com.shedplanner.service.service.GeminiSettingsService;
 import com.shedplanner.service.service.ProjectService;
+import com.shedplanner.service.service.ProjectVisualService;
 import io.restassured.module.mockmvc.RestAssuredMockMvc;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -41,6 +52,8 @@ import org.springframework.test.web.servlet.MockMvc;
     controllers = {
       ProjectController.class,
       AdminCatalogController.class,
+      GeminiSettingsController.class,
+      ProjectVisualController.class,
       GlobalExceptionHandler.class
     })
 @Import({SecurityConfig.class, AuthTokenFilter.class})
@@ -58,6 +71,8 @@ public abstract class BaseContractTest {
   @MockitoBean private AuthClient authClient;
   @MockitoBean private ProjectService projectService;
   @MockitoBean private CatalogService catalogService;
+  @MockitoBean private GeminiSettingsService geminiSettingsService;
+  @MockitoBean private ProjectVisualService projectVisualService;
 
   @BeforeEach
   void setUp() {
@@ -102,7 +117,86 @@ public abstract class BaseContractTest {
                     9,
                     "1906mm",
                     "Standard stock lengths",
-                    "Fix flush on joist hangers.")));
+                    "Fix flush on joist hangers.")),
+            new UkPlanningAssessmentDto(
+                false,
+                "NOT_CHECKED",
+                "UK Planning Permission Check Not Enabled",
+                "Enable the UK Permitted Development check when creating a project to evaluate Class"
+                    + " E rules.",
+                2.61,
+                2.2,
+                6.0,
+                List.of(),
+                List.of()),
+            new DiyChecklistDto(
+                List.of(
+                    new ChecklistItemDto(
+                        "ppe_eyes_ears",
+                        "PPE",
+                        "Safety glasses & ear defenders",
+                        "Wear continuously when cutting timber.",
+                        true,
+                        false)),
+                List.of(
+                    new ChecklistItemDto(
+                        "base_diagonals",
+                        "Base",
+                        "Diagonal squareness check (<=5mm tolerance)",
+                        "Measure corner-to-corner diagonals.",
+                        true,
+                        false)),
+                List.of(
+                    new ChecklistItemDto(
+                        "roof_eaves_ventilation",
+                        "Roof",
+                        "Cold-roof eaves ventilation",
+                        "Maintain airflow at eaves.",
+                        true,
+                        false)),
+                List.of(
+                    new ChecklistItemDto(
+                        "cost_timber_merchant",
+                        "Cost",
+                        "Quote a local independent timber merchant",
+                        "Independent merchants undercut retail DIY superstores.",
+                        false,
+                        false))));
+
+    DiyChecklistDto updatedChecklist =
+        new DiyChecklistDto(
+            List.of(
+                new ChecklistItemDto(
+                    "ppe_eyes_ears",
+                    "PPE",
+                    "Safety glasses & ear defenders",
+                    "Wear continuously when cutting timber.",
+                    true,
+                    true)),
+            List.of(
+                new ChecklistItemDto(
+                    "base_diagonals",
+                    "Base",
+                    "Diagonal squareness check (<=5mm tolerance)",
+                    "Measure corner-to-corner diagonals.",
+                    true,
+                    false)),
+            List.of(
+                new ChecklistItemDto(
+                    "roof_eaves_ventilation",
+                    "Roof",
+                    "Cold-roof eaves ventilation",
+                    "Maintain airflow at eaves.",
+                    true,
+                    false)),
+            List.of(
+                new ChecklistItemDto(
+                    "cost_timber_merchant",
+                    "Cost",
+                    "Quote a local independent timber merchant",
+                    "Independent merchants undercut retail DIY superstores.",
+                    false,
+                    false)));
 
     when(projectService.listProjectsForUser(USER_ID))
         .thenReturn(
@@ -117,6 +211,9 @@ public abstract class BaseContractTest {
     when(projectService.createProject(eq(USER_ID), any(CreateProjectRequest.class)))
         .thenReturn(detail);
     when(projectService.getProjectForUser(PROJECT_ID, USER_ID)).thenReturn(detail);
+    when(projectService.updateChecklistItem(
+            eq(PROJECT_ID), eq(USER_ID), eq(new UpdateChecklistItemRequest("ppe_eyes_ears", true))))
+        .thenReturn(updatedChecklist);
 
     when(catalogService.listSuppliers())
         .thenReturn(
@@ -139,6 +236,25 @@ public abstract class BaseContractTest {
                     new BigDecimal("28.50"),
                     SUPPLIER_ID,
                     "Travis Perkins")));
+
+    GeminiKeyStatusDto keyStatus = new GeminiKeyStatusDto(true, "AIza...1234", CREATED_AT);
+    when(geminiSettingsService.getKeyStatus(USER_ID)).thenReturn(keyStatus);
+    when(geminiSettingsService.saveApiKey(USER_ID, "AIzaSyTestKeyValue1234")).thenReturn(keyStatus);
+
+    ProjectVisualDto visual =
+        new ProjectVisualDto(
+            PROJECT_ID,
+            "image/png",
+            "iVBORw0KGgo=",
+            "Sunny cottage garden",
+            "16:9",
+            "gemini-nano-banana-2.1",
+            CREATED_AT);
+    when(projectVisualService.getVisualForUser(PROJECT_ID, USER_ID))
+        .thenReturn(Optional.of(visual));
+    when(projectVisualService.generateVisualForUser(
+            eq(PROJECT_ID), eq(USER_ID), any(GenerateVisualRequest.class)))
+        .thenReturn(visual);
 
     RestAssuredMockMvc.mockMvc(mockMvc);
   }

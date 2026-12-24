@@ -3,6 +3,7 @@ package com.shedplanner.service;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -68,6 +69,12 @@ class ProjectControllerIntegrationTest {
             .andExpect(jsonPath("$.stages[0].materials").isNotEmpty())
             .andExpect(jsonPath("$.stages[0].diagrams").isNotEmpty())
             .andExpect(jsonPath("$.cutList").isNotEmpty())
+            .andExpect(jsonPath("$.ukPlanningAssessment.enabled").value(false))
+            .andExpect(jsonPath("$.ukPlanningAssessment.status").value("NOT_CHECKED"))
+            .andExpect(jsonPath("$.diyChecklist.toolsAndPpe").isNotEmpty())
+            .andExpect(jsonPath("$.diyChecklist.baseGotchas").isNotEmpty())
+            .andExpect(jsonPath("$.diyChecklist.roofGotchas").isNotEmpty())
+            .andExpect(jsonPath("$.diyChecklist.costTips").isNotEmpty())
             .andReturn();
 
     JsonNode created = objectMapper.readTree(createResult.getResponse().getContentAsString());
@@ -93,5 +100,84 @@ class ProjectControllerIntegrationTest {
         .perform(
             get("/api/projects/" + projectId).header(HttpHeaders.AUTHORIZATION, "Bearer bob-token"))
         .andExpect(status().isNotFound());
+
+    // Alice persists a DIY checklist tick and sees it on subsequent GET
+    mockMvc
+        .perform(
+            put("/api/projects/" + projectId + "/checklist")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer alice-token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {"itemKey":"ppe_eyes_ears","completed":true}
+                    """))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.toolsAndPpe[0].itemKey").value("ppe_eyes_ears"))
+        .andExpect(jsonPath("$.toolsAndPpe[0].completed").value(true));
+
+    mockMvc
+        .perform(
+            get("/api/projects/" + projectId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer alice-token"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.diyChecklist.toolsAndPpe[0].completed").value(true));
+
+    // Bob cannot mutate Alice's checklist
+    mockMvc
+        .perform(
+            put("/api/projects/" + projectId + "/checklist")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer bob-token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {"itemKey":"ppe_eyes_ears","completed":false}
+                    """))
+        .andExpect(status().isNotFound());
+
+    // Alice unchecks the item and it clears on subsequent GET
+    mockMvc
+        .perform(
+            put("/api/projects/" + projectId + "/checklist")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer alice-token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {"itemKey":"ppe_eyes_ears","completed":false}
+                    """))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.toolsAndPpe[0].completed").value(false));
+
+    mockMvc
+        .perform(
+            get("/api/projects/" + projectId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer alice-token"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.diyChecklist.toolsAndPpe[0].completed").value(false));
+
+    // Creating a project with UK planning check enabled returns a populated Class E assessment
+    mockMvc
+        .perform(
+            post("/api/projects")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer alice-token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {
+                      "name": "Boundary Shed",
+                      "description": "Apex shed near boundary",
+                      "parameters": [
+                        {"key": "width", "value": "2.4", "unit": "m"},
+                        {"key": "length", "value": "3.0", "unit": "m"},
+                        {"key": "height", "value": "2.2", "unit": "m"},
+                        {"key": "uk_planning_check", "value": "true", "unit": ""},
+                        {"key": "uk_planning_boundary", "value": "within_2m", "unit": ""}
+                      ]
+                    }
+                    """))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.ukPlanningAssessment.enabled").value(true))
+        .andExpect(
+            jsonPath("$.ukPlanningAssessment.status").value("PLANNING_PERMISSION_LIKELY_REQUIRED"))
+        .andExpect(jsonPath("$.ukPlanningAssessment.checks.length()").value(7));
   }
 }

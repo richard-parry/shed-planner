@@ -8,8 +8,10 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withUnauthorizedRequest;
 
 import com.shedplanner.jsf.dto.CreateProjectRequest;
+import com.shedplanner.jsf.dto.DiyChecklistDto;
 import com.shedplanner.jsf.dto.ProjectDetailDto;
 import com.shedplanner.jsf.dto.ProjectSummaryDto;
+import com.shedplanner.jsf.dto.UpdateChecklistItemRequest;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -44,7 +46,7 @@ class PlannerServiceClientTest {
         .andRespond(
             withSuccess(
                 """
-                {"id":"22222222-2222-2222-2222-222222222222","ownerId":"u1","name":"Shed","description":"Desc","createdAt":"2026-01-01T00:00:00Z","frontViewSvg":"<svg/>","sideViewSvg":"<svg/>","parameters":[],"materials":[],"stages":[],"cutList":[]}
+                {"id":"22222222-2222-2222-2222-222222222222","ownerId":"u1","name":"Shed","description":"Desc","createdAt":"2026-01-01T00:00:00Z","frontViewSvg":"<svg/>","sideViewSvg":"<svg/>","parameters":[],"materials":[],"stages":[],"cutList":[],"ukPlanningAssessment":{"enabled":false,"status":"NOT_CHECKED","headline":"Not Checked","summary":"","overallHeightMeters":2.5,"eavesHeightMeters":2.2,"floorAreaM2":6.0,"checks":[],"advisoryNotes":[]},"diyChecklist":{"toolsAndPpe":[],"baseGotchas":[],"roofGotchas":[],"costTips":[]}}
                 """,
                 MediaType.APPLICATION_JSON));
     server
@@ -53,7 +55,17 @@ class PlannerServiceClientTest {
         .andRespond(
             withSuccess(
                 """
-                {"id":"22222222-2222-2222-2222-222222222222","ownerId":"u1","name":"Shed","description":"Desc","createdAt":"2026-01-01T00:00:00Z","frontViewSvg":"<svg/>","sideViewSvg":"<svg/>","parameters":[],"materials":[],"stages":[],"cutList":[]}
+                {"id":"22222222-2222-2222-2222-222222222222","ownerId":"u1","name":"Shed","description":"Desc","createdAt":"2026-01-01T00:00:00Z","frontViewSvg":"<svg/>","sideViewSvg":"<svg/>","parameters":[],"materials":[],"stages":[],"cutList":[],"ukPlanningAssessment":{"enabled":false,"status":"NOT_CHECKED","headline":"Not Checked","summary":"","overallHeightMeters":2.5,"eavesHeightMeters":2.2,"floorAreaM2":6.0,"checks":[],"advisoryNotes":[]},"diyChecklist":{"toolsAndPpe":[],"baseGotchas":[],"roofGotchas":[],"costTips":[]}}
+                """,
+                MediaType.APPLICATION_JSON));
+
+    server
+        .expect(requestTo("http://planner.local/api/projects/" + PROJECT_ID + "/checklist"))
+        .andExpect(header(HttpHeaders.AUTHORIZATION, "Bearer tok"))
+        .andRespond(
+            withSuccess(
+                """
+                {"toolsAndPpe":[{"itemKey":"ppe_eyes_ears","category":"PPE","title":"Glasses","detail":"Wear","essential":true,"completed":true}],"baseGotchas":[],"roofGotchas":[],"costTips":[]}
                 """,
                 MediaType.APPLICATION_JSON));
 
@@ -63,9 +75,20 @@ class PlannerServiceClientTest {
     ProjectDetailDto created =
         client.createProject("tok", new CreateProjectRequest("Shed", "Desc", List.of()));
     assertThat(created.id()).isEqualTo(PROJECT_ID);
+    assertThat(created.ukPlanningAssessment().status()).isEqualTo("NOT_CHECKED");
+    assertThat(created.diyChecklist()).isNotNull();
 
     ProjectDetailDto detail = client.getProject("tok", PROJECT_ID);
     assertThat(detail.name()).isEqualTo("Shed");
+    assertThat(detail.ukPlanningAssessment().enabled()).isFalse();
+    assertThat(detail.diyChecklist()).isNotNull();
+
+    DiyChecklistDto updated =
+        client.updateChecklistItem(
+            "tok", PROJECT_ID, new UpdateChecklistItemRequest("ppe_eyes_ears", true));
+    assertThat(updated.toolsAndPpe()).hasSize(1);
+    assertThat(updated.toolsAndPpe().get(0).itemKey()).isEqualTo("ppe_eyes_ears");
+    assertThat(updated.toolsAndPpe().get(0).completed()).isTrue();
     server.verify();
   }
 
@@ -87,6 +110,15 @@ class PlannerServiceClientTest {
     server
         .expect(requestTo("http://planner.local/api/projects/" + PROJECT_ID))
         .andRespond(withUnauthorizedRequest());
+    server
+        .expect(requestTo("http://planner.local/api/projects/" + PROJECT_ID + "/checklist"))
+        .andRespond(withUnauthorizedRequest());
+    server
+        .expect(requestTo("http://planner.local/api/projects/" + PROJECT_ID + "/checklist"))
+        .andRespond(
+            req -> {
+              throw new ResourceAccessException("down");
+            });
 
     assertThatThrownBy(() -> client.listProjects(null))
         .isInstanceOf(RemoteServiceException.class)
@@ -98,6 +130,18 @@ class PlannerServiceClientTest {
     assertThatThrownBy(() -> client.getProject("tok", PROJECT_ID))
         .isInstanceOf(RemoteServiceException.class)
         .satisfies(ex -> assertThat(((RemoteServiceException) ex).getStatusCode()).isEqualTo(401));
+    assertThatThrownBy(
+            () ->
+                client.updateChecklistItem(
+                    "tok", PROJECT_ID, new UpdateChecklistItemRequest("ppe_eyes_ears", true)))
+        .isInstanceOf(RemoteServiceException.class)
+        .satisfies(ex -> assertThat(((RemoteServiceException) ex).getStatusCode()).isEqualTo(401));
+    assertThatThrownBy(
+            () ->
+                client.updateChecklistItem(
+                    "tok", PROJECT_ID, new UpdateChecklistItemRequest("ppe_eyes_ears", true)))
+        .isInstanceOf(RemoteServiceException.class)
+        .satisfies(ex -> assertThat(((RemoteServiceException) ex).getStatusCode()).isEqualTo(503));
     server.verify();
   }
 }

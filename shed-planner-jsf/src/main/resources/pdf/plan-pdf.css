@@ -1,0 +1,484 @@
+@page {
+    size: A4 portrait;
+    margin: 16mm 14mm 18mm 14mm;
+    @bottom-left {
+        content: "Shed Planner Build Plan";
+        font-family: Helvetica, Arial, sans-serif;
+        font-size: 8pt;
+        color: #52606d;
+    }
+    @bottom-right {
+        content: "Page " counter(page) " of " counter(pages);
+        font-family: Helvetica, Arial, sans-serif;
+        font-size: 8pt;
+        color: #52606d;
+    }
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    font-family: Helvetica, Arial, sans-serif;
+    font-size: 9.5pt;
+    line-height: 1.45;
+    color: #1f2933;
+}
+
+.pdf-banner {
+    background-color: #2c4c3b;
+    color: #ffffff;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    border-radius: 4px;
+}
+
+.pdf-brand {
+    font-size: 8.5pt;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #cfe0d6;
+    margin: 0 0 4px 0;
+}
+
+.pdf-title {
+    margin: 0 0 4px 0;
+    font-size: 18pt;
+    line-height: 1.2;
+    color: #ffffff;
+}
+
+.pdf-description {
+    margin: 0;
+    font-size: 9.5pt;
+    color: #eef4f0;
+}
+
+.pdf-meta {
+    margin: 6px 0 0 0;
+    font-size: 8pt;
+    color: #cfe0d6;
+}
+
+.section {
+    margin-bottom: 14px;
+}
+
+.section-heading {
+    margin: 0 0 7px 0;
+    padding-bottom: 3px;
+    border-bottom: 1.5px solid #2c4c3b;
+    color: #2c4c3b;
+    font-size: 12pt;
+    page-break-after: avoid;
+}
+
+.empty-state {
+    color: #52606d;
+    font-style: italic;
+    margin: 4px 0;
+}
+
+.detail-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 4px;
+}
+
+.detail-table thead {
+    display: table-header-group;
+}
+
+.detail-table tr {
+    page-break-inside: avoid;
+}
+
+.detail-table th {
+    background-color: #eef4f0;
+    color: #243b2f;
+    text-align: left;
+    font-size: 8.5pt;
+    font-weight: bold;
+    padding: 5px 6px;
+    border: 0.5px solid #cbd2d9;
+}
+
+.detail-table td {
+    text-align: left;
+    font-size: 8.5pt;
+    padding: 4px 6px;
+    border: 0.5px solid #d9e2ec;
+    vertical-align: top;
+}
+
+.detail-table tfoot td {
+    background-color: #f9fafb;
+    border-top: 1.5px solid #2c4c3b;
+    font-weight: bold;
+}
+
+.cut-list-table th,
+.cut-list-table td {
+    font-size: 7.8pt;
+    padding: 4px 4px;
+}
+
+.elevation-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 8px 0;
+    table-layout: fixed;
+    page-break-inside: avoid;
+}
+
+.elevation-cell {
+    width: 50%;
+    background-color: #f9fafb;
+    border: 0.5px solid #d9e2ec;
+    padding: 6px;
+    text-align: center;
+    vertical-align: top;
+}
+
+.elevation-label {
+    display: block;
+    font-size: 8pt;
+    font-weight: bold;
+    color: #52606d;
+    margin-bottom: 4px;
+}
+
+.elevation-svg {
+    width: 225px;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+}
+
+.concept-visual-card {
+    background-color: #f9fafb;
+    border: 0.5px solid #d9e2ec;
+    padding: 8px;
+    text-align: center;
+    page-break-inside: avoid;
+}
+
+.concept-visual-img {
+    max-width: 100%;
+    max-height: 240px;
+    display: block;
+    margin: 0 auto;
+}
+
+.concept-visual-meta {
+    margin-top: 6px;
+    font-size: 8pt;
+    color: #52606d;
+}
+
+.planning-banner {
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    font-size: 9pt;
+    page-break-inside: avoid;
+}
+
+.planning-banner p {
+    margin: 3px 0 0 0;
+}
+
+.planning-banner-pass {
+    background-color: #e6f4ea;
+    border-left: 3px solid #2e7d32;
+    color: #1b5e20;
+}
+
+.planning-banner-advisory {
+    background-color: #fff8e1;
+    border-left: 3px solid #d97706;
+    color: #7c4a03;
+}
+
+.planning-banner-fail {
+    background-color: #fdecea;
+    border-left: 3px solid #c62828;
+    color: #8a1c1c;
+}
+
+.planning-banner-neutral {
+    background-color: #f9fafb;
+    border-left: 3px solid #7b8794;
+    color: #3e4c59;
+}
+
+.metrics-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 6px 0;
+    margin: 0 0 8px 0;
+    page-break-inside: avoid;
+}
+
+.metric-cell {
+    width: 33%;
+    background-color: #f9fafb;
+    border: 0.5px solid #d9e2ec;
+    padding: 6px 8px;
+}
+
+.metric-label {
+    display: block;
+    font-size: 7.5pt;
+    color: #52606d;
+}
+
+.metric-value {
+    font-size: 10.5pt;
+    font-weight: bold;
+    color: #1f2933;
+}
+
+.status-badge {
+    display: inline-block;
+    padding: 1px 5px;
+    font-size: 7pt;
+    font-weight: bold;
+    white-space: nowrap;
+    border-radius: 2px;
+}
+
+.status-pass {
+    background-color: #e6f4ea;
+    color: #1b5e20;
+}
+
+.status-advisory {
+    background-color: #fff8e1;
+    color: #8a5300;
+}
+
+.status-fail {
+    background-color: #fdecea;
+    color: #8a1c1c;
+}
+
+.notes-list {
+    margin: 6px 0 0 0;
+    padding-left: 16px;
+    font-size: 8.2pt;
+    color: #52606d;
+}
+
+.progress-header-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 6px;
+    page-break-after: avoid;
+}
+
+.progress-header-table td {
+    vertical-align: middle;
+    border-bottom: 1.5px solid #2c4c3b;
+    padding-bottom: 3px;
+}
+
+.progress-title {
+    color: #2c4c3b;
+    font-size: 12pt;
+    font-weight: bold;
+}
+
+.progress-pill-cell {
+    text-align: right;
+    width: 140px;
+}
+
+.progress-pill {
+    display: inline-block;
+    padding: 2px 7px;
+    background-color: #eef4f0;
+    color: #2c4c3b;
+    font-size: 8pt;
+    font-weight: bold;
+    border-radius: 8px;
+}
+
+.checklist-layout {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 6px 6px;
+    table-layout: fixed;
+}
+
+.checklist-panel {
+    width: 50%;
+    background-color: #f9fafb;
+    border: 0.5px solid #d9e2ec;
+    padding: 7px 8px;
+    vertical-align: top;
+    page-break-inside: avoid;
+}
+
+.checklist-panel-title {
+    margin: 0 0 5px 0;
+    font-size: 9.5pt;
+    color: #2c4c3b;
+}
+
+.checklist-item-box {
+    background-color: #ffffff;
+    border: 0.5px solid #e4e7eb;
+    padding: 4px 5px;
+    margin-bottom: 4px;
+    page-break-inside: avoid;
+}
+
+.checklist-item-done {
+    background-color: #f2f7f4;
+    border-color: #cfe0d6;
+}
+
+.checklist-item-header {
+    font-size: 8pt;
+    margin-bottom: 1px;
+}
+
+.check-done {
+    display: inline-block;
+    background-color: #2c4c3b;
+    color: #ffffff;
+    font-size: 6.5pt;
+    font-weight: bold;
+    padding: 1px 3px;
+    margin-right: 4px;
+    border-radius: 2px;
+}
+
+.check-open {
+    display: inline-block;
+    background-color: #e4e7eb;
+    color: #3e4c59;
+    font-size: 6.5pt;
+    font-weight: bold;
+    padding: 1px 3px;
+    margin-right: 4px;
+    border-radius: 2px;
+}
+
+.badge-essential {
+    display: inline-block;
+    background-color: #eef4f0;
+    color: #2c4c3b;
+    font-size: 6.5pt;
+    font-weight: bold;
+    padding: 1px 3px;
+    margin-left: 4px;
+    border-radius: 2px;
+}
+
+.badge-optional {
+    display: inline-block;
+    background-color: #e4e7eb;
+    color: #3e4c59;
+    font-size: 6.5pt;
+    font-weight: bold;
+    padding: 1px 3px;
+    margin-left: 4px;
+    border-radius: 2px;
+}
+
+.checklist-detail {
+    margin: 2px 0 0 0;
+    font-size: 7.6pt;
+    color: #52606d;
+}
+
+.stage-card {
+    border-left: 3px solid #2c4c3b;
+    background-color: #f9fafb;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    page-break-inside: avoid;
+}
+
+.stage-title {
+    margin: 0 0 5px 0;
+    font-size: 10.5pt;
+    color: #2c4c3b;
+    page-break-after: avoid;
+}
+
+.instruction-heading {
+    margin: 6px 0 2px 0;
+    font-size: 8pt;
+    font-weight: bold;
+    text-transform: uppercase;
+    color: #2c4c3b;
+    page-break-after: avoid;
+}
+
+.instruction-step {
+    margin: 2px 0;
+    padding-left: 8px;
+    font-size: 8.8pt;
+}
+
+.instruction-bullet {
+    margin: 2px 0;
+    padding-left: 12px;
+    font-size: 8.5pt;
+    color: #3e4c59;
+}
+
+.instruction-paragraph {
+    margin: 2px 0;
+    font-size: 8.8pt;
+}
+
+.stage-materials {
+    margin: 6px 0;
+    padding: 5px 8px;
+    background-color: #eef4f0;
+    border-radius: 2px;
+}
+
+.stage-materials-title {
+    margin: 0 0 3px 0;
+    font-size: 8.5pt;
+    color: #243b2f;
+}
+
+.stage-materials-list {
+    margin: 0;
+    padding-left: 14px;
+    font-size: 8.4pt;
+}
+
+.diagram-box {
+    margin-top: 6px;
+    padding: 5px 6px;
+    background-color: #ffffff;
+    border: 0.5px solid #d9e2ec;
+    text-align: center;
+    page-break-inside: avoid;
+}
+
+.diagram-title {
+    display: block;
+    font-size: 8pt;
+    font-weight: bold;
+    color: #243b2f;
+    margin-bottom: 3px;
+}
+
+.diagram-svg {
+    width: 340px;
+    height: auto;
+    display: block;
+    margin: 4px auto 0 auto;
+}
+
+.diagram-text {
+    text-align: left;
+    font-size: 8pt;
+    color: #3e4c59;
+}

@@ -3,6 +3,7 @@ package com.shedplanner.service.security;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -15,7 +16,7 @@ public class AuthClient {
 
   private final RestClient authRestClient;
 
-  public AuthClient(RestClient authRestClient) {
+  public AuthClient(@Qualifier("authRestClient") RestClient authRestClient) {
     this.authRestClient = authRestClient;
   }
 

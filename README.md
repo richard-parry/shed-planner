@@ -93,6 +93,10 @@ mvn -pl shed-planner-jsf spring-boot:run
 
 Then open [http://localhost:8080](http://localhost:8080) in your browser.
 
+### Photorealistic Shed Visualizer (Gemini Nano Banana)
+
+Each signed-in user can configure their own personal Gemini API key from **Menu → Gemini API Key** (`/gemini-settings.xhtml`). Keys are encrypted at rest in `shed-planner-service` using AES-256-GCM (override `SHED_GEMINI_ENCRYPTION_SECRET` in production) and are never returned in full or shared between users. Once saved, open any build plan (`/project-plan.xhtml?id=<project-id>`) to generate a photorealistic concept render of the shed via `gemini-nano-banana-2.1`.
+
 The `data/` and `logs/` directories are created automatically and excluded from Git via `.gitignore`.
 
 ## Admin H2 Database Console Access

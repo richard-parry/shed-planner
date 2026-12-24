@@ -84,10 +84,14 @@ class ProjectTemplateBeanTest {
                 new ProjectParameterDto("width", "3.0", "m"),
                 new ProjectParameterDto("length", "4.0", "m"),
                 new ProjectParameterDto("base_material", "Ground Screws", ""),
-                new ProjectParameterDto("roof_type", "Apex Roof", "")),
+                new ProjectParameterDto("roof_type", "Apex Roof", ""),
+                new ProjectParameterDto("uk_planning_check", "true", ""),
+                new ProjectParameterDto("uk_planning_boundary", "within_2m", "")),
             List.of(),
             List.of(),
-            List.of());
+            List.of(),
+            null,
+            null);
     when(client.getProject("tok", SOURCE_ID)).thenReturn(detail);
 
     templateBean.setSourceProjectId(" " + SOURCE_ID + " ");
@@ -98,6 +102,8 @@ class ProjectTemplateBeanTest {
     assertThat(createProjectBean.getLengthMeters()).isEqualTo("4.0");
     assertThat(createProjectBean.getBaseMaterial()).isEqualTo("Ground Screws");
     assertThat(createProjectBean.getRoofType()).isEqualTo("Apex Roof");
+    assertThat(createProjectBean.isCheckUkPlanningPermission()).isTrue();
+    assertThat(createProjectBean.getUkPlanningBoundary()).isEqualTo("within_2m");
 
     // Blank resets back to defaults
     templateBean.setSourceProjectId("");
@@ -105,6 +111,7 @@ class ProjectTemplateBeanTest {
     assertThat(createProjectBean.getWidthMeters()).isEmpty();
     assertThat(createProjectBean.getBaseMaterial())
         .isEqualTo(CreateProjectBean.DEFAULT_BASE_MATERIAL);
+    assertThat(createProjectBean.isCheckUkPlanningPermission()).isFalse();
 
     // Invalid UUID notifies error
     templateBean.setSourceProjectId("not-a-uuid");

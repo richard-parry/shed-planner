@@ -25,21 +25,33 @@
     <Match>
         <Or>
             <Class name="com.shedplanner.service.controller.AdminCatalogController"/>
+            <Class name="com.shedplanner.service.controller.GeminiSettingsController"/>
+            <Class name="com.shedplanner.service.controller.ProjectVisualController"/>
             <Class name="com.shedplanner.service.security.AuthClient"/>
+            <Class name="com.shedplanner.service.service.ApiKeyCryptoService"/>
             <Class name="com.shedplanner.service.service.BasePlanGenerator"/>
             <Class name="com.shedplanner.service.service.CatalogDataSeeder"/>
             <Class name="com.shedplanner.service.service.CatalogService"/>
+            <Class name="com.shedplanner.service.service.GeminiImageService"/>
+            <Class name="com.shedplanner.service.service.GeminiSettingsService"/>
             <Class name="com.shedplanner.service.service.ProjectService"/>
+            <Class name="com.shedplanner.service.service.ProjectVisualService"/>
             <Class name="com.shedplanner.jsf.client.AdminCatalogClient"/>
             <Class name="com.shedplanner.jsf.client.AuthServiceClient"/>
+            <Class name="com.shedplanner.jsf.client.GeminiServiceClient"/>
             <Class name="com.shedplanner.jsf.client.PlannerServiceClient"/>
             <Class name="com.shedplanner.jsf.web.AdminCatalogBean"/>
             <Class name="com.shedplanner.jsf.web.AdminDbBean"/>
             <Class name="com.shedplanner.jsf.web.AdminMaterialBean"/>
             <Class name="com.shedplanner.jsf.web.AuthBean"/>
             <Class name="com.shedplanner.jsf.web.CreateProjectBean"/>
+            <Class name="com.shedplanner.jsf.web.GeminiSettingsBean"/>
+            <Class name="com.shedplanner.jsf.web.ProjectChecklistBean"/>
             <Class name="com.shedplanner.jsf.web.ProjectPlanBean"/>
+            <Class name="com.shedplanner.jsf.web.ProjectPlanPdfController"/>
+            <Class name="com.shedplanner.jsf.web.ProjectPlanPdfRenderer"/>
             <Class name="com.shedplanner.jsf.web.ProjectTemplateBean"/>
+            <Class name="com.shedplanner.jsf.web.ProjectVisualBean"/>
             <Class name="com.shedplanner.jsf.web.ProjectsBean"/>
         </Or>
         <Bug pattern="EI_EXPOSE_REP2"/>
@@ -54,11 +66,16 @@
         <Bug pattern="SERVLET_HEADER,COOKIE_USAGE"/>
     </Match>
 
-    <!-- Diagram builders escape all interpolated values (&, <, >, ", ') before embedding text inside static SVG markup. -->
+    <!-- Diagram and PDF HTML builders escape all interpolated dynamic values (&, <, >, ", ') and validate Base64 data URIs before embedding into static markup. -->
     <Match>
         <Or>
             <Class name="com.shedplanner.service.service.ShedDiagramBuilder"/>
             <Class name="com.shedplanner.service.service.ShedElevationSvgBuilder"/>
+            <Class name="com.shedplanner.jsf.web.PdfHtmlSupport"/>
+            <Class name="com.shedplanner.jsf.web.PdfPlanningSectionRenderer"/>
+            <Class name="com.shedplanner.jsf.web.PdfStagesSectionRenderer"/>
+            <Class name="com.shedplanner.jsf.web.PdfVisualAndPlanningRenderer"/>
+            <Class name="com.shedplanner.jsf.web.ProjectPlanPdfHtmlBuilder"/>
         </Or>
         <Bug pattern="POTENTIAL_XML_INJECTION"/>
     </Match>

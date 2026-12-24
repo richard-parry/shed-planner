@@ -1,0 +1,17 @@
+description: Save the authenticated user's personal Gemini API key
+request:
+  method: PUT
+  url: /api/gemini-settings
+  headers:
+    Authorization: Bearer valid-token
+    Content-Type: application/json
+  body:
+    apiKey: AIzaSyTestKeyValue1234
+response:
+  status: 200
+  headers:
+    Content-Type: application/json
+  body:
+    configured: true
+    maskedKey: AIza...1234
+    updatedAt: "2026-01-15T10:00:00Z"

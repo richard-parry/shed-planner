@@ -1,0 +1,8 @@
+description: Delete the generated concept visual for a project owned by the authenticated user
+request:
+  method: DELETE
+  url: /api/projects/22222222-2222-2222-2222-222222222222/visual
+  headers:
+    Authorization: Bearer valid-token
+response:
+  status: 204

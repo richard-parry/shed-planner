@@ -3,12 +3,14 @@ package com.shedplanner.service.service;
 import com.shedplanner.service.domain.BuildStage;
 import com.shedplanner.service.domain.ShedProject;
 import com.shedplanner.service.dto.BuildStageDto;
+import com.shedplanner.service.dto.DiyChecklistDto;
 import com.shedplanner.service.dto.MaterialItemDto;
 import com.shedplanner.service.dto.ProjectDetailDto;
 import com.shedplanner.service.dto.ProjectParameterDto;
 import com.shedplanner.service.dto.ProjectSummaryDto;
 import com.shedplanner.service.dto.StageDiagramDto;
 import com.shedplanner.service.dto.StageMaterialDto;
+import java.util.Set;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -37,6 +39,10 @@ public class ProjectMapper {
   }
 
   public ProjectDetailDto toDetail(ShedProject project) {
+    return toDetail(project, Set.of());
+  }
+
+  public ProjectDetailDto toDetail(ShedProject project, Set<String> completedChecklistKeys) {
     ShedParameters params = ShedParameters.fromProject(project);
     ShedCalculationResult calc = ShedPlanCalculator.calculate(params);
     String frontSvg =
@@ -47,6 +53,8 @@ public class ProjectMapper {
         (project.getSideViewSvg() != null && !project.getSideViewSvg().isBlank())
             ? project.getSideViewSvg()
             : ShedElevationSvgBuilder.buildSideViewSvg(params, calc);
+
+    UkPlanningInputs planningInputs = UkPlanningInputs.fromProject(project);
 
     return new ProjectDetailDto(
         project.getId(),
@@ -70,7 +78,15 @@ public class ProjectMapper {
                         m.getSuggestedSupplier()))
             .toList(),
         project.getStages().stream().map(this::toStageDto).toList(),
-        CutListCalculator.buildCutList(params, calc));
+        CutListCalculator.buildCutList(params, calc),
+        UkPlanningPermissionEvaluator.evaluate(params, calc, planningInputs),
+        DiyChecklistBuilder.build(params, calc, completedChecklistKeys));
+  }
+
+  public DiyChecklistDto toDiyChecklist(ShedProject project, Set<String> completedChecklistKeys) {
+    ShedParameters params = ShedParameters.fromProject(project);
+    ShedCalculationResult calc = ShedPlanCalculator.calculate(params);
+    return DiyChecklistBuilder.build(params, calc, completedChecklistKeys);
   }
 
   private BuildStageDto toStageDto(BuildStage stage) {

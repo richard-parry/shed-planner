@@ -55,5 +55,10 @@ class JsfSmokeIntegrationTest {
         restTemplate.getForEntity("/project-plan.xhtml", String.class);
     assertThat(projectPlanPage.getStatusCode()).isEqualTo(HttpStatus.OK);
     assertThat(projectPlanPage.getBody()).contains("Sign In");
+
+    ResponseEntity<String> geminiSettingsPage =
+        restTemplate.getForEntity("/gemini-settings.xhtml", String.class);
+    assertThat(geminiSettingsPage.getStatusCode()).isEqualTo(HttpStatus.OK);
+    assertThat(geminiSettingsPage.getBody()).contains("Sign In");
   }
 }

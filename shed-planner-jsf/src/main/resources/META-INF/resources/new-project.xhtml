@@ -196,6 +196,73 @@
                         </h:selectOneMenu>
                     </div>
                 </div>
+
+                <div class="planning-toggle-card">
+                    <label class="toggle-switch-row" for="createProjectForm:ukPlanningCheck">
+                        <h:selectBooleanCheckbox id="ukPlanningCheck"
+                                                 value="#{createProjectBean.checkUkPlanningPermission}"
+                                                 styleClass="toggle-checkbox">
+                            <f:ajax event="change" execute="@this" render="ukPlanningOptionsPanel"/>
+                        </h:selectBooleanCheckbox>
+                        <span class="toggle-slider" aria-hidden="true"></span>
+                        <span class="toggle-label-text">Check UK Planning Permission (Permitted Development rules)</span>
+                    </label>
+                    <p class="field-hint">
+                        Checks your shed design against England GPDO 2015 Class E Permitted Development rules
+                        (height, eaves, boundary distance, 50% curtilage, designated land/listed buildings,
+                        principal elevation, and raised platforms).
+                    </p>
+
+                    <h:panelGroup id="ukPlanningOptionsPanel" layout="block">
+                        <h:panelGroup layout="block" styleClass="planning-options-panel"
+                                      rendered="#{createProjectBean.checkUkPlanningPermission}">
+                            <div class="form-row-three">
+                                <div class="field">
+                                    <h:outputLabel for="ukPlanningBoundary" value="Distance to Boundary"/>
+                                    <h:selectOneMenu id="ukPlanningBoundary"
+                                                     value="#{createProjectBean.ukPlanningBoundary}">
+                                        <f:selectItem itemLabel="More than 2m from boundary" itemValue="over_2m"/>
+                                        <f:selectItem itemLabel="Within 2m of boundary" itemValue="within_2m"/>
+                                    </h:selectOneMenu>
+                                </div>
+                                <div class="field">
+                                    <h:outputLabel for="ukPlanningLandDesignation" value="Property Designation"/>
+                                    <h:selectOneMenu id="ukPlanningLandDesignation"
+                                                     value="#{createProjectBean.ukPlanningLandDesignation}">
+                                        <f:selectItem itemLabel="Standard residential property" itemValue="none"/>
+                                        <f:selectItem itemLabel="Conservation Area / National Park / AONB / WHS"
+                                                      itemValue="designated_land"/>
+                                        <f:selectItem itemLabel="Listed Building curtilage"
+                                                      itemValue="listed_building"/>
+                                    </h:selectOneMenu>
+                                </div>
+                                <div class="field">
+                                    <h:outputLabel for="ukPlanningGardenArea" value="Garden / Plot Area (m&#178;, optional)"/>
+                                    <h:inputText id="ukPlanningGardenArea"
+                                                 value="#{createProjectBean.ukPlanningGardenArea}"/>
+                                </div>
+                            </div>
+
+                            <div class="planning-checkbox-grid">
+                                <label class="checkbox-option" for="createProjectForm:ukPlanningFrontOfHouse">
+                                    <h:selectBooleanCheckbox id="ukPlanningFrontOfHouse"
+                                                             value="#{createProjectBean.ukPlanningFrontOfHouse}"/>
+                                    <span>Forward of house front wall (principal elevation)</span>
+                                </label>
+                                <label class="checkbox-option" for="createProjectForm:ukPlanningRaisedPlatform">
+                                    <h:selectBooleanCheckbox id="ukPlanningRaisedPlatform"
+                                                             value="#{createProjectBean.ukPlanningRaisedPlatform}"/>
+                                    <span>Includes raised platform (&gt;0.3m), balcony, or veranda</span>
+                                </label>
+                                <label class="checkbox-option" for="createProjectForm:ukPlanningOver20mFromHouse">
+                                    <h:selectBooleanCheckbox id="ukPlanningOver20mFromHouse"
+                                                             value="#{createProjectBean.ukPlanningOver20mFromHouse}"/>
+                                    <span>More than 20m from house wall (designated land 10 m&#178; rule)</span>
+                                </label>
+                            </div>
+                        </h:panelGroup>
+                    </h:panelGroup>
+                </div>
                 </h:panelGroup>
 
                 <div class="form-actions">

@@ -8,10 +8,13 @@ import com.shedplanner.service.domain.ProjectParameter;
 import com.shedplanner.service.domain.ShedProject;
 import com.shedplanner.service.domain.StageDiagram;
 import com.shedplanner.service.domain.StageMaterial;
+import com.shedplanner.service.dto.ChecklistItemDto;
+import com.shedplanner.service.dto.DiyChecklistDto;
 import com.shedplanner.service.dto.ProjectDetailDto;
 import com.shedplanner.service.dto.ProjectSummaryDto;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -56,6 +59,41 @@ class ProjectMapperTest {
     assertThat(detail.cutList())
         .extracting("stage")
         .contains("Stage 2: Floor", "Stage 3: Walls", "Stage 4: Roof");
+    assertThat(detail.ukPlanningAssessment()).isNotNull();
+    assertThat(detail.ukPlanningAssessment().enabled()).isFalse();
+    assertThat(detail.ukPlanningAssessment().status()).isEqualTo("NOT_CHECKED");
+    assertThat(detail.diyChecklist()).isNotNull();
+    assertThat(detail.diyChecklist().toolsAndPpe()).isNotEmpty();
+    assertThat(detail.diyChecklist().baseGotchas()).isNotEmpty();
+    assertThat(detail.diyChecklist().roofGotchas()).isNotEmpty();
+    assertThat(detail.diyChecklist().costTips()).isNotEmpty();
+
+    // Project with UK planning permission check enabled populates assessment checks
+    ShedProject checked = new ShedProject("owner-1", "Checked", "UK shed", now, now);
+    checked.setId(id);
+    checked.addParameter(new ProjectParameter("width", "2.4", "m"));
+    checked.addParameter(new ProjectParameter("length", "3.0", "m"));
+    checked.addParameter(new ProjectParameter("height", "2.2", "m"));
+    checked.addParameter(new ProjectParameter("uk_planning_check", "true", ""));
+    checked.addParameter(new ProjectParameter("uk_planning_boundary", "within_2m", ""));
+    ProjectDetailDto checkedDetail = mapper.toDetail(checked);
+    assertThat(checkedDetail.ukPlanningAssessment().enabled()).isTrue();
+    assertThat(checkedDetail.ukPlanningAssessment().checks()).hasSize(7);
+    assertThat(checkedDetail.ukPlanningAssessment().status())
+        .isEqualTo("PLANNING_PERMISSION_LIKELY_REQUIRED");
+
+    ProjectDetailDto withCompleted = mapper.toDetail(project, Set.of("ppe_eyes_ears"));
+    assertThat(withCompleted.diyChecklist().toolsAndPpe())
+        .filteredOn(ChecklistItemDto::completed)
+        .extracting(ChecklistItemDto::itemKey)
+        .containsExactly("ppe_eyes_ears");
+
+    DiyChecklistDto checklistOnly = mapper.toDiyChecklist(project, Set.of("base_diagonals"));
+    assertThat(checklistOnly.baseGotchas())
+        .filteredOn(ChecklistItemDto::completed)
+        .extracting(ChecklistItemDto::itemKey)
+        .containsExactly("base_diagonals");
+    assertThat(checklistOnly.toolsAndPpe()).noneMatch(ChecklistItemDto::completed);
 
     // Legacy rows without stored elevation SVGs generate them on the fly
     ShedProject legacy = new ShedProject("owner-1", "Legacy", "Old shed", now, now);

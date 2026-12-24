@@ -21,3 +21,10 @@ shed:
     cookie-secure: false
   auth:
     base-url: http://localhost:8081
+  gemini:
+    base-url: http://localhost:18089
+    model: gemini-nano-banana-2.1
+    api-revision: 2026-05-20
+    encryption-secret: test-encryption-secret-for-unit-and-integration-tests
+    connect-timeout-seconds: 5
+    read-timeout-seconds: 10

@@ -1,0 +1,8 @@
+description: Delete the authenticated user's personal Gemini API key
+request:
+  method: DELETE
+  url: /api/gemini-settings
+  headers:
+    Authorization: Bearer valid-token
+response:
+  status: 204

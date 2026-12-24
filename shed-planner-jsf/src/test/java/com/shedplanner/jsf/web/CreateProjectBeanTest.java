@@ -13,6 +13,7 @@ import com.shedplanner.jsf.dto.AuthResponse;
 import com.shedplanner.jsf.dto.CreateProjectRequest;
 import com.shedplanner.jsf.dto.ProjectDetailDto;
 import com.shedplanner.jsf.dto.ProjectParameterDto;
+import com.shedplanner.jsf.dto.UkPlanningAssessmentDto;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -114,7 +115,9 @@ class CreateProjectBeanTest {
             List.of(),
             List.of(),
             List.of(),
-            List.of());
+            List.of(),
+            null,
+            null);
     when(client.createProject(eq("tok"), any(CreateProjectRequest.class))).thenReturn(detail);
 
     String outcome = bean.createProject();
@@ -211,5 +214,133 @@ class CreateProjectBeanTest {
     assertThat(bean.getBaseMaterial()).isEqualTo(CreateProjectBean.DEFAULT_BASE_MATERIAL);
     assertThat(bean.getWidthMeters()).isEmpty();
     assertThat(bean.getStudSpacing()).isEmpty();
+    assertThat(bean.isCheckUkPlanningPermission()).isFalse();
+    assertThat(bean.getUkPlanningBoundary())
+        .isEqualTo(CreateProjectBean.DEFAULT_UK_PLANNING_BOUNDARY);
+    assertThat(bean.getUkPlanningLandDesignation())
+        .isEqualTo(CreateProjectBean.DEFAULT_UK_PLANNING_LAND);
+    assertThat(bean.getUkPlanningGardenArea()).isEmpty();
+    assertThat(bean.isUkPlanningFrontOfHouse()).isFalse();
+    assertThat(bean.isUkPlanningRaisedPlatform()).isFalse();
+    assertThat(bean.isUkPlanningOver20mFromHouse()).isFalse();
+  }
+
+  @Test
+  void submitsUkPlanningParametersAndNotifiesAssessmentHeadlineWhenEnabled() {
+    session.login(new AuthResponse("tok", "u1", "alice"));
+    bean.setName("UK Shed");
+    bean.setDescription("Checked against Class E");
+    bean.setCheckUkPlanningPermission(true);
+    bean.setUkPlanningBoundary("within_2m");
+    bean.setUkPlanningLandDesignation("designated_land");
+    bean.setUkPlanningGardenArea(" 85.0 ");
+    bean.setUkPlanningFrontOfHouse(true);
+    bean.setUkPlanningRaisedPlatform(false);
+    bean.setUkPlanningOver20mFromHouse(true);
+
+    UkPlanningAssessmentDto assessment =
+        new UkPlanningAssessmentDto(
+            true,
+            "PLANNING_PERMISSION_LIKELY_REQUIRED",
+            "Planning Permission Likely Required",
+            "Summary",
+            2.61,
+            2.2,
+            7.2,
+            List.of(),
+            List.of());
+    ProjectDetailDto detail =
+        new ProjectDetailDto(
+            PROJECT_ID,
+            "u1",
+            "UK Shed",
+            "Checked against Class E",
+            Instant.now(),
+            "<svg/>",
+            "<svg/>",
+            List.of(),
+            List.of(),
+            List.of(),
+            List.of(),
+            assessment,
+            null);
+    when(client.createProject(eq("tok"), any(CreateProjectRequest.class))).thenReturn(detail);
+
+    assertThat(bean.createProject()).isEqualTo("/projects.xhtml?faces-redirect=true");
+    verify(notifier).addInfo("Project created: UK Shed");
+    verify(notifier).addInfo("UK Planning Check: Planning Permission Likely Required");
+
+    ArgumentCaptor<CreateProjectRequest> captor =
+        ArgumentCaptor.forClass(CreateProjectRequest.class);
+    verify(client).createProject(eq("tok"), captor.capture());
+    assertThat(captor.getValue().parameters())
+        .contains(
+            new ProjectParameterDto("uk_planning_check", "true", ""),
+            new ProjectParameterDto("uk_planning_boundary", "within_2m", ""),
+            new ProjectParameterDto("uk_planning_land_designation", "designated_land", ""),
+            new ProjectParameterDto("uk_planning_garden_area", "85.0", "m2"),
+            new ProjectParameterDto("uk_planning_front_of_house", "true", ""),
+            new ProjectParameterDto("uk_planning_raised_platform", "false", ""),
+            new ProjectParameterDto("uk_planning_over_20m_from_house", "true", ""));
+
+    // Applying UK planning parameters restores toggle and site fields
+    bean.resetParametersToDefaults();
+    bean.applyParameters(
+        List.of(
+            new ProjectParameterDto("uk_planning_check", "true", ""),
+            new ProjectParameterDto("uk_planning_boundary", "within_2m", ""),
+            new ProjectParameterDto("uk_planning_land_designation", "listed_building", ""),
+            new ProjectParameterDto("uk_planning_garden_area", "60", "m2"),
+            new ProjectParameterDto("uk_planning_front_of_house", "true", ""),
+            new ProjectParameterDto("uk_planning_raised_platform", "true", ""),
+            new ProjectParameterDto("uk_planning_over_20m_from_house", "true", "")));
+    assertThat(bean.isCheckUkPlanningPermission()).isTrue();
+    assertThat(bean.getUkPlanningBoundary()).isEqualTo("within_2m");
+    assertThat(bean.getUkPlanningLandDesignation()).isEqualTo("listed_building");
+    assertThat(bean.getUkPlanningGardenArea()).isEqualTo("60");
+    assertThat(bean.isUkPlanningFrontOfHouse()).isTrue();
+    assertThat(bean.isUkPlanningRaisedPlatform()).isTrue();
+    assertThat(bean.isUkPlanningOver20mFromHouse()).isTrue();
+  }
+
+  @Test
+  void appliesDefaultBoundaryAndLandWhenBlankDuringSubmit() {
+    session.login(new AuthResponse("tok", "u1", "alice"));
+    bean.setName("UK Shed Default");
+    bean.setDescription("Blank dropdowns");
+    bean.setCheckUkPlanningPermission(true);
+    bean.setUkPlanningBoundary("  ");
+    bean.setUkPlanningLandDesignation(null);
+    bean.setUkPlanningGardenArea(" ");
+
+    UkPlanningAssessmentDto disabledAssessment =
+        new UkPlanningAssessmentDto(
+            false, "NOT_CHECKED", "Not Checked", "", 2.2, 2.2, 6.0, List.of(), List.of());
+    ProjectDetailDto detail =
+        new ProjectDetailDto(
+            PROJECT_ID,
+            "u1",
+            "UK Shed Default",
+            "Blank dropdowns",
+            Instant.now(),
+            "<svg/>",
+            "<svg/>",
+            List.of(),
+            List.of(),
+            List.of(),
+            List.of(),
+            disabledAssessment,
+            null);
+    when(client.createProject(eq("tok"), any(CreateProjectRequest.class))).thenReturn(detail);
+
+    assertThat(bean.createProject()).isEqualTo("/projects.xhtml?faces-redirect=true");
+    ArgumentCaptor<CreateProjectRequest> captor =
+        ArgumentCaptor.forClass(CreateProjectRequest.class);
+    verify(client).createProject(eq("tok"), captor.capture());
+    assertThat(captor.getValue().parameters())
+        .contains(
+            new ProjectParameterDto("uk_planning_boundary", "over_2m", ""),
+            new ProjectParameterDto("uk_planning_land_designation", "none", ""))
+        .noneMatch(p -> "uk_planning_garden_area".equals(p.key()));
   }
 }

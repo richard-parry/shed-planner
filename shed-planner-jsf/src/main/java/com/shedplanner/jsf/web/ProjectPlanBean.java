@@ -2,12 +2,11 @@ package com.shedplanner.jsf.web;
 
 import com.shedplanner.jsf.client.PlannerServiceClient;
 import com.shedplanner.jsf.client.RemoteServiceException;
-import com.shedplanner.jsf.dto.MaterialItemDto;
 import com.shedplanner.jsf.dto.ProjectDetailDto;
 import com.shedplanner.jsf.dto.StageDiagramDto;
+import com.shedplanner.jsf.dto.UkPlanningAssessmentDto;
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Objects;
 import java.util.UUID;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -52,13 +51,7 @@ public class ProjectPlanBean {
   }
 
   public BigDecimal getTotalEstimatedCost() {
-    if (project == null) {
-      return BigDecimal.ZERO;
-    }
-    return project.materials().stream()
-        .map(MaterialItemDto::estimatedCost)
-        .filter(Objects::nonNull)
-        .reduce(BigDecimal.ZERO, BigDecimal::add);
+    return PlanInstructionParser.totalEstimatedCost(project);
   }
 
   public boolean hasSvg(String svg) {
@@ -85,30 +78,31 @@ public class ProjectPlanBean {
     return SvgDataUriHelper.toDataUri(diagram.contentRef());
   }
 
-  public List<InstructionLine> parseInstructions(String instructions) {
-    if (instructions == null || instructions.isBlank()) {
-      return List.of();
-    }
-    return instructions
-        .lines()
-        .map(String::trim)
-        .filter(line -> !line.isEmpty())
-        .map(this::toInstructionLine)
-        .toList();
+  public boolean isUkPlanningAssessmentEnabled() {
+    return project != null
+        && project.ukPlanningAssessment() != null
+        && project.ukPlanningAssessment().enabled();
   }
 
-  private InstructionLine toInstructionLine(String line) {
-    if (line.endsWith(":") && line.length() <= 40) {
-      return new InstructionLine("HEADING", line);
+  public String getUkPlanningStatusCssClass() {
+    if (project == null || project.ukPlanningAssessment() == null) {
+      return "planning-banner-neutral";
     }
-    if (line.startsWith("- ")) {
-      return new InstructionLine("BULLET", line.substring(2).trim());
-    }
-    int dotSpace = line.indexOf(". ");
-    if (dotSpace > 0 && line.substring(0, dotSpace).chars().allMatch(Character::isDigit)) {
-      return new InstructionLine("STEP", line);
-    }
-    return new InstructionLine("PARAGRAPH", line);
+    UkPlanningAssessmentDto assessment = project.ukPlanningAssessment();
+    return switch (assessment.status()) {
+      case "LIKELY_PERMITTED_DEVELOPMENT" -> "planning-banner-pass";
+      case "LIKELY_PERMITTED_WITH_CHECKS" -> "planning-banner-advisory";
+      case "PLANNING_PERMISSION_LIKELY_REQUIRED" -> "planning-banner-fail";
+      case null, default -> "planning-banner-neutral";
+    };
+  }
+
+  public boolean isDiyChecklistAvailable() {
+    return project != null && PlanInstructionParser.isDiyChecklistAvailable(project.diyChecklist());
+  }
+
+  public List<InstructionLine> parseInstructions(String instructions) {
+    return PlanInstructionParser.parse(instructions);
   }
 
   public record InstructionLine(String type, String text) {}

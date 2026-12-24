@@ -1,0 +1,43 @@
+description: Update checked state for a DIY checklist item on a project
+request:
+  method: PUT
+  url: /api/projects/22222222-2222-2222-2222-222222222222/checklist
+  headers:
+    Authorization: Bearer valid-token
+    Content-Type: application/json
+  body:
+    itemKey: ppe_eyes_ears
+    completed: true
+response:
+  status: 200
+  headers:
+    Content-Type: application/json
+  body:
+    toolsAndPpe:
+      - itemKey: ppe_eyes_ears
+        category: PPE
+        title: Safety glasses & ear defenders
+        detail: Wear continuously when cutting timber.
+        essential: true
+        completed: true
+    baseGotchas:
+      - itemKey: base_diagonals
+        category: Base
+        title: Diagonal squareness check (<=5mm tolerance)
+        detail: Measure corner-to-corner diagonals.
+        essential: true
+        completed: false
+    roofGotchas:
+      - itemKey: roof_eaves_ventilation
+        category: Roof
+        title: Cold-roof eaves ventilation
+        detail: Maintain airflow at eaves.
+        essential: true
+        completed: false
+    costTips:
+      - itemKey: cost_timber_merchant
+        category: Cost
+        title: Quote a local independent timber merchant
+        detail: Independent merchants undercut retail DIY superstores.
+        essential: false
+        completed: false

@@ -8,10 +8,12 @@ import com.shedplanner.jsf.client.PlannerServiceClient;
 import com.shedplanner.jsf.client.RemoteServiceException;
 import com.shedplanner.jsf.dto.CatalogMaterialDto;
 import com.shedplanner.jsf.dto.CreateProjectRequest;
+import com.shedplanner.jsf.dto.DiyChecklistDto;
 import com.shedplanner.jsf.dto.ProjectDetailDto;
 import com.shedplanner.jsf.dto.ProjectParameterDto;
 import com.shedplanner.jsf.dto.ProjectSummaryDto;
 import com.shedplanner.jsf.dto.SupplierDto;
+import com.shedplanner.jsf.dto.UpdateChecklistItemRequest;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -60,6 +62,10 @@ class PlannerServiceClientContractTest {
     assertThat(created.materials()).isNotEmpty();
     assertThat(created.stages()).isNotEmpty();
     assertThat(created.cutList()).isNotEmpty();
+    assertThat(created.ukPlanningAssessment()).isNotNull();
+    assertThat(created.ukPlanningAssessment().status()).isEqualTo("NOT_CHECKED");
+    assertThat(created.diyChecklist()).isNotNull();
+    assertThat(created.diyChecklist().toolsAndPpe()).isNotEmpty();
 
     ProjectDetailDto fetched = client.getProject("valid-token", PROJECT_ID);
     assertThat(fetched.id()).isEqualTo(PROJECT_ID);
@@ -69,6 +75,21 @@ class PlannerServiceClientContractTest {
     assertThat(fetched.stages().get(0).diagrams()).isNotEmpty();
     assertThat(fetched.cutList()).isNotEmpty();
     assertThat(fetched.cutList().get(0).component()).isEqualTo("Internal Floor Joists");
+    assertThat(fetched.ukPlanningAssessment()).isNotNull();
+    assertThat(fetched.ukPlanningAssessment().enabled()).isFalse();
+    assertThat(fetched.diyChecklist()).isNotNull();
+    assertThat(fetched.diyChecklist().baseGotchas()).isNotEmpty();
+    assertThat(fetched.diyChecklist().roofGotchas()).isNotEmpty();
+    assertThat(fetched.diyChecklist().costTips()).isNotEmpty();
+    assertThat(fetched.diyChecklist().toolsAndPpe().get(0).itemKey()).isEqualTo("ppe_eyes_ears");
+    assertThat(fetched.diyChecklist().toolsAndPpe().get(0).completed()).isFalse();
+
+    DiyChecklistDto updatedChecklist =
+        client.updateChecklistItem(
+            "valid-token", PROJECT_ID, new UpdateChecklistItemRequest("ppe_eyes_ears", true));
+    assertThat(updatedChecklist.toolsAndPpe().get(0).itemKey()).isEqualTo("ppe_eyes_ears");
+    assertThat(updatedChecklist.toolsAndPpe().get(0).completed()).isTrue();
+    assertThat(updatedChecklist.baseGotchas().get(0).completed()).isFalse();
 
     assertThatThrownBy(() -> client.listProjects(""))
         .isInstanceOf(RemoteServiceException.class)

@@ -195,7 +195,7 @@ body {
     margin-bottom: 0;
 }
 
-.field input,
+.field input:not([type="checkbox"]),
 .field textarea,
 .field select {
     width: 100%;
@@ -315,6 +315,65 @@ body {
 
 .btn-secondary:hover {
     background: #cbd2d9;
+}
+
+.btn-danger {
+    background: #c62828;
+    color: #ffffff;
+}
+
+.btn-danger:hover {
+    background: #8a1c1c;
+}
+
+.field-hint {
+    margin: 0.35rem 0 0 0;
+    font-size: 0.85rem;
+    color: #52606d;
+}
+
+.key-status-badge {
+    margin: 1rem 0;
+    padding: 0.85rem 1rem;
+    border-radius: 6px;
+    font-size: 0.92rem;
+}
+
+.key-status-configured {
+    background: #e6f4ea;
+    border-left: 4px solid #2c4c3b;
+    color: #1b5e20;
+}
+
+.key-status-missing {
+    background: #f9fafb;
+    border: 1px solid #d9e2ec;
+    border-left: 4px solid #7b8794;
+    color: #3e4c59;
+}
+
+.concept-visual-frame {
+    margin-top: 1rem;
+    background: #f9fafb;
+    border: 1px solid #d9e2ec;
+    border-radius: 8px;
+    padding: 0.75rem;
+}
+
+.concept-visual-img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 6px;
+}
+
+.concept-visual-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-top: 0.6rem;
+    font-size: 0.82rem;
+    color: #52606d;
 }
 
 .messages {
@@ -447,6 +506,13 @@ body {
     gap: 1rem;
 }
 
+.plan-header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
 .plan-header h2 {
     margin: 0 0 0.25rem 0;
 }
@@ -544,10 +610,386 @@ body {
     font-style: italic;
 }
 
+.planning-toggle-card {
+    background: #f9fafb;
+    border: 1px solid #d9e2ec;
+    border-radius: 6px;
+    padding: 0.9rem 1rem;
+}
+
+.toggle-switch-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.94rem;
+    position: relative;
+}
+
+.toggle-checkbox {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+}
+
+.toggle-slider {
+    display: inline-block;
+    position: relative;
+    width: 42px;
+    height: 24px;
+    flex-shrink: 0;
+    border-radius: 999px;
+    background: #cbd2d9;
+    transition: background 0.18s ease;
+}
+
+.toggle-slider::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    transition: transform 0.18s ease;
+}
+
+.toggle-checkbox:checked + .toggle-slider {
+    background: #2c4c3b;
+}
+
+.toggle-checkbox:checked + .toggle-slider::after {
+    transform: translateX(18px);
+}
+
+.toggle-checkbox:focus-visible + .toggle-slider {
+    outline: 2px solid #2c4c3b;
+    outline-offset: 2px;
+}
+
+.toggle-label-text {
+    color: #1f2933;
+}
+
+.planning-options-panel {
+    margin-top: 0.9rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid #d9e2ec;
+    display: grid;
+    gap: 0.85rem;
+}
+
+.planning-checkbox-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.6rem;
+}
+
+.checkbox-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    font-size: 0.86rem;
+    font-weight: 500;
+    color: #3e4c59;
+    cursor: pointer;
+}
+
+.checkbox-option input[type="checkbox"] {
+    width: auto;
+    margin-top: 0.2rem;
+    accent-color: #2c4c3b;
+}
+
+.planning-banner {
+    padding: 0.85rem 1rem;
+    border-radius: 6px;
+    margin-top: 0.5rem;
+    font-size: 0.94rem;
+}
+
+.planning-banner-pass {
+    background: #e6f4ea;
+    border-left: 4px solid #2e7d32;
+    color: #1b5e20;
+}
+
+.planning-banner-advisory {
+    background: #fff8e1;
+    border-left: 4px solid #d97706;
+    color: #7c4a03;
+}
+
+.planning-banner-fail {
+    background: #fdecea;
+    border-left: 4px solid #c62828;
+    color: #8a1c1c;
+}
+
+.planning-banner-neutral {
+    background: #f9fafb;
+    border-left: 4px solid #7b8794;
+    color: #3e4c59;
+}
+
+.planning-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin: 0.85rem 0;
+}
+
+.planning-metric {
+    background: #f9fafb;
+    border: 1px solid #d9e2ec;
+    border-radius: 6px;
+    padding: 0.55rem 0.9rem;
+    min-width: 140px;
+}
+
+.planning-metric-label {
+    display: block;
+    font-size: 0.78rem;
+    color: #52606d;
+}
+
+.status-badge {
+    display: inline-block;
+    padding: 0.18rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+.status-pass {
+    background: #e6f4ea;
+    color: #1b5e20;
+}
+
+.status-advisory {
+    background: #fff8e1;
+    color: #8a5300;
+}
+
+.status-fail {
+    background: #fdecea;
+    color: #8a1c1c;
+}
+
+.planning-notes-list {
+    margin: 0.85rem 0 0 0;
+    padding-left: 1.25rem;
+    color: #52606d;
+    font-size: 0.85rem;
+}
+
+.checklist-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-top: 0.85rem;
+}
+
+.checklist-panel {
+    background: #f9fafb;
+    border: 1px solid #d9e2ec;
+    border-radius: 6px;
+    padding: 0.95rem 1rem;
+}
+
+.checklist-panel h3 {
+    margin: 0 0 0.65rem 0;
+    font-size: 1rem;
+    color: #2c4c3b;
+}
+
+.checklist-items {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.6rem;
+}
+
+.checklist-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    background: #ffffff;
+    border: 1px solid #e4e7eb;
+    border-radius: 5px;
+    padding: 0.55rem 0.65rem;
+}
+
+.checklist-tick {
+    width: auto;
+    margin-top: 0.25rem;
+    accent-color: #2c4c3b;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.checklist-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.checklist-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.5rem;
+    font-size: 0.88rem;
+}
+
+.checklist-detail {
+    margin: 0.2rem 0 0 0;
+    font-size: 0.82rem;
+    color: #52606d;
+}
+
+.checklist-badge-essential,
+.checklist-badge-optional {
+    display: inline-block;
+    padding: 0.1rem 0.42rem;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.checklist-badge-essential {
+    background: #eef4f0;
+    color: #2c4c3b;
+}
+
+.checklist-badge-optional {
+    background: #e4e7eb;
+    color: #3e4c59;
+}
+
+.checklist-progress-pill {
+    display: inline-block;
+    padding: 0.32rem 0.75rem;
+    border-radius: 999px;
+    background: #eef4f0;
+    color: #2c4c3b;
+    font-size: 0.85rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.checklist-item-done {
+    background: #f2f7f4;
+    border-color: #cfe0d6;
+}
+
+.checklist-item-done .checklist-item-title {
+    text-decoration: line-through;
+    color: #52606d;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
 @media (max-width: 640px) {
     .form-row-two,
     .form-row-three,
-    .elevation-grid {
+    .elevation-grid,
+    .checklist-grid,
+    .planning-checkbox-grid {
         grid-template-columns: 1fr;
+    }
+}
+
+@media print {
+    @page {
+        size: A4 portrait;
+        margin: 14mm 12mm;
+    }
+
+    body {
+        background: #ffffff;
+        color: #1f2933;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+
+    .app-header,
+    .messages,
+    .no-print {
+        display: none !important;
+    }
+
+    .container {
+        max-width: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .card {
+        border: 1px solid #d9e2ec;
+        box-shadow: none;
+        border-radius: 4px;
+        margin-bottom: 1rem;
+        padding: 1rem;
+    }
+
+    .table-scroll {
+        overflow: visible;
+    }
+
+    .elevation-grid,
+    .checklist-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .concept-visual-img {
+        max-height: 95mm;
+        width: auto;
+        max-width: 100%;
+        margin: 0 auto;
+    }
+
+    .stage-card,
+    .tile-diagram-card,
+    .concept-visual-frame,
+    .checklist-panel,
+    .planning-banner,
+    .diagram-box,
+    tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    h2,
+    h3,
+    h4 {
+        break-after: avoid;
+        page-break-after: avoid;
+    }
+
+    thead {
+        display: table-header-group;
+    }
+
+    tfoot {
+        display: table-footer-group;
     }
 }

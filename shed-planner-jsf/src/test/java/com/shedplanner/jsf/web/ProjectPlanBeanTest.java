@@ -9,10 +9,13 @@ import com.shedplanner.jsf.client.PlannerServiceClient;
 import com.shedplanner.jsf.client.RemoteServiceException;
 import com.shedplanner.jsf.dto.AuthResponse;
 import com.shedplanner.jsf.dto.BuildStageDto;
+import com.shedplanner.jsf.dto.ChecklistItemDto;
+import com.shedplanner.jsf.dto.DiyChecklistDto;
 import com.shedplanner.jsf.dto.MaterialItemDto;
 import com.shedplanner.jsf.dto.ProjectDetailDto;
 import com.shedplanner.jsf.dto.StageDiagramDto;
 import com.shedplanner.jsf.dto.StageMaterialDto;
+import com.shedplanner.jsf.dto.UkPlanningAssessmentDto;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -79,7 +82,9 @@ class ProjectPlanBeanTest {
                     "Lay blocks",
                     List.of(new StageMaterialDto("Blocks", new BigDecimal("12"), "blocks")),
                     List.of())),
-            List.of());
+            List.of(),
+            null,
+            null);
     when(client.getProject("tok", PROJECT_ID)).thenReturn(detail);
 
     assertThat(bean.init()).isNull();
@@ -141,5 +146,65 @@ class ProjectPlanBeanTest {
             new ProjectPlanBean.InstructionLine("STEP", "12. Double-check diagonals."),
             new ProjectPlanBean.InstructionLine("HEADING", "Design & Material Notes:"),
             new ProjectPlanBean.InstructionLine("BULLET", "Use 150mm DPC strips."));
+  }
+
+  @Test
+  void evaluatesUkPlanningStatusCssAndDiyChecklistAvailability() {
+    assertThat(bean.isUkPlanningAssessmentEnabled()).isFalse();
+    assertThat(bean.getUkPlanningStatusCssClass()).isEqualTo("planning-banner-neutral");
+    assertThat(bean.isDiyChecklistAvailable()).isFalse();
+
+    session.login(new AuthResponse("tok", "u1", "alice"));
+    bean.setProjectId(PROJECT_ID.toString());
+
+    assertStatusClass("LIKELY_PERMITTED_DEVELOPMENT", true, "planning-banner-pass");
+    assertStatusClass("LIKELY_PERMITTED_WITH_CHECKS", true, "planning-banner-advisory");
+    assertStatusClass("PLANNING_PERMISSION_LIKELY_REQUIRED", true, "planning-banner-fail");
+    assertStatusClass("NOT_CHECKED", false, "planning-banner-neutral");
+
+    DiyChecklistDto emptyChecklist =
+        new DiyChecklistDto(List.of(), List.of(), List.of(), List.of());
+    when(client.getProject("tok", PROJECT_ID)).thenReturn(detailWith(null, emptyChecklist));
+    bean.init();
+    assertThat(bean.isDiyChecklistAvailable()).isFalse();
+
+    DiyChecklistDto populatedChecklist =
+        new DiyChecklistDto(
+            List.of(
+                new ChecklistItemDto("ppe_eyes_ears", "PPE", "Glasses", "Wear them", true, false)),
+            List.of(),
+            List.of(),
+            List.of());
+    when(client.getProject("tok", PROJECT_ID)).thenReturn(detailWith(null, populatedChecklist));
+    bean.init();
+    assertThat(bean.isDiyChecklistAvailable()).isTrue();
+  }
+
+  private void assertStatusClass(String status, boolean enabled, String expectedCss) {
+    UkPlanningAssessmentDto assessment =
+        new UkPlanningAssessmentDto(
+            enabled, status, "Headline", "Summary", 2.5, 2.2, 6.0, List.of(), List.of());
+    when(client.getProject("tok", PROJECT_ID)).thenReturn(detailWith(assessment, null));
+    bean.init();
+    assertThat(bean.isUkPlanningAssessmentEnabled()).isEqualTo(enabled);
+    assertThat(bean.getUkPlanningStatusCssClass()).isEqualTo(expectedCss);
+  }
+
+  private ProjectDetailDto detailWith(
+      UkPlanningAssessmentDto assessment, DiyChecklistDto checklist) {
+    return new ProjectDetailDto(
+        PROJECT_ID,
+        "u1",
+        "Garden Shed",
+        "Desc",
+        Instant.now(),
+        "<svg/>",
+        "<svg/>",
+        List.of(),
+        List.of(),
+        List.of(),
+        List.of(),
+        assessment,
+        checklist);
   }
 }

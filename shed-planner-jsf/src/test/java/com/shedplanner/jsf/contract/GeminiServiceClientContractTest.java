@@ -1,0 +1,62 @@
+package com.shedplanner.jsf.contract;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.shedplanner.jsf.client.GeminiServiceClient;
+import com.shedplanner.jsf.dto.GeminiKeyStatusDto;
+import com.shedplanner.jsf.dto.GenerateVisualRequest;
+import com.shedplanner.jsf.dto.ProjectVisualDto;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.cloud.contract.stubrunner.spring.AutoConfigureStubRunner;
+import org.springframework.cloud.contract.stubrunner.spring.StubRunnerPort;
+import org.springframework.cloud.contract.stubrunner.spring.StubRunnerProperties;
+import org.springframework.web.client.RestClient;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
+@AutoConfigureStubRunner(
+    ids = "com.shedplanner:shed-planner-service:+:stubs:0",
+    stubsMode = StubRunnerProperties.StubsMode.LOCAL)
+class GeminiServiceClientContractTest {
+
+  private static final UUID PROJECT_ID = UUID.fromString("22222222-2222-2222-2222-222222222222");
+
+  @StubRunnerPort("shed-planner-service")
+  private int serviceStubPort;
+
+  @Autowired private ObjectMapper objectMapper;
+
+  @Test
+  void geminiOperationsMatchPlannerServiceContract() {
+    RestClient restClient =
+        RestClient.builder().baseUrl("http://localhost:" + serviceStubPort).build();
+    GeminiServiceClient client = new GeminiServiceClient(restClient, objectMapper);
+
+    GeminiKeyStatusDto status = client.getKeyStatus("valid-token");
+    assertThat(status.configured()).isTrue();
+    assertThat(status.maskedKey()).isEqualTo("AIza...1234");
+
+    GeminiKeyStatusDto saved = client.saveApiKey("valid-token", "AIzaSyTestKeyValue1234");
+    assertThat(saved.configured()).isTrue();
+    assertThat(saved.maskedKey()).isEqualTo("AIza...1234");
+
+    client.deleteApiKey("valid-token");
+
+    Optional<ProjectVisualDto> existing = client.getProjectVisual("valid-token", PROJECT_ID);
+    assertThat(existing).isPresent();
+    assertThat(existing.get().mimeType()).isEqualTo("image/png");
+    assertThat(existing.get().modelName()).isEqualTo("gemini-nano-banana-2.1");
+
+    ProjectVisualDto generated =
+        client.generateProjectVisual(
+            "valid-token", PROJECT_ID, new GenerateVisualRequest("Sunny cottage garden", "16:9"));
+    assertThat(generated.projectId()).isEqualTo(PROJECT_ID);
+    assertThat(generated.imageBase64()).isEqualTo("iVBORw0KGgo=");
+
+    client.deleteProjectVisual("valid-token", PROJECT_ID);
+  }
+}

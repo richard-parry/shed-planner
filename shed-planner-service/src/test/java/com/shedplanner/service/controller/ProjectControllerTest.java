@@ -5,12 +5,16 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.shedplanner.service.config.SecurityConfig;
+import com.shedplanner.service.dto.ChecklistItemDto;
+import com.shedplanner.service.dto.DiyChecklistDto;
 import com.shedplanner.service.dto.ProjectDetailDto;
 import com.shedplanner.service.dto.ProjectSummaryDto;
+import com.shedplanner.service.dto.UpdateChecklistItemRequest;
 import com.shedplanner.service.security.AuthClient;
 import com.shedplanner.service.security.AuthTokenFilter;
 import com.shedplanner.service.security.AuthenticatedUser;
@@ -69,7 +73,9 @@ class ProjectControllerTest {
                 List.of(),
                 List.of(),
                 List.of(),
-                List.of()));
+                List.of(),
+                null,
+                null));
     when(projectService.getProjectForUser(PROJECT_ID, "u1"))
         .thenThrow(new ProjectNotFoundException("Not found"));
 
@@ -106,5 +112,41 @@ class ProjectControllerTest {
         .perform(get("/api/projects/" + PROJECT_ID).header(HttpHeaders.AUTHORIZATION, "Bearer tok"))
         .andExpect(status().isNotFound())
         .andExpect(jsonPath("$.error").value("NOT_FOUND"));
+
+    when(projectService.updateChecklistItem(
+            eq(PROJECT_ID), eq("u1"), eq(new UpdateChecklistItemRequest("ppe_eyes_ears", true))))
+        .thenReturn(
+            new DiyChecklistDto(
+                List.of(
+                    new ChecklistItemDto(
+                        "ppe_eyes_ears", "PPE", "Safety glasses", "Wear always", true, true)),
+                List.of(),
+                List.of(),
+                List.of()));
+
+    mockMvc
+        .perform(
+            put("/api/projects/" + PROJECT_ID + "/checklist")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer tok")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {"itemKey":"ppe_eyes_ears","completed":true}
+                    """))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.toolsAndPpe[0].itemKey").value("ppe_eyes_ears"))
+        .andExpect(jsonPath("$.toolsAndPpe[0].completed").value(true));
+
+    mockMvc
+        .perform(
+            put("/api/projects/" + PROJECT_ID + "/checklist")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer tok")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {"itemKey":"BAD KEY!","completed":true}
+                    """))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.error").value("VALIDATION_ERROR"));
   }
 }

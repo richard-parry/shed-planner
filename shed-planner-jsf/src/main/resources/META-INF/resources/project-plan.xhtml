@@ -16,7 +16,13 @@
                     <h2>#{projectPlanBean.project.name()}</h2>
                     <p class="welcome-subtitle">#{projectPlanBean.project.description()}</p>
                 </div>
-                <h:link outcome="/projects.xhtml" value="Back to Projects" styleClass="btn btn-secondary"/>
+                <div class="plan-header-actions no-print">
+                    <button type="button" id="printPlanBtn" class="btn btn-secondary" onclick="window.print()">Print Plan</button>
+                    <a id="downloadPdfLink"
+                       href="#{request.contextPath}/projects/#{projectPlanBean.project.id()}/pdf"
+                       class="btn btn-primary">Download PDF</a>
+                    <h:link outcome="/projects.xhtml" value="Back to Projects" styleClass="btn btn-secondary"/>
+                </div>
             </section>
 
             <h:panelGroup rendered="#{projectPlanBean.hasSvg(projectPlanBean.project.frontViewSvg()) or projectPlanBean.hasSvg(projectPlanBean.project.sideViewSvg())}">
@@ -40,6 +46,133 @@
                     </div>
                 </section>
             </h:panelGroup>
+
+            <h:panelGroup rendered="#{projectPlanBean.ukPlanningAssessmentEnabled}">
+                <section class="card">
+                    <h3>UK Planning Permission Assessment (Class E)</h3>
+                    <div class="planning-banner #{projectPlanBean.ukPlanningStatusCssClass}">
+                        <strong>#{projectPlanBean.project.ukPlanningAssessment().headline()}</strong>
+                        <p style="margin: 0.25rem 0 0 0;">#{projectPlanBean.project.ukPlanningAssessment().summary()}</p>
+                    </div>
+                    <div class="planning-metrics">
+                        <div class="planning-metric">
+                            <span class="planning-metric-label">Overall Height</span>
+                            <strong>#{projectPlanBean.project.ukPlanningAssessment().overallHeightMeters()}m</strong>
+                        </div>
+                        <div class="planning-metric">
+                            <span class="planning-metric-label">Eaves Height</span>
+                            <strong>#{projectPlanBean.project.ukPlanningAssessment().eavesHeightMeters()}m</strong>
+                        </div>
+                        <div class="planning-metric">
+                            <span class="planning-metric-label">Footprint Area</span>
+                            <strong>#{projectPlanBean.project.ukPlanningAssessment().floorAreaM2()} m&#178;</strong>
+                        </div>
+                    </div>
+                    <div class="table-scroll">
+                        <table class="detail-table">
+                            <thead>
+                                <tr>
+                                    <th>Rule</th>
+                                    <th>Status</th>
+                                    <th>UK PD Requirement</th>
+                                    <th>Assessment</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <ui:repeat value="#{projectPlanBean.project.ukPlanningAssessment().checks()}" var="check">
+                                    <tr>
+                                        <td><strong>#{check.ruleName()}</strong></td>
+                                        <td><span class="#{check.status() eq 'PASS' ? 'status-badge status-pass' : (check.status() eq 'FAIL' ? 'status-badge status-fail' : 'status-badge status-advisory')}">#{check.status()}</span></td>
+                                        <td>#{check.requirement()}</td>
+                                        <td>#{check.assessment()}</td>
+                                    </tr>
+                                </ui:repeat>
+                            </tbody>
+                        </table>
+                    </div>
+                    <h:panelGroup rendered="#{not empty projectPlanBean.project.ukPlanningAssessment().advisoryNotes()}">
+                        <ul class="planning-notes-list">
+                            <ui:repeat value="#{projectPlanBean.project.ukPlanningAssessment().advisoryNotes()}" var="note">
+                                <li>#{note}</li>
+                            </ui:repeat>
+                        </ul>
+                    </h:panelGroup>
+                </section>
+            </h:panelGroup>
+        </h:panelGroup>
+
+        <h:panelGroup rendered="#{projectPlanBean.project != null or facesContext.postback}">
+            <section class="card #{projectPlanBean.project != null and projectVisualBean.hasVisual ? '' : 'no-print'}">
+                <div class="plan-header">
+                    <div>
+                        <h3>Concept Visualization (Gemini Nano Banana)</h3>
+                        <p class="welcome-subtitle no-print">
+                            Generate a photorealistic concept render of your finished shed using your personal Gemini API key.
+                        </p>
+                    </div>
+                    <h:link outcome="/gemini-settings.xhtml" value="Manage API Key"
+                            rendered="#{projectPlanBean.project != null and projectVisualBean.keyStatus.configured()}"
+                            styleClass="btn btn-secondary no-print"/>
+                </div>
+
+                <h:panelGroup layout="block" styleClass="key-status-badge key-status-missing no-print"
+                              rendered="#{projectPlanBean.project != null and not projectVisualBean.keyStatus.configured()}">
+                    <p style="margin: 0 0 0.75rem 0;">
+                        No Gemini API key is configured for your account yet. Add your personal key to generate photorealistic renders.
+                    </p>
+                    <h:link outcome="/gemini-settings.xhtml" value="Configure Gemini API Key"
+                            styleClass="btn btn-primary"/>
+                </h:panelGroup>
+
+                <h:panelGroup layout="block"
+                              rendered="#{(projectPlanBean.project != null and projectVisualBean.keyStatus.configured()) or facesContext.postback}">
+                    <h:panelGroup layout="block" styleClass="concept-visual-frame"
+                                  rendered="#{projectPlanBean.project != null and projectVisualBean.hasVisual}">
+                        <img src="#{projectVisualBean.visualDataUri}"
+                             alt="Shed concept visualization"
+                             class="concept-visual-img"/>
+                        <div class="concept-visual-meta">
+                            <span>Model: #{projectVisualBean.visual.modelName()}</span>
+                            <span>Aspect Ratio: #{projectVisualBean.visual.aspectRatio()}</span>
+                            <h:panelGroup rendered="#{not empty projectVisualBean.visual.settingNote()}">
+                                <span>Setting: #{projectVisualBean.visual.settingNote()}</span>
+                            </h:panelGroup>
+                        </div>
+                    </h:panelGroup>
+
+                    <h:form id="visualForm" styleClass="form-grid no-print" style="margin-top: 1rem;">
+                        <h:inputHidden id="visualProjectId" value="#{projectVisualBean.projectId}"/>
+                        <div class="form-row-two">
+                            <div class="field">
+                                <h:outputLabel for="settingNote" value="Garden Setting (Optional)"/>
+                                <h:inputText id="settingNote" value="#{projectVisualBean.settingNote}"
+                                             maxlength="250"/>
+                            </div>
+                            <div class="field">
+                                <h:outputLabel for="aspectRatio" value="Aspect Ratio"/>
+                                <h:selectOneMenu id="aspectRatio" value="#{projectVisualBean.aspectRatio}">
+                                    <f:selectItems value="#{projectVisualBean.aspectRatioOptions}" var="ratio"
+                                                   itemLabel="#{ratio}" itemValue="#{ratio}"/>
+                                </h:selectOneMenu>
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <h:commandButton id="generateVisualBtn"
+                                    value="#{projectPlanBean.project != null and projectVisualBean.hasVisual ? 'Regenerate Visual' : 'Generate Concept Visual'}"
+                                    action="#{projectVisualBean.generateVisual}"
+                                    styleClass="btn btn-primary"/>
+                            <h:commandButton id="deleteVisualBtn"
+                                             value="Remove Visual"
+                                             action="#{projectVisualBean.deleteVisual}"
+                                             rendered="#{(projectPlanBean.project != null and projectVisualBean.hasVisual) or facesContext.postback}"
+                                             styleClass="btn btn-danger"/>
+                        </div>
+                    </h:form>
+                </h:panelGroup>
+            </section>
+        </h:panelGroup>
+
+        <h:panelGroup rendered="#{projectPlanBean.project != null}">
 
             <h:panelGroup rendered="#{not empty projectPlanBean.project.parameters()}">
                 <section class="card">
@@ -131,7 +264,178 @@
                     </div>
                 </section>
             </h:panelGroup>
+        </h:panelGroup>
 
+        <h:panelGroup rendered="#{projectPlanBean.diyChecklistAvailable or facesContext.postback}">
+            <section class="card">
+                <h:form id="checklistForm">
+                    <div class="plan-header">
+                        <div>
+                            <h2>DIY Build Checklist</h2>
+                            <p class="welcome-subtitle no-print">
+                                Tick items off as you go — progress saves automatically to your project.
+                            </p>
+                        </div>
+                        <h:panelGroup id="checklistProgress"
+                                      layout="block"
+                                      styleClass="checklist-progress-pill"
+                                      rendered="#{not empty projectChecklistBean.progressSummary or facesContext.postback}">
+                            #{projectChecklistBean.progressSummary}
+                        </h:panelGroup>
+                    </div>
+
+                    <h:inputHidden id="checklistProjectId" value="#{projectChecklistBean.projectId}"/>
+                    <h:inputHidden id="checklistItemKey" value="#{projectChecklistBean.itemKey}"/>
+                    <h:inputHidden id="checklistCompleted" value="#{projectChecklistBean.completed}"/>
+                    <h:commandButton id="toggleChecklistBtn"
+                                     value="Save"
+                                     action="#{projectChecklistBean.toggleItem}"
+                                     styleClass="sr-only">
+                        <f:ajax execute="@form" render="checklistProgress"/>
+                    </h:commandButton>
+
+                    <h:panelGroup rendered="#{projectPlanBean.diyChecklistAvailable}">
+                        <div class="checklist-grid">
+                            <div class="checklist-panel">
+                                <h3>Required Tools &amp; PPE</h3>
+                                <ul class="checklist-items">
+                                    <ui:repeat value="#{projectPlanBean.project.diyChecklist().toolsAndPpe()}" var="item">
+                                        <li class="checklist-item #{item.completed() ? 'checklist-item-done' : ''}">
+                                            <ui:fragment rendered="#{item.completed()}">
+                                                <input type="checkbox" class="checklist-tick" checked="checked"
+                                                       data-item-key="#{item.itemKey()}"
+                                                       aria-label="Mark item complete"
+                                                       onchange="toggleChecklistItem(this)"/>
+                                            </ui:fragment>
+                                            <ui:fragment rendered="#{not item.completed()}">
+                                                <input type="checkbox" class="checklist-tick"
+                                                       data-item-key="#{item.itemKey()}"
+                                                       aria-label="Mark item complete"
+                                                       onchange="toggleChecklistItem(this)"/>
+                                            </ui:fragment>
+                                            <div class="checklist-body">
+                                                <div class="checklist-title-row">
+                                                    <strong class="checklist-item-title">#{item.title()}</strong>
+                                                    <span class="#{item.essential() ? 'checklist-badge-essential' : 'checklist-badge-optional'}">#{item.category()}</span>
+                                                </div>
+                                                <p class="checklist-detail">#{item.detail()}</p>
+                                            </div>
+                                        </li>
+                                    </ui:repeat>
+                                </ul>
+                            </div>
+
+                            <div class="checklist-panel">
+                                <h3>Base &amp; Foundation Gotchas</h3>
+                                <ul class="checklist-items">
+                                    <ui:repeat value="#{projectPlanBean.project.diyChecklist().baseGotchas()}" var="item">
+                                        <li class="checklist-item #{item.completed() ? 'checklist-item-done' : ''}">
+                                            <ui:fragment rendered="#{item.completed()}">
+                                                <input type="checkbox" class="checklist-tick" checked="checked"
+                                                       data-item-key="#{item.itemKey()}"
+                                                       aria-label="Mark item complete"
+                                                       onchange="toggleChecklistItem(this)"/>
+                                            </ui:fragment>
+                                            <ui:fragment rendered="#{not item.completed()}">
+                                                <input type="checkbox" class="checklist-tick"
+                                                       data-item-key="#{item.itemKey()}"
+                                                       aria-label="Mark item complete"
+                                                       onchange="toggleChecklistItem(this)"/>
+                                            </ui:fragment>
+                                            <div class="checklist-body">
+                                                <div class="checklist-title-row">
+                                                    <strong class="checklist-item-title">#{item.title()}</strong>
+                                                    <span class="#{item.essential() ? 'checklist-badge-essential' : 'checklist-badge-optional'}">#{item.category()}</span>
+                                                </div>
+                                                <p class="checklist-detail">#{item.detail()}</p>
+                                            </div>
+                                        </li>
+                                    </ui:repeat>
+                                </ul>
+                            </div>
+
+                            <div class="checklist-panel">
+                                <h3>Roof &amp; Weatherproofing Gotchas</h3>
+                                <ul class="checklist-items">
+                                    <ui:repeat value="#{projectPlanBean.project.diyChecklist().roofGotchas()}" var="item">
+                                        <li class="checklist-item #{item.completed() ? 'checklist-item-done' : ''}">
+                                            <ui:fragment rendered="#{item.completed()}">
+                                                <input type="checkbox" class="checklist-tick" checked="checked"
+                                                       data-item-key="#{item.itemKey()}"
+                                                       aria-label="Mark item complete"
+                                                       onchange="toggleChecklistItem(this)"/>
+                                            </ui:fragment>
+                                            <ui:fragment rendered="#{not item.completed()}">
+                                                <input type="checkbox" class="checklist-tick"
+                                                       data-item-key="#{item.itemKey()}"
+                                                       aria-label="Mark item complete"
+                                                       onchange="toggleChecklistItem(this)"/>
+                                            </ui:fragment>
+                                            <div class="checklist-body">
+                                                <div class="checklist-title-row">
+                                                    <strong class="checklist-item-title">#{item.title()}</strong>
+                                                    <span class="#{item.essential() ? 'checklist-badge-essential' : 'checklist-badge-optional'}">#{item.category()}</span>
+                                                </div>
+                                                <p class="checklist-detail">#{item.detail()}</p>
+                                            </div>
+                                        </li>
+                                    </ui:repeat>
+                                </ul>
+                            </div>
+
+                            <div class="checklist-panel">
+                                <h3>Cost-Saving Tips</h3>
+                                <ul class="checklist-items">
+                                    <ui:repeat value="#{projectPlanBean.project.diyChecklist().costTips()}" var="item">
+                                        <li class="checklist-item #{item.completed() ? 'checklist-item-done' : ''}">
+                                            <ui:fragment rendered="#{item.completed()}">
+                                                <input type="checkbox" class="checklist-tick" checked="checked"
+                                                       data-item-key="#{item.itemKey()}"
+                                                       aria-label="Mark item complete"
+                                                       onchange="toggleChecklistItem(this)"/>
+                                            </ui:fragment>
+                                            <ui:fragment rendered="#{not item.completed()}">
+                                                <input type="checkbox" class="checklist-tick"
+                                                       data-item-key="#{item.itemKey()}"
+                                                       aria-label="Mark item complete"
+                                                       onchange="toggleChecklistItem(this)"/>
+                                            </ui:fragment>
+                                            <div class="checklist-body">
+                                                <div class="checklist-title-row">
+                                                    <strong class="checklist-item-title">#{item.title()}</strong>
+                                                    <span class="#{item.essential() ? 'checklist-badge-essential' : 'checklist-badge-optional'}">#{item.category()}</span>
+                                                </div>
+                                                <p class="checklist-detail">#{item.detail()}</p>
+                                            </div>
+                                        </li>
+                                    </ui:repeat>
+                                </ul>
+                            </div>
+                        </div>
+                    </h:panelGroup>
+                </h:form>
+                <script type="text/javascript">
+                    //<![CDATA[
+                    function toggleChecklistItem(checkbox) {
+                        var row = checkbox.closest('.checklist-item');
+                        if (row) {
+                            row.classList.toggle('checklist-item-done', checkbox.checked);
+                        }
+                        var keyInput = document.getElementById('checklistForm:checklistItemKey');
+                        var completedInput = document.getElementById('checklistForm:checklistCompleted');
+                        var saveBtn = document.getElementById('checklistForm:toggleChecklistBtn');
+                        if (keyInput && completedInput && saveBtn) {
+                            keyInput.value = checkbox.getAttribute('data-item-key') || '';
+                            completedInput.value = checkbox.checked ? 'true' : 'false';
+                            saveBtn.click();
+                        }
+                    }
+                    //]]>
+                </script>
+            </section>
+        </h:panelGroup>
+
+        <h:panelGroup rendered="#{projectPlanBean.project != null}">
             <section class="card">
                 <h2>Build Stages</h2>
                 <h:panelGroup rendered="#{empty projectPlanBean.project.stages()}">

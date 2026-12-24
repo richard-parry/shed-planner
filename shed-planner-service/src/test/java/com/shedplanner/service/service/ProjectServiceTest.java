@@ -6,12 +6,17 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.shedplanner.service.domain.ProjectChecklistState;
 import com.shedplanner.service.domain.ShedProject;
+import com.shedplanner.service.dto.ChecklistItemDto;
 import com.shedplanner.service.dto.CreateProjectRequest;
+import com.shedplanner.service.dto.DiyChecklistDto;
 import com.shedplanner.service.dto.ProjectDetailDto;
 import com.shedplanner.service.dto.ProjectParameterDto;
 import com.shedplanner.service.dto.ProjectSummaryDto;
+import com.shedplanner.service.dto.UpdateChecklistItemRequest;
 import com.shedplanner.service.repository.CatalogMaterialRepository;
+import com.shedplanner.service.repository.ProjectChecklistStateRepository;
 import com.shedplanner.service.repository.ShedProjectRepository;
 import java.time.Instant;
 import java.util.List;
@@ -27,6 +32,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class ProjectServiceTest {
 
   @Mock private ShedProjectRepository projectRepository;
+  @Mock private ProjectChecklistStateRepository checklistStateRepository;
   @Mock private CatalogMaterialRepository catalogMaterialRepository;
 
   private ProjectService projectService;
@@ -36,6 +42,7 @@ class ProjectServiceTest {
     projectService =
         new ProjectService(
             projectRepository,
+            checklistStateRepository,
             new BasePlanGenerator(catalogMaterialRepository),
             new ProjectMapper());
   }
@@ -65,9 +72,64 @@ class ProjectServiceTest {
     project.setId(id);
     when(projectRepository.findByIdAndOwnerId(id, "u1")).thenReturn(Optional.of(project));
     when(projectRepository.findByIdAndOwnerId(id, "u2")).thenReturn(Optional.empty());
+    when(checklistStateRepository.findByProjectIdAndOwnerId(id, "u1"))
+        .thenReturn(List.of(new ProjectChecklistState(id, "u1", "ppe_eyes_ears", now)));
 
-    assertThat(projectService.getProjectForUser(id, "u1").id()).isEqualTo(id);
+    ProjectDetailDto detail = projectService.getProjectForUser(id, "u1");
+    assertThat(detail.id()).isEqualTo(id);
+    assertThat(detail.diyChecklist().toolsAndPpe())
+        .filteredOn(ChecklistItemDto::completed)
+        .extracting(ChecklistItemDto::itemKey)
+        .containsExactly("ppe_eyes_ears");
     assertThatThrownBy(() -> projectService.getProjectForUser(id, "u2"))
+        .isInstanceOf(ProjectNotFoundException.class);
+  }
+
+  @Test
+  void updateChecklistItemChecksUpdatesUnchecksAndChecksOwnership() {
+    UUID id = UUID.randomUUID();
+    Instant now = Instant.now();
+    ShedProject project = new ShedProject("u1", "Shed A", "Desc", now, now);
+    project.setId(id);
+    when(projectRepository.findByIdAndOwnerId(id, "u1")).thenReturn(Optional.of(project));
+    when(projectRepository.findByIdAndOwnerId(id, "u2")).thenReturn(Optional.empty());
+
+    // Insert new checked state
+    when(checklistStateRepository.findByProjectIdAndOwnerIdAndItemKey(id, "u1", "ppe_eyes_ears"))
+        .thenReturn(Optional.empty());
+    when(checklistStateRepository.findByProjectIdAndOwnerId(id, "u1"))
+        .thenReturn(List.of(new ProjectChecklistState(id, "u1", "ppe_eyes_ears", now)));
+    DiyChecklistDto checked =
+        projectService.updateChecklistItem(
+            id, "u1", new UpdateChecklistItemRequest(" ppe_eyes_ears ", true));
+    assertThat(checked.toolsAndPpe())
+        .filteredOn(ChecklistItemDto::completed)
+        .extracting(ChecklistItemDto::itemKey)
+        .containsExactly("ppe_eyes_ears");
+    verify(checklistStateRepository).save(any(ProjectChecklistState.class));
+
+    // Idempotent update of existing checked state
+    ProjectChecklistState existing = new ProjectChecklistState(id, "u1", "ppe_eyes_ears", now);
+    when(checklistStateRepository.findByProjectIdAndOwnerIdAndItemKey(id, "u1", "ppe_eyes_ears"))
+        .thenReturn(Optional.of(existing));
+    projectService.updateChecklistItem(
+        id, "u1", new UpdateChecklistItemRequest("ppe_eyes_ears", true));
+    assertThat(existing.getUpdatedAt()).isNotNull();
+
+    // Uncheck deletes persisted state
+    when(checklistStateRepository.findByProjectIdAndOwnerId(id, "u1")).thenReturn(List.of());
+    DiyChecklistDto unchecked =
+        projectService.updateChecklistItem(
+            id, "u1", new UpdateChecklistItemRequest("ppe_eyes_ears", false));
+    assertThat(unchecked.toolsAndPpe()).noneMatch(ChecklistItemDto::completed);
+    verify(checklistStateRepository)
+        .deleteByProjectIdAndOwnerIdAndItemKey(id, "u1", "ppe_eyes_ears");
+
+    // Non-owner throws not found
+    assertThatThrownBy(
+            () ->
+                projectService.updateChecklistItem(
+                    id, "u2", new UpdateChecklistItemRequest("ppe_eyes_ears", true)))
         .isInstanceOf(ProjectNotFoundException.class);
   }
 

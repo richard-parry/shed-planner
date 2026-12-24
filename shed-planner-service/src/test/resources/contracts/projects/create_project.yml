@@ -60,3 +60,42 @@ response:
         cutDimensions: 1906mm
         stockSource: Standard stock lengths
         notes: Fix flush on joist hangers.
+    ukPlanningAssessment:
+      enabled: false
+      status: NOT_CHECKED
+      headline: UK Planning Permission Check Not Enabled
+      summary: Enable the UK Permitted Development check when creating a project to evaluate Class E rules.
+      overallHeightMeters: 2.61
+      eavesHeightMeters: 2.2
+      floorAreaM2: 6.0
+      checks: []
+      advisoryNotes: []
+    diyChecklist:
+      toolsAndPpe:
+        - itemKey: ppe_eyes_ears
+          category: PPE
+          title: Safety glasses & ear defenders
+          detail: Wear continuously when cutting timber.
+          essential: true
+          completed: false
+      baseGotchas:
+        - itemKey: base_diagonals
+          category: Base
+          title: Diagonal squareness check (<=5mm tolerance)
+          detail: Measure corner-to-corner diagonals.
+          essential: true
+          completed: false
+      roofGotchas:
+        - itemKey: roof_eaves_ventilation
+          category: Roof
+          title: Cold-roof eaves ventilation
+          detail: Maintain airflow at eaves.
+          essential: true
+          completed: false
+      costTips:
+        - itemKey: cost_timber_merchant
+          category: Cost
+          title: Quote a local independent timber merchant
+          detail: Independent merchants undercut retail DIY superstores.
+          essential: false
+          completed: false

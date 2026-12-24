@@ -7,14 +7,15 @@ Jakarta Faces 4.0 (JSF) web front end for **Shed Planner**, powered by **JoinFac
 - Sign in (`/login.xhtml`) and create a new account (`/register.xhtml`) via `shed-planner-auth`
 - Root URL (`/`) redirects automatically to `/login.xhtml`
 - Clickable **Shed Planner** banner title navigates to the welcome screen (`/projects.xhtml`) showing existing projects for the logged-in user as responsive tiles
-- Left-hand **hamburger menu** (visible when signed in) with quick links to **New Project** (`/new-project.xhtml`), **My Projects** (`/projects.xhtml`), and **H2 Databases** (`/admin-db.xhtml`, shown only for `admin`)
+- Left-hand **hamburger menu** (visible when signed in) with quick links to **New Project** (`/new-project.xhtml`), **My Projects** (`/projects.xhtml`), **Gemini API Key** (`/gemini-settings.xhtml`), and **H2 Databases** (`/admin-db.xhtml`, shown only for `admin`)
+- Per-user **Gemini API Key** page (`/gemini-settings.xhtml`) to store, inspect (masked), or remove your personal Gemini API key used for image generation
 - Dedicated **Create New Project** screen (`/new-project.xhtml`) with required name/description plus optional parameters:
   - Width, length, and height (m)
   - **Base Material** (`Poured Concrete`, `Paving Slabs` default, `Plastic Grids`, `Elevated Timber Frame`, `Gravel Base`, `Ground Screws`) with comparison popover and live contextual tooltip
   - **Roof Type** (`Pent Roof`, `Apex Roof`, `Barn (Gambrel)`, `Lean-To`) with comparison popover and live contextual tooltip
   - **Cladding** (`Metal`, `Feather Board`, `Tongue and Groove`, `Log`)
   - **Roofing Material** (`Metal`, `EPDM`, `Felt`, `Felt Shingles`, `Liquid Roof`)
-- Click any project tile (**View Plan**) to open the dedicated build plan screen (`/project-plan.xhtml?id=<project-id>`) showing project parameters, total materials required (with estimated costs, suggested suppliers, and total cost), and a stage-by-stage breakdown of instructions, per-stage required materials, and diagrams
+- Click any project tile (**View Plan**) to open the dedicated build plan screen (`/project-plan.xhtml?id=<project-id>`) showing project parameters, **Concept Visualization (Gemini Nano Banana)** renders generated with the logged-in user's API key, total materials required (with estimated costs, suggested suppliers, and total cost), and a stage-by-stage breakdown of instructions, per-stage required materials, and diagrams
 - Spring Cloud Contract consumer tests verifying integration against both `shed-planner-auth` and `shed-planner-service` stubs
 
 ## Configuration

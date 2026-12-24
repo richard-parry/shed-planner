@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core"
+      xmlns:ui="jakarta.faces.facelets">
+<f:metadata>
+    <f:viewAction action="#{geminiSettingsBean.init}"/>
+</f:metadata>
+<ui:composition template="/templates/layout.xhtml">
+    <ui:define name="title">Gemini API Key - Shed Planner</ui:define>
+    <ui:define name="content">
+        <section class="card">
+            <h2>Gemini API Key</h2>
+            <p class="welcome-subtitle">
+                Connect your personal Gemini API key to generate photorealistic concept visuals of your sheds with Nano Banana.
+                Your key is encrypted at rest and only ever used for your account.
+            </p>
+
+            <h:panelGroup layout="block" styleClass="key-status-badge key-status-configured"
+                          rendered="#{geminiSettingsBean.status.configured()}">
+                <strong>Status: Configured</strong>
+                — Key: <code>#{geminiSettingsBean.status.maskedKey()}</code>
+                <h:panelGroup rendered="#{geminiSettingsBean.status.updatedAt() != null}">
+                    <span> (Updated: #{geminiSettingsBean.status.updatedAt()})</span>
+                </h:panelGroup>
+            </h:panelGroup>
+
+            <h:panelGroup layout="block" styleClass="key-status-badge key-status-missing"
+                          rendered="#{not geminiSettingsBean.status.configured()}">
+                <strong>Status: Not configured</strong>
+                — Save a Gemini API key below to enable shed concept visualization.
+            </h:panelGroup>
+
+            <h:form id="geminiKeyForm" styleClass="form-grid">
+                <div class="field">
+                    <h:outputLabel for="apiKey" value="Personal Gemini API Key"/>
+                    <h:inputSecret id="apiKey" value="#{geminiSettingsBean.apiKey}" redisplay="false"
+                                   autocomplete="off"/>
+                    <p class="field-hint">
+                        Create or manage a key in
+                        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>.
+                    </p>
+                </div>
+
+                <div class="form-actions">
+                    <h:commandButton id="saveKeyBtn" value="Save API Key" action="#{geminiSettingsBean.saveKey}"
+                                     styleClass="btn btn-primary"/>
+                    <h:commandButton id="deleteKeyBtn" value="Remove Key" action="#{geminiSettingsBean.deleteKey}"
+                                     rendered="#{geminiSettingsBean.status.configured()}"
+                                     styleClass="btn btn-danger"/>
+                    <h:link outcome="/projects.xhtml" value="Back to Projects"
+                            styleClass="btn btn-secondary btn-link"/>
+                </div>
+            </h:form>
+        </section>
+    </ui:define>
+</ui:composition>
+</html>

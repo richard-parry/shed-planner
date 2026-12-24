@@ -1,8 +1,10 @@
 package com.shedplanner.jsf.client;
 
 import com.shedplanner.jsf.dto.CreateProjectRequest;
+import com.shedplanner.jsf.dto.DiyChecklistDto;
 import com.shedplanner.jsf.dto.ProjectDetailDto;
 import com.shedplanner.jsf.dto.ProjectSummaryDto;
+import com.shedplanner.jsf.dto.UpdateChecklistItemRequest;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -70,6 +72,25 @@ public class PlannerServiceClient {
           .body(ProjectDetailDto.class);
     } catch (RestClientResponseException ex) {
       throw new RemoteServiceException(ex.getStatusCode().value(), "Unable to load project", ex);
+    } catch (RestClientException ex) {
+      throw new RemoteServiceException(503, SERVICE_UNAVAILABLE, ex);
+    }
+  }
+
+  public DiyChecklistDto updateChecklistItem(
+      String token, UUID id, UpdateChecklistItemRequest request) {
+    try {
+      return plannerRestClient
+          .put()
+          .uri("/api/projects/{id}/checklist", id)
+          .header(HttpHeaders.AUTHORIZATION, BEARER_PREFIX + token)
+          .contentType(MediaType.APPLICATION_JSON)
+          .body(request)
+          .retrieve()
+          .body(DiyChecklistDto.class);
+    } catch (RestClientResponseException ex) {
+      throw new RemoteServiceException(
+          ex.getStatusCode().value(), "Unable to update checklist item", ex);
     } catch (RestClientException ex) {
       throw new RemoteServiceException(503, SERVICE_UNAVAILABLE, ex);
     }
