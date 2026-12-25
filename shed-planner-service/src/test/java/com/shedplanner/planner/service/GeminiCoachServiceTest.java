@@ -44,7 +44,10 @@ class GeminiCoachServiceTest {
             "encryption-secret",
             5,
             10);
-    service = new GeminiCoachService(builder.build(), properties, new ObjectMapper());
+    ObjectMapper objectMapper = new ObjectMapper();
+    GeminiInteractionsClient interactionsClient =
+        new GeminiInteractionsClient(builder.build(), properties, objectMapper);
+    service = new GeminiCoachService(interactionsClient, properties, objectMapper);
   }
 
   @Test

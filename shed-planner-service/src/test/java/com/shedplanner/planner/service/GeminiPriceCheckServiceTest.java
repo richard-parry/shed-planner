@@ -50,7 +50,10 @@ class GeminiPriceCheckServiceTest {
             "encryption-secret",
             5,
             10);
-    service = new GeminiPriceCheckService(builder.build(), properties, new ObjectMapper());
+    ObjectMapper objectMapper = new ObjectMapper();
+    GeminiInteractionsClient interactionsClient =
+        new GeminiInteractionsClient(builder.build(), properties, objectMapper);
+    service = new GeminiPriceCheckService(interactionsClient, properties, objectMapper);
 
     Instant now = Instant.parse("2026-01-15T10:00:00Z");
     project = new ShedProject("u1", "Garden Shed", "3x2 timber shed", now, now);

@@ -42,7 +42,10 @@ class GeminiImageServiceTest {
             "encryption-secret",
             5,
             10);
-    service = new GeminiImageService(builder.build(), properties, new ObjectMapper());
+    ObjectMapper objectMapper = new ObjectMapper();
+    GeminiInteractionsClient interactionsClient =
+        new GeminiInteractionsClient(builder.build(), properties, objectMapper);
+    service = new GeminiImageService(interactionsClient, properties, objectMapper);
   }
 
   @Test
