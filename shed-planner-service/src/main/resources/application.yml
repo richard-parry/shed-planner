@@ -17,6 +17,7 @@ shed:
   gemini:
     base-url: ${SHED_GEMINI_BASE_URL:https://generativelanguage.googleapis.com/v1beta}
     model: ${SHED_GEMINI_MODEL:gemini-nano-banana-2.1}
+    text-model: ${SHED_GEMINI_TEXT_MODEL:gemini-helium}
     api-revision: ${SHED_GEMINI_API_REVISION:2026-05-20}
     encryption-secret: ${SHED_GEMINI_ENCRYPTION_SECRET:c2hlZC1wbGFubmVyLWRldi1nZW1pbmkta2V5LWVuY3J5cHRpb24tc2VjcmV0LTIwMjY=}
     connect-timeout-seconds: 15

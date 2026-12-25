@@ -279,7 +279,240 @@
                     </table>
                 </h:panelGroup>
             </section>
+        </h:panelGroup>
 
+        <h:panelGroup rendered="#{projectPlanBean.project != null or facesContext.postback}">
+            <section class="card #{projectPlanBean.project != null and projectPriceCheckBean.hasPriceCheck ? '' : 'no-print'}">
+                <div class="plan-header">
+                    <div>
+                        <h3>Live UK Material Price Check (Gemini + Google Search)</h3>
+                        <p class="welcome-subtitle no-print">
+                            Compare this plan&#39;s static estimates against current UK retail prices from builders&#39; merchants and DIY suppliers using <code>gemini-helium</code> with Google Search grounding.
+                        </p>
+                    </div>
+                    <h:link outcome="/gemini-settings.xhtml" value="Manage API Key"
+                            rendered="#{projectPlanBean.project != null and projectPriceCheckBean.geminiKeyConfigured}"
+                            styleClass="btn btn-secondary no-print"/>
+                    <h:link outcome="/gemini-settings.xhtml" value="Add Gemini API Key"
+                            rendered="#{projectPlanBean.project != null and not projectPriceCheckBean.geminiKeyConfigured}"
+                            styleClass="btn btn-secondary no-print"/>
+                </div>
+
+                <h:panelGroup layout="block" styleClass="key-status-badge key-status-missing no-print"
+                              rendered="#{projectPlanBean.project != null and not projectPriceCheckBean.geminiKeyConfigured}">
+                    <p style="margin: 0 0 0.75rem 0;">
+                        Live UK material price checks use <code>gemini-helium</code> with Google Search grounding and require your personal Gemini API key.
+                    </p>
+                    <h:link outcome="/gemini-settings.xhtml" value="Configure Gemini API Key"
+                            styleClass="btn btn-primary"/>
+                </h:panelGroup>
+
+                <h:panelGroup layout="block"
+                              rendered="#{(projectPlanBean.project != null and projectPriceCheckBean.geminiKeyConfigured) or facesContext.postback}">
+                    <h:form id="priceCheckForm" styleClass="form-grid no-print" style="margin-top: 0.75rem;">
+                        <h:inputHidden id="priceCheckProjectId" value="#{projectPriceCheckBean.projectId}"/>
+                        <div class="form-row-two">
+                            <div class="field">
+                                <h:outputLabel for="priceRegion" value="UK Region / City (Optional)"/>
+                                <h:inputText id="priceRegion" value="#{projectPriceCheckBean.region}"
+                                             maxlength="100"/>
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <h:commandButton id="runPriceCheckBtn"
+                                             value="#{projectPlanBean.project != null and projectPriceCheckBean.hasPriceCheck ? 'Refresh Live Prices' : 'Check Live UK Prices'}"
+                                             action="#{projectPriceCheckBean.runPriceCheck}"
+                                             styleClass="btn btn-primary"/>
+                            <h:commandButton id="deletePriceCheckBtn"
+                                             value="Clear Live Prices"
+                                             action="#{projectPriceCheckBean.deletePriceCheck}"
+                                             rendered="#{(projectPlanBean.project != null and projectPriceCheckBean.hasPriceCheck) or facesContext.postback}"
+                                             styleClass="btn btn-danger"/>
+                        </div>
+                    </h:form>
+
+                    <h:panelGroup layout="block"
+                                  rendered="#{projectPlanBean.project != null and projectPriceCheckBean.hasPriceCheck}">
+                        <div class="planning-metrics">
+                            <div class="planning-metric">
+                                <span class="planning-metric-label">Plan Estimate</span>
+                                <strong>&#163;#{projectPriceCheckBean.priceCheck.staticTotalGbp()}</strong>
+                            </div>
+                            <div class="planning-metric">
+                                <span class="planning-metric-label">Live UK Estimate</span>
+                                <strong>&#163;#{projectPriceCheckBean.priceCheck.liveTotalGbp()}</strong>
+                            </div>
+                            <div class="planning-metric">
+                                <span class="planning-metric-label">Difference</span>
+                                <strong class="#{projectPriceCheckBean.differenceCssClass(projectPriceCheckBean.priceCheck.differenceGbp())}">
+                                    #{projectPriceCheckBean.formatSignedGbp(projectPriceCheckBean.priceCheck.differenceGbp())}
+                                </strong>
+                            </div>
+                            <div class="planning-metric">
+                                <span class="planning-metric-label">Model &amp; Region</span>
+                                <strong>#{projectPriceCheckBean.priceCheck.modelName()} (#{projectPriceCheckBean.priceCheck.region()})</strong>
+                            </div>
+                        </div>
+
+                        <p class="price-summary-note">#{projectPriceCheckBean.priceCheck.summary()}</p>
+
+                        <div class="table-scroll">
+                            <table class="detail-table">
+                                <thead>
+                                    <tr>
+                                        <th>Material</th>
+                                        <th>Qty</th>
+                                        <th>Plan Est. (&#163;)</th>
+                                        <th>Live Unit (&#163;)</th>
+                                        <th>Live Total (&#163;)</th>
+                                        <th>Diff</th>
+                                        <th>Live Supplier &amp; Notes</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <ui:repeat value="#{projectPriceCheckBean.priceCheck.items()}" var="priceItem">
+                                        <tr>
+                                            <td><strong>#{priceItem.materialName()}</strong></td>
+                                            <td>#{priceItem.quantity()} #{priceItem.unit()}</td>
+                                            <td>&#163;#{priceItem.staticEstimatedCost()}</td>
+                                            <td>&#163;#{priceItem.liveUnitPrice()}</td>
+                                            <td>&#163;#{priceItem.liveTotalCost()}</td>
+                                            <td>
+                                                <span class="#{projectPriceCheckBean.differenceCssClass(priceItem.differenceGbp())}">
+                                                    #{projectPriceCheckBean.formatSignedGbp(priceItem.differenceGbp())}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <h:panelGroup rendered="#{projectPriceCheckBean.hasValidSourceUrl(priceItem.sourceUrl())}">
+                                                    <a href="#{priceItem.sourceUrl()}" target="_blank" rel="noopener noreferrer">
+                                                        #{priceItem.liveSupplier()}
+                                                    </a>
+                                                </h:panelGroup>
+                                                <h:panelGroup rendered="#{not projectPriceCheckBean.hasValidSourceUrl(priceItem.sourceUrl())}">
+                                                    <span>#{priceItem.liveSupplier()}</span>
+                                                </h:panelGroup>
+                                                <h:panelGroup rendered="#{not empty priceItem.notes()}">
+                                                    <div class="price-item-note">#{priceItem.notes()}</div>
+                                                </h:panelGroup>
+                                            </td>
+                                        </tr>
+                                    </ui:repeat>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <h:panelGroup layout="block" styleClass="price-sources-block"
+                                      rendered="#{not empty projectPriceCheckBean.priceCheck.sources() or not empty projectPriceCheckBean.priceCheck.searchQueries()}">
+                            <h:panelGroup rendered="#{not empty projectPriceCheckBean.priceCheck.sources()}">
+                                <h4>Sources &amp; Citations</h4>
+                                <ul class="price-sources-list">
+                                    <ui:repeat value="#{projectPriceCheckBean.priceCheck.sources()}" var="src">
+                                        <li>
+                                            <a href="#{src.url()}" target="_blank" rel="noopener noreferrer">#{src.title()}</a>
+                                        </li>
+                                    </ui:repeat>
+                                </ul>
+                            </h:panelGroup>
+                            <h:panelGroup rendered="#{not empty projectPriceCheckBean.priceCheck.searchQueries()}">
+                                <div class="price-query-pills">
+                                    <span class="planning-metric-label">Google Searches Executed:</span>
+                                    <ui:repeat value="#{projectPriceCheckBean.priceCheck.searchQueries()}" var="q">
+                                        <span class="price-query-pill">#{q}</span>
+                                    </ui:repeat>
+                                </div>
+                            </h:panelGroup>
+                        </h:panelGroup>
+                    </h:panelGroup>
+                </h:panelGroup>
+            </section>
+        </h:panelGroup>
+
+        <h:panelGroup rendered="#{projectPlanBean.project != null or facesContext.postback}">
+            <section class="card no-print">
+                <div class="plan-header">
+                    <div>
+                        <h3>AI Shed Build Coach (Gemini Stateful Interactions)</h3>
+                        <p class="welcome-subtitle no-print">
+                            Ask follow-up DIY questions grounded on this shed&#39;s exact dimensions, materials, and build stages using <code>gemini-helium</code> with server-side multi-turn state (<code>previous_interaction_id</code>).
+                        </p>
+                    </div>
+                    <h:link outcome="/gemini-settings.xhtml" value="Manage API Key"
+                            rendered="#{projectPlanBean.project != null and projectCoachBean.geminiKeyConfigured}"
+                            styleClass="btn btn-secondary no-print"/>
+                    <h:link outcome="/gemini-settings.xhtml" value="Add Gemini API Key"
+                            rendered="#{projectPlanBean.project != null and not projectCoachBean.geminiKeyConfigured}"
+                            styleClass="btn btn-secondary no-print"/>
+                </div>
+
+                <h:panelGroup layout="block" styleClass="key-status-badge key-status-missing no-print"
+                              rendered="#{projectPlanBean.project != null and not projectCoachBean.geminiKeyConfigured}">
+                    <p style="margin: 0 0 0.75rem 0;">
+                        The AI Shed Build Coach uses <code>gemini-helium</code> stateful conversations and requires your personal Gemini API key.
+                    </p>
+                    <h:link outcome="/gemini-settings.xhtml" value="Configure Gemini API Key"
+                            styleClass="btn btn-primary"/>
+                </h:panelGroup>
+
+                <h:panelGroup layout="block"
+                              rendered="#{(projectPlanBean.project != null and projectCoachBean.geminiKeyConfigured) or facesContext.postback}">
+                    <h:panelGroup layout="block" styleClass="coach-thread"
+                                  rendered="#{projectPlanBean.project != null and projectCoachBean.hasConversation}">
+                        <div class="coach-meta">
+                            <span>Model: #{projectCoachBean.conversation.modelName()}</span>
+                            <span>Messages: #{projectCoachBean.messages.size()}</span>
+                        </div>
+                        <ui:repeat value="#{projectCoachBean.messages}" var="msg">
+                            <div class="coach-msg #{msg.role() eq 'USER' ? 'coach-msg-user' : 'coach-msg-assistant'}">
+                                <span class="coach-msg-role">#{msg.role() eq 'USER' ? 'You' : 'Build Coach'}</span>
+                                <div class="coach-msg-content">#{msg.content()}</div>
+                            </div>
+                        </ui:repeat>
+                    </h:panelGroup>
+
+                    <div class="coach-prompts">
+                        <span class="planning-metric-label">Quick Questions:</span>
+                        <ui:repeat value="#{projectCoachBean.suggestedPrompts}" var="prompt">
+                            <button type="button" class="coach-prompt-chip"
+                                    data-prompt="#{prompt}"
+                                    onclick="selectCoachPrompt(this)">#{prompt}</button>
+                        </ui:repeat>
+                    </div>
+
+                    <h:form id="coachForm" styleClass="form-grid no-print" style="margin-top: 0.75rem;">
+                        <h:inputHidden id="coachProjectId" value="#{projectCoachBean.projectId}"/>
+                        <div class="field">
+                            <h:outputLabel for="coachQuestion" value="Ask the Build Coach"/>
+                            <h:inputTextarea id="coachQuestion" value="#{projectCoachBean.question}"
+                                             rows="3"/>
+                        </div>
+                        <div class="form-actions">
+                            <h:commandButton id="askCoachBtn"
+                                             value="Ask Build Coach"
+                                             action="#{projectCoachBean.askQuestion}"
+                                             styleClass="btn btn-primary"/>
+                            <h:commandButton id="clearCoachBtn"
+                                             value="Clear Conversation"
+                                             action="#{projectCoachBean.clearConversation}"
+                                             rendered="#{(projectPlanBean.project != null and projectCoachBean.hasConversation) or facesContext.postback}"
+                                             styleClass="btn btn-danger"/>
+                        </div>
+                    </h:form>
+                    <script type="text/javascript">
+                        //<![CDATA[
+                        function selectCoachPrompt(button) {
+                            var textarea = document.getElementById('coachForm:coachQuestion');
+                            if (textarea) {
+                                textarea.value = button.getAttribute('data-prompt') || '';
+                                textarea.focus();
+                            }
+                        }
+                        //]]>
+                    </script>
+                </h:panelGroup>
+            </section>
+        </h:panelGroup>
+
+        <h:panelGroup rendered="#{projectPlanBean.project != null}">
             <h:panelGroup rendered="#{not empty projectPlanBean.project.cutList()}">
                 <section class="card">
                     <h2>Cut List</h2>

@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 import com.shedplanner.jsf.client.AuthServiceClient;
 import com.shedplanner.jsf.client.GeminiServiceClient;
 import com.shedplanner.jsf.client.PlannerServiceClient;
+import com.shedplanner.jsf.client.ProjectCoachClient;
 import com.shedplanner.jsf.dto.AuthResponse;
 import com.shedplanner.jsf.dto.ChecklistItemDto;
 import com.shedplanner.jsf.dto.DiyChecklistDto;
@@ -57,6 +58,7 @@ class ProjectVisualPostbackIntegrationTest {
   @MockitoBean private AuthServiceClient authServiceClient;
   @MockitoBean private PlannerServiceClient plannerServiceClient;
   @MockitoBean private GeminiServiceClient geminiServiceClient;
+  @MockitoBean private ProjectCoachClient projectCoachClient;
 
   @Test
   void postbackGeneratesAndRemovesVisualAndDeletesApiKey() throws Exception {

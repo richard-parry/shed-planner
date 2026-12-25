@@ -8,19 +8,28 @@ import com.shedplanner.planner.config.SecurityConfig;
 import com.shedplanner.planner.controller.AdminCatalogController;
 import com.shedplanner.planner.controller.GeminiSettingsController;
 import com.shedplanner.planner.controller.GlobalExceptionHandler;
+import com.shedplanner.planner.controller.ProjectCoachController;
 import com.shedplanner.planner.controller.ProjectController;
+import com.shedplanner.planner.controller.ProjectPriceCheckController;
 import com.shedplanner.planner.controller.ProjectVisualController;
 import com.shedplanner.planner.dto.BuildStageDto;
 import com.shedplanner.planner.dto.CatalogMaterialDto;
+import com.shedplanner.planner.dto.CheckPricesRequest;
 import com.shedplanner.planner.dto.ChecklistItemDto;
+import com.shedplanner.planner.dto.CoachMessageDto;
+import com.shedplanner.planner.dto.CoachQuestionRequest;
 import com.shedplanner.planner.dto.CreateProjectRequest;
 import com.shedplanner.planner.dto.CutListItemDto;
 import com.shedplanner.planner.dto.DiyChecklistDto;
 import com.shedplanner.planner.dto.GeminiKeyStatusDto;
 import com.shedplanner.planner.dto.GenerateVisualRequest;
 import com.shedplanner.planner.dto.MaterialItemDto;
+import com.shedplanner.planner.dto.MaterialPriceComparisonDto;
+import com.shedplanner.planner.dto.PriceCitationDto;
+import com.shedplanner.planner.dto.ProjectCoachConversationDto;
 import com.shedplanner.planner.dto.ProjectDetailDto;
 import com.shedplanner.planner.dto.ProjectParameterDto;
+import com.shedplanner.planner.dto.ProjectPriceCheckDto;
 import com.shedplanner.planner.dto.ProjectSummaryDto;
 import com.shedplanner.planner.dto.ProjectVisualDto;
 import com.shedplanner.planner.dto.ProjectVisualViewDto;
@@ -34,6 +43,8 @@ import com.shedplanner.planner.security.AuthTokenFilter;
 import com.shedplanner.planner.security.AuthenticatedUser;
 import com.shedplanner.planner.service.CatalogService;
 import com.shedplanner.planner.service.GeminiSettingsService;
+import com.shedplanner.planner.service.ProjectCoachService;
+import com.shedplanner.planner.service.ProjectPriceCheckService;
 import com.shedplanner.planner.service.ProjectService;
 import com.shedplanner.planner.service.ProjectVisualService;
 import io.restassured.module.mockmvc.RestAssuredMockMvc;
@@ -55,6 +66,8 @@ import org.springframework.test.web.servlet.MockMvc;
       AdminCatalogController.class,
       GeminiSettingsController.class,
       ProjectVisualController.class,
+      ProjectPriceCheckController.class,
+      ProjectCoachController.class,
       GlobalExceptionHandler.class
     })
 @Import({SecurityConfig.class, AuthTokenFilter.class})
@@ -74,6 +87,8 @@ public abstract class BaseContractTest {
   @MockitoBean private CatalogService catalogService;
   @MockitoBean private GeminiSettingsService geminiSettingsService;
   @MockitoBean private ProjectVisualService projectVisualService;
+  @MockitoBean private ProjectPriceCheckService projectPriceCheckService;
+  @MockitoBean private ProjectCoachService projectCoachService;
 
   @BeforeEach
   void setUp() {
@@ -282,6 +297,55 @@ public abstract class BaseContractTest {
     when(projectVisualService.generateVisualForUser(
             eq(PROJECT_ID), eq(USER_ID), any(GenerateVisualRequest.class)))
         .thenReturn(visual);
+
+    ProjectPriceCheckDto priceCheck =
+        new ProjectPriceCheckDto(
+            PROJECT_ID,
+            "South East UK",
+            "gemini-helium",
+            "Live UK retail pricing is slightly above the static baseline estimate.",
+            new BigDecimal("192.00"),
+            new BigDecimal("204.00"),
+            new BigDecimal("12.00"),
+            CREATED_AT,
+            List.of(
+                new MaterialPriceComparisonDto(
+                    "Pressure-Treated Timber Frame",
+                    new BigDecimal("24"),
+                    "lengths",
+                    new BigDecimal("192.00"),
+                    "TimberCraft Supplies",
+                    new BigDecimal("8.50"),
+                    new BigDecimal("204.00"),
+                    new BigDecimal("12.00"),
+                    "Wickes",
+                    "https://www.wickes.co.uk/timber",
+                    "2.4m treated C24 timber inc. VAT")),
+            List.of(new PriceCitationDto("Wickes", "https://www.wickes.co.uk/timber")),
+            List.of("Wickes treated C24 timber price UK"));
+    when(projectPriceCheckService.getPriceCheckForUser(PROJECT_ID, USER_ID))
+        .thenReturn(Optional.of(priceCheck));
+    when(projectPriceCheckService.runPriceCheckForUser(
+            eq(PROJECT_ID), eq(USER_ID), any(CheckPricesRequest.class)))
+        .thenReturn(priceCheck);
+
+    ProjectCoachConversationDto coachConversation =
+        new ProjectCoachConversationDto(
+            PROJECT_ID,
+            "gemini-helium",
+            "int_coach_001",
+            CREATED_AT,
+            List.of(
+                new CoachMessageDto("USER", "Can I use 18mm OSB for the floor?", CREATED_AT),
+                new CoachMessageDto(
+                    "ASSISTANT",
+                    "Yes, 18mm OSB3 works well on 400mm joist centres with treated timber bearers.",
+                    CREATED_AT)));
+    when(projectCoachService.getConversationForUser(PROJECT_ID, USER_ID))
+        .thenReturn(Optional.of(coachConversation));
+    when(projectCoachService.askQuestionForUser(
+            eq(PROJECT_ID), eq(USER_ID), any(CoachQuestionRequest.class)))
+        .thenReturn(coachConversation);
 
     RestAssuredMockMvc.mockMvc(mockMvc);
   }

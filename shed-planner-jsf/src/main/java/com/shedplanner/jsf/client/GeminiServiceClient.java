@@ -2,8 +2,10 @@ package com.shedplanner.jsf.client;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.shedplanner.jsf.dto.CheckPricesRequest;
 import com.shedplanner.jsf.dto.GeminiKeyStatusDto;
 import com.shedplanner.jsf.dto.GenerateVisualRequest;
+import com.shedplanner.jsf.dto.ProjectPriceCheckDto;
 import com.shedplanner.jsf.dto.ProjectVisualDto;
 import com.shedplanner.jsf.dto.SaveGeminiKeyRequest;
 import java.io.IOException;
@@ -26,6 +28,7 @@ public class GeminiServiceClient {
   private static final String SERVICE_UNAVAILABLE = "Planner service unavailable";
   private static final String SETTINGS_PATH = "/api/gemini-settings";
   private static final String VISUAL_PATH = "/api/projects/{id}/visual";
+  private static final String PRICE_CHECK_PATH = "/api/projects/{id}/price-check";
 
   private final RestClient plannerRestClient;
   private final ObjectMapper objectMapper;
@@ -147,6 +150,69 @@ public class GeminiServiceClient {
       throw new RemoteServiceException(
           ex.getStatusCode().value(),
           extractErrorMessage(ex, "Unable to remove concept visual"),
+          ex);
+    } catch (RestClientException ex) {
+      throw new RemoteServiceException(503, SERVICE_UNAVAILABLE, ex);
+    }
+  }
+
+  public Optional<ProjectPriceCheckDto> getProjectPriceCheck(String token, UUID projectId) {
+    try {
+      ResponseEntity<ProjectPriceCheckDto> response =
+          plannerRestClient
+              .get()
+              .uri(PRICE_CHECK_PATH, projectId)
+              .header(HttpHeaders.AUTHORIZATION, BEARER_PREFIX + token)
+              .retrieve()
+              .toEntity(ProjectPriceCheckDto.class);
+      if (response.getStatusCode().isSameCodeAs(HttpStatus.NO_CONTENT)
+          || response.getBody() == null) {
+        return Optional.empty();
+      }
+      return Optional.of(response.getBody());
+    } catch (RestClientResponseException ex) {
+      throw new RemoteServiceException(
+          ex.getStatusCode().value(),
+          extractErrorMessage(ex, "Unable to load live material prices"),
+          ex);
+    } catch (RestClientException ex) {
+      throw new RemoteServiceException(503, SERVICE_UNAVAILABLE, ex);
+    }
+  }
+
+  public ProjectPriceCheckDto runProjectPriceCheck(
+      String token, UUID projectId, CheckPricesRequest request) {
+    try {
+      return plannerRestClient
+          .post()
+          .uri(PRICE_CHECK_PATH, projectId)
+          .header(HttpHeaders.AUTHORIZATION, BEARER_PREFIX + token)
+          .contentType(MediaType.APPLICATION_JSON)
+          .body(request)
+          .retrieve()
+          .body(ProjectPriceCheckDto.class);
+    } catch (RestClientResponseException ex) {
+      throw new RemoteServiceException(
+          ex.getStatusCode().value(),
+          extractErrorMessage(ex, "Unable to check live UK material prices"),
+          ex);
+    } catch (RestClientException ex) {
+      throw new RemoteServiceException(503, SERVICE_UNAVAILABLE, ex);
+    }
+  }
+
+  public void deleteProjectPriceCheck(String token, UUID projectId) {
+    try {
+      plannerRestClient
+          .delete()
+          .uri(PRICE_CHECK_PATH, projectId)
+          .header(HttpHeaders.AUTHORIZATION, BEARER_PREFIX + token)
+          .retrieve()
+          .toBodilessEntity();
+    } catch (RestClientResponseException ex) {
+      throw new RemoteServiceException(
+          ex.getStatusCode().value(),
+          extractErrorMessage(ex, "Unable to clear live price check"),
           ex);
     } catch (RestClientException ex) {
       throw new RemoteServiceException(503, SERVICE_UNAVAILABLE, ex);

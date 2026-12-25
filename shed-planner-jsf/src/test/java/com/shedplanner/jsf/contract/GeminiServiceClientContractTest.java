@@ -4,8 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.shedplanner.jsf.client.GeminiServiceClient;
+import com.shedplanner.jsf.dto.CheckPricesRequest;
 import com.shedplanner.jsf.dto.GeminiKeyStatusDto;
 import com.shedplanner.jsf.dto.GenerateVisualRequest;
+import com.shedplanner.jsf.dto.ProjectPriceCheckDto;
 import com.shedplanner.jsf.dto.ProjectVisualDto;
 import java.util.Optional;
 import java.util.UUID;
@@ -67,5 +69,23 @@ class GeminiServiceClientContractTest {
     assertThat(generated.views()).hasSize(4);
 
     client.deleteProjectVisual("valid-token", PROJECT_ID);
+
+    Optional<ProjectPriceCheckDto> existingPriceCheck =
+        client.getProjectPriceCheck("valid-token", PROJECT_ID);
+    assertThat(existingPriceCheck).isPresent();
+    assertThat(existingPriceCheck.get().modelName()).isEqualTo("gemini-helium");
+    assertThat(existingPriceCheck.get().region()).isEqualTo("South East UK");
+    assertThat(existingPriceCheck.get().items()).hasSize(1);
+    assertThat(existingPriceCheck.get().sources()).hasSize(1);
+    assertThat(existingPriceCheck.get().searchQueries())
+        .containsExactly("Wickes treated C24 timber price UK");
+
+    ProjectPriceCheckDto refreshedPriceCheck =
+        client.runProjectPriceCheck(
+            "valid-token", PROJECT_ID, new CheckPricesRequest("South East UK"));
+    assertThat(refreshedPriceCheck.projectId()).isEqualTo(PROJECT_ID);
+    assertThat(refreshedPriceCheck.liveTotalGbp()).isEqualByComparingTo("204.00");
+
+    client.deleteProjectPriceCheck("valid-token", PROJECT_ID);
   }
 }

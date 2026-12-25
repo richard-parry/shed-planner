@@ -14,6 +14,7 @@ class ApiKeyCryptoServiceTest {
           new GeminiProperties(
               "https://generativelanguage.googleapis.com/v1beta",
               "gemini-nano-banana-2.1",
+              "gemini-helium",
               "2026-05-20",
               "super-secret-encryption-key-for-tests",
               5,
@@ -37,7 +38,13 @@ class ApiKeyCryptoServiceTest {
             () ->
                 new ApiKeyCryptoService(
                     new GeminiProperties(
-                        "https://example.com", "model", "2026-05-20", "   ", 5, 10)))
+                        "https://example.com",
+                        "model",
+                        "gemini-helium",
+                        "2026-05-20",
+                        "   ",
+                        5,
+                        10)))
         .isInstanceOf(IllegalStateException.class);
 
     assertThatThrownBy(() -> cryptoService.encrypt("  "))

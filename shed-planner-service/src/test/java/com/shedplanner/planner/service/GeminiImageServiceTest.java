@@ -35,7 +35,13 @@ class GeminiImageServiceTest {
     mockServer = MockRestServiceServer.bindTo(builder).build();
     GeminiProperties properties =
         new GeminiProperties(
-            BASE_URL, "gemini-nano-banana-2.1", "2026-05-20", "encryption-secret", 5, 10);
+            BASE_URL,
+            "gemini-nano-banana-2.1",
+            "gemini-helium",
+            "2026-05-20",
+            "encryption-secret",
+            5,
+            10);
     service = new GeminiImageService(builder.build(), properties, new ObjectMapper());
   }
 

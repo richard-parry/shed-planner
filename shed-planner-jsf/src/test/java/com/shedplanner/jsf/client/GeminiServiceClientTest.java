@@ -11,8 +11,10 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.shedplanner.jsf.dto.CheckPricesRequest;
 import com.shedplanner.jsf.dto.GeminiKeyStatusDto;
 import com.shedplanner.jsf.dto.GenerateVisualRequest;
+import com.shedplanner.jsf.dto.ProjectPriceCheckDto;
 import com.shedplanner.jsf.dto.ProjectVisualDto;
 import java.io.IOException;
 import java.util.UUID;
@@ -171,5 +173,82 @@ class GeminiServiceClientTest {
         .isInstanceOf(RemoteServiceException.class)
         .extracting("statusCode")
         .isEqualTo(503);
+  }
+
+  @Test
+  void managesProjectPriceChecksAndHandlesErrors() {
+    String priceCheckUrl = BASE_URL + "/api/projects/" + PROJECT_ID + "/price-check";
+    mockServer
+        .expect(requestTo(priceCheckUrl))
+        .andExpect(method(HttpMethod.GET))
+        .andRespond(withNoContent());
+    assertThat(client.getProjectPriceCheck("tok", PROJECT_ID)).isEmpty();
+
+    String json =
+        """
+        {
+          "projectId": "22222222-2222-2222-2222-222222222222",
+          "region": "UK",
+          "modelName": "gemini-helium",
+          "summary": "Matches market",
+          "staticTotalGbp": 100.00,
+          "liveTotalGbp": 110.00,
+          "differenceGbp": 10.00,
+          "checkedAt": "2026-01-15T10:00:00Z",
+          "items": [],
+          "sources": [],
+          "searchQueries": ["timber price uk"]
+        }
+        """;
+    mockServer.reset();
+    mockServer
+        .expect(requestTo(priceCheckUrl))
+        .andExpect(method(HttpMethod.GET))
+        .andRespond(withSuccess(json, MediaType.APPLICATION_JSON));
+    assertThat(client.getProjectPriceCheck("tok", PROJECT_ID))
+        .map(ProjectPriceCheckDto::modelName)
+        .contains("gemini-helium");
+
+    mockServer.reset();
+    mockServer
+        .expect(requestTo(priceCheckUrl))
+        .andExpect(method(HttpMethod.POST))
+        .andExpect(jsonPath("$.region").value("Yorkshire"))
+        .andRespond(withSuccess(json, MediaType.APPLICATION_JSON));
+    assertThat(
+            client
+                .runProjectPriceCheck("tok", PROJECT_ID, new CheckPricesRequest("Yorkshire"))
+                .liveTotalGbp())
+        .isEqualByComparingTo("110.00");
+
+    mockServer.reset();
+    mockServer
+        .expect(requestTo(priceCheckUrl))
+        .andExpect(method(HttpMethod.DELETE))
+        .andRespond(withNoContent());
+    client.deleteProjectPriceCheck("tok", PROJECT_ID);
+
+    mockServer.reset();
+    mockServer
+        .expect(requestTo(priceCheckUrl))
+        .andExpect(method(HttpMethod.POST))
+        .andRespond(
+            withBadRequest()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"message\":\"No materials\"}"));
+    assertThatThrownBy(
+            () -> client.runProjectPriceCheck("tok", PROJECT_ID, new CheckPricesRequest("UK")))
+        .isInstanceOf(RemoteServiceException.class)
+        .hasMessage("No materials");
+
+    mockServer.reset();
+    mockServer
+        .expect(requestTo(priceCheckUrl))
+        .andExpect(method(HttpMethod.DELETE))
+        .andRespond(withBadRequest().contentType(MediaType.TEXT_PLAIN).body("error"));
+    assertThatThrownBy(() -> client.deleteProjectPriceCheck("tok", PROJECT_ID))
+        .isInstanceOf(RemoteServiceException.class)
+        .hasMessage("Unable to clear live price check");
+    mockServer.verify();
   }
 }

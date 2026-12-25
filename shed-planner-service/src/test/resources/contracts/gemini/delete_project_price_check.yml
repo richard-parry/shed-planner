@@ -1,0 +1,8 @@
+description: Delete the saved live UK material price check for a project
+request:
+  method: DELETE
+  url: /api/projects/22222222-2222-2222-2222-222222222222/price-check
+  headers:
+    Authorization: Bearer valid-token
+response:
+  status: 204

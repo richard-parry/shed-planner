@@ -1,0 +1,36 @@
+description: Retrieve the latest saved live UK material price check for a project
+request:
+  method: GET
+  url: /api/projects/22222222-2222-2222-2222-222222222222/price-check
+  headers:
+    Authorization: Bearer valid-token
+response:
+  status: 200
+  headers:
+    Content-Type: application/json
+  body:
+    projectId: 22222222-2222-2222-2222-222222222222
+    region: South East UK
+    modelName: gemini-helium
+    summary: Live UK retail pricing is slightly above the static baseline estimate.
+    staticTotalGbp: 192.00
+    liveTotalGbp: 204.00
+    differenceGbp: 12.00
+    checkedAt: "2026-01-15T10:00:00Z"
+    items:
+      - materialName: Pressure-Treated Timber Frame
+        quantity: 24
+        unit: lengths
+        staticEstimatedCost: 192.00
+        staticSupplier: TimberCraft Supplies
+        liveUnitPrice: 8.50
+        liveTotalCost: 204.00
+        differenceGbp: 12.00
+        liveSupplier: Wickes
+        sourceUrl: https://www.wickes.co.uk/timber
+        notes: 2.4m treated C24 timber inc. VAT
+    sources:
+      - title: Wickes
+        url: https://www.wickes.co.uk/timber
+    searchQueries:
+      - Wickes treated C24 timber price UK

@@ -6,7 +6,15 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record GeminiProperties(
     String baseUrl,
     String model,
+    String textModel,
     String apiRevision,
     String encryptionSecret,
     int connectTimeoutSeconds,
-    int readTimeoutSeconds) {}
+    int readTimeoutSeconds) {
+
+  public GeminiProperties {
+    if (textModel == null || textModel.isBlank()) {
+      textModel = "gemini-helium";
+    }
+  }
+}

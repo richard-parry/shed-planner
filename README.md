@@ -112,6 +112,14 @@ Each signed-in user can configure their own personal Gemini API key from **Menu 
 
 If a user has **not** saved a Gemini API key and `SHED_LOCALAI_ENABLED=true` (the default), `shed-planner-service` automatically falls back to a Dockerized **LocalAI** OpenAI-compatible image endpoint (`/v1/images/generations`) using `flux.1-dev-ggml` (configurable via `SHED_LOCALAI_MODEL` and `SHED_LOCALAI_BASE_URL`).
 
+### Live UK Material Price Check (Gemini Helium + Google Search Grounding)
+
+Users with a saved Gemini API key can run a **Live UK Material Price Check** on any build plan (`/project-plan.xhtml?id=<project-id>`). It calls `gemini-helium` (configurable via `SHED_GEMINI_TEXT_MODEL`) through the Gemini Interactions API (`POST /v1beta/interactions`) with `google_search` grounding and structured JSON output to compare each plan material's static estimate against current UK retail prices in GBP (inc. VAT), complete with supplier links, source citations, and the Google Search queries executed. Results are persisted per project in `project_price_checks`.
+
+### AI Shed Build Coach (Gemini Helium + Stateful Interactions API)
+
+Users with a saved Gemini API key can also ask follow-up questions in the **AI Shed Build Coach** card on any build plan (`/project-plan.xhtml?id=<project-id>`). It exposes `GET`, `POST`, and `DELETE /api/projects/{id}/coach` and calls `gemini-helium` via `POST /v1beta/interactions` with `store: true` and `previous_interaction_id` chaining for server-side multi-turn state. Each turn re-sends the interaction-scoped `system_instruction` grounded on the project's exact dimensions, parameters, materials, and build stages, persists the transcript and latest interaction ID per project in `project_coach_sessions`, and automatically recovers with recent history if an upstream interaction ID expires.
+
 ## Running with Docker (LocalAI Fallback)
 
 Two Docker Compose options are provided, each supporting both **NVIDIA GPU** (`--profile gpu`) and **CPU** (`--profile cpu`) profiles:
