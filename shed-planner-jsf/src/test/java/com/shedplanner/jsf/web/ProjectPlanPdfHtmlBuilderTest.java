@@ -59,6 +59,8 @@ class ProjectPlanPdfHtmlBuilderTest {
         .contains("data:image/png;base64," + PNG_1X1)
         .contains("Sunny &lt;garden&gt; &amp; lawn")
         .contains("UK Planning Permission Assessment (Class E)")
+        .contains("Structural Span Screening (BS 5268-7 / TRADA C24)")
+        .contains("Floor Joists")
         .contains("planning-banner-pass")
         .contains("status-pass")
         .contains("status-advisory")
@@ -115,7 +117,9 @@ class ProjectPlanPdfHtmlBuilderTest {
             List.of(),
             new UkPlanningAssessmentDto(
                 false, "NOT_CHECKED", "N/A", "N/A", 2.0, 2.0, 4.0, List.of(), List.of()),
-            null);
+            null,
+            List.of(),
+            List.of());
     assertThat(builder.buildXhtml(singleDiagramProject, null))
         .contains("class=\"diagram-box\"")
         .doesNotContain("class=\"stage-diagram-grid\"");
@@ -157,7 +161,9 @@ class ProjectPlanPdfHtmlBuilderTest {
             List.of(),
             new UkPlanningAssessmentDto(
                 false, "NOT_CHECKED", "N/A", "N/A", 2.0, 2.0, 4.0, List.of(), List.of()),
-            null);
+            null,
+            List.of(),
+            List.of());
     assertThat(builder.buildXhtml(fourWallProject, null))
         .contains("stage-diagram-grid")
         .contains("Front Wall Frame (SVG)")
@@ -183,7 +189,9 @@ class ProjectPlanPdfHtmlBuilderTest {
             List.of(),
             new UkPlanningAssessmentDto(
                 false, "NOT_CHECKED", "N/A", "N/A", 2.0, 2.0, 4.0, List.of(), List.of()),
-            null);
+            null,
+            List.of(),
+            List.of());
 
     String xhtml = builder.buildXhtml(minimal, null);
 
@@ -312,9 +320,19 @@ class ProjectPlanPdfHtmlBuilderTest {
         List.of(new ProjectParameterDto("Width", "3.0", "m")),
         List.of(
             new MaterialItemDto(
-                "Blocks", new BigDecimal("12"), "blocks", new BigDecimal("72.00"), "Merchant"),
+                "Blocks",
+                new BigDecimal("12"),
+                "blocks",
+                new BigDecimal("72.00"),
+                "Merchant",
+                "Base & Floor"),
             new MaterialItemDto(
-                "Timber", new BigDecimal("24"), "lengths", new BigDecimal("192.50"), "Timber Co")),
+                "Timber",
+                new BigDecimal("24"),
+                "lengths",
+                new BigDecimal("192.50"),
+                "Timber Co",
+                "Wall Framing")),
         List.of(
             new BuildStageDto(
                 1,
@@ -355,6 +373,19 @@ class ProjectPlanPdfHtmlBuilderTest {
             List.of(
                 new ChecklistItemDto("base", "Base", "Diagonals", "Check square", false, false)),
             List.of(),
-            List.of()));
+            List.of()),
+        List.of(
+            new com.shedplanner.jsf.dto.StructuralCheckDto(
+                "Floor Joists", "47x100mm (2x4) C24", 400, 0.0, 2.04, 0, "PASS", "Solid base"),
+            new com.shedplanner.jsf.dto.StructuralCheckDto(
+                "Door Header / Lintel",
+                "2x 47x75mm (2x3) C24",
+                600,
+                1.5,
+                1.35,
+                111,
+                "ADVISORY",
+                "Upgrade header")),
+        List.of());
   }
 }

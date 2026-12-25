@@ -40,6 +40,7 @@ response:
         unit: lengths
         estimatedCost: 192.00
         suggestedSupplier: TimberCraft Supplies
+        category: Wall Framing
     stages:
       - stageOrder: 1
         title: Foundation & Base
@@ -99,3 +100,26 @@ response:
           detail: Independent merchants undercut retail DIY superstores.
           essential: false
           completed: false
+    structuralChecks:
+      - member: Floor Joists
+        sectionSize: 47x100mm (2x4) C24
+        spacingMm: 400
+        spanMeters: 1.5
+        maxAllowableSpanMeters: 2.04
+        utilizationPercent: 74
+        status: PASS
+        notes: Clear span satisfies BS 5268-7 / TRADA C24 limit.
+    stockCuttingBars:
+      - stage: "Stage 2: Floor"
+        material: 47x100mm (2x4) C24
+        stockLengthMm: 3600
+        barCount: 2
+        cuts:
+          - label: 1906mm
+            lengthMm: 1906
+            offcutNoggin: false
+          - label: Noggin 353mm
+            lengthMm: 353
+            offcutNoggin: true
+        wasteMm: 1341
+        wastePercent: 37.3

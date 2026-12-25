@@ -152,7 +152,9 @@ class CreateProjectBeanTest {
             List.of(),
             List.of(),
             null,
-            null);
+            null,
+            List.of(),
+            List.of());
     when(client.createProject(eq("tok"), any(CreateProjectRequest.class))).thenReturn(detail);
 
     String outcome = bean.createProject();
@@ -330,7 +332,9 @@ class CreateProjectBeanTest {
             List.of(),
             List.of(),
             assessment,
-            null);
+            null,
+            List.of(),
+            List.of());
     when(client.createProject(eq("tok"), any(CreateProjectRequest.class))).thenReturn(detail);
 
     assertThat(bean.createProject()).isEqualTo("/projects.xhtml?faces-redirect=true");
@@ -397,7 +401,9 @@ class CreateProjectBeanTest {
             List.of(),
             List.of(),
             disabledAssessment,
-            null);
+            null,
+            List.of(),
+            List.of());
     when(client.createProject(eq("tok"), any(CreateProjectRequest.class))).thenReturn(detail);
 
     assertThat(bean.createProject()).isEqualTo("/projects.xhtml?faces-redirect=true");
@@ -440,7 +446,9 @@ class CreateProjectBeanTest {
             List.of(),
             List.of(),
             null,
-            null);
+            null,
+            List.of(),
+            List.of());
     when(client.getProject("tok", PROJECT_ID))
         .thenThrow(new RemoteServiceException(404, "Project not found", null))
         .thenReturn(existing);
@@ -480,7 +488,9 @@ class CreateProjectBeanTest {
             List.of(),
             List.of(),
             assessment,
-            null);
+            null,
+            List.of(),
+            List.of());
     bean.setName("Updated Shed");
     bean.setDescription("Updated desc");
     bean.setWidthMeters("3.0");

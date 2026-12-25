@@ -85,6 +85,9 @@ class PlannerServiceClientContractTest {
     assertThat(created.frontViewSvg()).isEqualTo("<svg/>");
     assertThat(created.sideViewSvg()).isEqualTo("<svg/>");
     assertThat(created.materials()).isNotEmpty();
+    assertThat(created.materials().get(0).category()).isEqualTo("Wall Framing");
+    assertThat(created.structuralChecks()).isNotEmpty();
+    assertThat(created.stockCuttingBars()).isNotEmpty();
     assertThat(created.stages()).isNotEmpty();
     assertThat(created.cutList()).isNotEmpty();
     assertThat(created.ukPlanningAssessment()).isNotNull();
@@ -100,6 +103,10 @@ class PlannerServiceClientContractTest {
     assertThat(fetched.stages().get(0).diagrams()).isNotEmpty();
     assertThat(fetched.cutList()).isNotEmpty();
     assertThat(fetched.cutList().get(0).component()).isEqualTo("Internal Floor Joists");
+    assertThat(fetched.materials().get(0).category()).isEqualTo("Wall Framing");
+    assertThat(fetched.structuralChecks().get(0).member()).isEqualTo("Floor Joists");
+    assertThat(fetched.structuralChecks().get(0).status()).isEqualTo("PASS");
+    assertThat(fetched.stockCuttingBars().get(0).stockLengthMm()).isEqualTo(3600);
     assertThat(fetched.ukPlanningAssessment()).isNotNull();
     assertThat(fetched.ukPlanningAssessment().enabled()).isFalse();
     assertThat(fetched.diyChecklist()).isNotNull();
@@ -121,6 +128,9 @@ class PlannerServiceClientContractTest {
     assertThat(updated.name()).isEqualTo("Updated Garden Tool Shed");
     assertThat(updated.description()).isEqualTo("Expanded 3m by 4m timber shed");
     assertThat(updated.ukPlanningAssessment().floorAreaM2()).isEqualTo(12.0);
+    assertThat(updated.materials().get(0).category()).isEqualTo("Wall Framing");
+    assertThat(updated.structuralChecks()).hasSize(1);
+    assertThat(updated.stockCuttingBars()).hasSize(1);
     assertThat(updated.diyChecklist().toolsAndPpe().get(0).completed()).isTrue();
 
     DiyChecklistDto updatedChecklist =

@@ -7,4 +7,5 @@ public record MaterialItemDto(
     BigDecimal quantity,
     String unit,
     BigDecimal estimatedCost,
-    String suggestedSupplier) {}
+    String suggestedSupplier,
+    String category) {}

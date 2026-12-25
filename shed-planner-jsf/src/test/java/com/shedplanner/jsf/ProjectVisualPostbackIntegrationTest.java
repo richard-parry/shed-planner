@@ -118,7 +118,9 @@ class ProjectVisualPostbackIntegrationTest {
                             "Timber merchant",
                             "Save 20-35%",
                             false,
-                            false)))));
+                            false))),
+                List.of(),
+                List.of()));
     when(plannerServiceClient.updateChecklistItem(
             "tok", PROJECT_ID, new UpdateChecklistItemRequest("base_diagonals", true)))
         .thenReturn(

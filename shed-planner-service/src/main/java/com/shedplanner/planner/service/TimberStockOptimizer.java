@@ -1,9 +1,11 @@
 package com.shedplanner.planner.service;
 
+import com.shedplanner.planner.service.ShedCalculationResult.StockBarPattern;
 import com.shedplanner.planner.service.ShedCalculationResult.StockLengthAllocation;
 import com.shedplanner.planner.service.ShedCalculationResult.TimberFramePlan;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -26,7 +28,7 @@ final class TimberStockOptimizer {
     List<Integer> sortedCuts = filterAndSortCuts(primaryCutsMm);
     if (sortedCuts.isEmpty() && safeNogginCount == 0) {
       return new TimberFramePlan(
-          timberLabel, List.of(), 0, 0.0, 0.0, 0, 0, 0, safeNogginLen, 0.0, 0.0, 0.0);
+          timberLabel, List.of(), 0, 0.0, 0.0, 0, 0, 0, safeNogginLen, 0.0, 0.0, 0.0, List.of());
     }
 
     List<StockBar> bars = packPrimaryCuts(sortedCuts, safeNogginCount, safeNogginLen);
@@ -183,6 +185,7 @@ final class TimberStockOptimizer {
     double totalCutM = (primaryCutMm + (long) totalNoggins * nogginLenMm) / 1000.0;
     double wasteM = Math.max(0.0, purchasedExactM - totalCutM);
     double wastePct = purchasedExactM > 0 ? wasteM / purchasedExactM * 100.0 : 0.0;
+    List<StockBarPattern> barPatterns = buildBarPatterns(bars);
     return new TimberFramePlan(
         timberLabel,
         allocations,
@@ -195,11 +198,54 @@ final class TimberStockOptimizer {
         nogginLenMm,
         (long) fromOffcuts * nogginLenMm / 1000.0,
         wasteM,
-        wastePct);
+        wastePct,
+        barPatterns);
   }
+
+  @SuppressWarnings("PMD.AvoidInstantiatingObjectsInLoops")
+  private static List<StockBarPattern> buildBarPatterns(List<StockBar> bars) {
+    Map<BarPatternKey, Integer> grouped = new LinkedHashMap<>();
+    for (StockBar bar : bars) {
+      BarPatternKey key =
+          new BarPatternKey(
+              bar.stockLengthMm,
+              List.copyOf(bar.primaryCutsMm),
+              bar.nogginCount,
+              bar.nogginLengthMm);
+      grouped.merge(key, 1, Integer::sum);
+    }
+    List<StockBarPattern> patterns = new ArrayList<>(grouped.size());
+    for (Map.Entry<BarPatternKey, Integer> entry : grouped.entrySet()) {
+      BarPatternKey key = entry.getKey();
+      long usedCutMm = 0;
+      for (int cut : key.primaryCutsMm()) {
+        usedCutMm += cut;
+      }
+      usedCutMm += (long) key.nogginCount() * key.nogginLengthMm();
+      int wasteMm = (int) Math.max(0L, key.stockLengthMm() - usedCutMm);
+      double wastePct =
+          key.stockLengthMm() > 0 ? Math.round(wasteMm * 1000.0 / key.stockLengthMm()) / 10.0 : 0.0;
+      patterns.add(
+          new StockBarPattern(
+              key.stockLengthMm(),
+              entry.getValue(),
+              key.primaryCutsMm(),
+              key.nogginCount(),
+              key.nogginLengthMm(),
+              wasteMm,
+              wastePct));
+    }
+    return List.copyOf(patterns);
+  }
+
+  private record BarPatternKey(
+      int stockLengthMm, List<Integer> primaryCutsMm, int nogginCount, int nogginLengthMm) {}
 
   static final class StockBar {
     final int stockLengthMm;
+    final List<Integer> primaryCutsMm = new ArrayList<>();
+    int nogginCount;
+    int nogginLengthMm;
     int remainingMm;
 
     StockBar(int stockLengthMm) {
@@ -209,12 +255,28 @@ final class TimberStockOptimizer {
 
     static StockBar openedWithCut(int stockLengthMm, int usedMm) {
       StockBar bar = new StockBar(stockLengthMm);
+      bar.primaryCutsMm.add(usedMm);
       bar.remainingMm = Math.max(0, stockLengthMm - usedMm);
       return bar;
     }
 
+    static StockBar openedWithNoggins(int stockLengthMm, int count, int nogginLenMm, int kerfMm) {
+      StockBar bar = new StockBar(stockLengthMm);
+      bar.nogginCount = count;
+      bar.nogginLengthMm = nogginLenMm;
+      bar.remainingMm = Math.max(0, stockLengthMm - count * (nogginLenMm + kerfMm));
+      return bar;
+    }
+
     void placeAdditionalCut(int cutMm) {
+      primaryCutsMm.add(cutMm);
       remainingMm = Math.max(0, remainingMm - cutMm - SAW_KERF_MM);
+    }
+
+    void addNoggins(int count, int nogginLenMm, int kerfMm) {
+      nogginCount += count;
+      nogginLengthMm = nogginLenMm;
+      remainingMm = Math.max(0, remainingMm - count * (nogginLenMm + kerfMm));
     }
   }
 }

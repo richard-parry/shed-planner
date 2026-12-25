@@ -60,13 +60,17 @@ class PlanInstructionParserTest {
             null,
             List.of(),
             List.of(
-                new MaterialItemDto("A", BigDecimal.ONE, "ea", new BigDecimal("10.25"), "S1"),
-                new MaterialItemDto("B", BigDecimal.ONE, "ea", null, "S2"),
-                new MaterialItemDto("C", BigDecimal.TEN, "m", new BigDecimal("5.75"), "S3")),
+                new MaterialItemDto(
+                    "A", BigDecimal.ONE, "ea", new BigDecimal("10.25"), "S1", "Base & Floor"),
+                new MaterialItemDto("B", BigDecimal.ONE, "ea", null, "S2", "Wall Framing"),
+                new MaterialItemDto(
+                    "C", BigDecimal.TEN, "m", new BigDecimal("5.75"), "S3", "Roof Structure")),
             List.of(),
             List.of(),
             null,
-            null);
+            null,
+            List.of(),
+            List.of());
 
     assertThat(PlanInstructionParser.totalEstimatedCost(project))
         .isEqualByComparingTo(new BigDecimal("16.00"));

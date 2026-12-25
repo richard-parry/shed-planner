@@ -83,7 +83,9 @@ class NewProjectWizardIntegrationTest {
                 List.of(),
                 List.of(),
                 null,
-                null));
+                null,
+                List.of(),
+                List.of()));
 
     try (HttpClient client =
         HttpClient.newBuilder()
@@ -238,7 +240,9 @@ class NewProjectWizardIntegrationTest {
             List.of(),
             List.of(),
             null,
-            null);
+            null,
+            List.of(),
+            List.of());
     when(plannerServiceClient.getProject("tok", PROJECT_ID)).thenReturn(existing);
     when(plannerServiceClient.updateProject(
             eq("tok"), eq(PROJECT_ID), any(CreateProjectRequest.class)))

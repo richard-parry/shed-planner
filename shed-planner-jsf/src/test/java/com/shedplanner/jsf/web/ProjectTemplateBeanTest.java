@@ -91,7 +91,9 @@ class ProjectTemplateBeanTest {
             List.of(),
             List.of(),
             null,
-            null);
+            null,
+            List.of(),
+            List.of());
     when(client.getProject("tok", SOURCE_ID)).thenReturn(detail);
 
     templateBean.setSourceProjectId(" " + SOURCE_ID + " ");

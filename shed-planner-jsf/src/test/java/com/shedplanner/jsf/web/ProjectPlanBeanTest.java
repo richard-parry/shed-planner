@@ -73,10 +73,21 @@ class ProjectPlanBeanTest {
             List.of(),
             List.of(
                 new MaterialItemDto(
-                    "Blocks", new BigDecimal("12"), "blocks", new BigDecimal("72.00"), "Merchant"),
+                    "Blocks",
+                    new BigDecimal("12"),
+                    "blocks",
+                    new BigDecimal("72.00"),
+                    "Merchant",
+                    "Base & Floor"),
                 new MaterialItemDto(
-                    "Timber", new BigDecimal("24"), "lengths", new BigDecimal("192.50"), "Timber"),
-                new MaterialItemDto("Misc", BigDecimal.ONE, "kit", null, "Hardware")),
+                    "Timber",
+                    new BigDecimal("24"),
+                    "lengths",
+                    new BigDecimal("192.50"),
+                    "Timber",
+                    "Wall Framing"),
+                new MaterialItemDto(
+                    "Misc", BigDecimal.ONE, "kit", null, "Hardware", "Fixings & Hardware")),
             List.of(
                 new BuildStageDto(
                     1,
@@ -86,7 +97,9 @@ class ProjectPlanBeanTest {
                     List.of())),
             List.of(),
             null,
-            null);
+            null,
+            List.of(),
+            List.of());
     when(client.getProject("tok", PROJECT_ID)).thenReturn(detail);
 
     assertThat(bean.init()).isNull();
@@ -210,7 +223,12 @@ class ProjectPlanBeanTest {
                 new ProjectParameterDto("roof_type", "Pent Roof", "")),
             List.of(
                 new MaterialItemDto(
-                    "Timber", BigDecimal.TEN, "lengths", new BigDecimal("125.5"), "Merchant")),
+                    "Timber",
+                    BigDecimal.TEN,
+                    "lengths",
+                    new BigDecimal("125.5"),
+                    "Merchant",
+                    "Wall Framing")),
             List.of(),
             List.of(),
             new UkPlanningAssessmentDto(
@@ -223,7 +241,9 @@ class ProjectPlanBeanTest {
                 8.64,
                 List.of(new PlanningRuleCheckDto("Rule", "PASS", "Req", "Ok")),
                 List.of()),
-            null);
+            null,
+            List.of(),
+            List.of());
     when(client.getProject("tok", PROJECT_ID)).thenReturn(withSpecsAndPass);
     bean.init();
     assertThat(bean.getDimensionsSummary()).isEqualTo("2.4m × 3.6m × 2.2m");
@@ -258,7 +278,9 @@ class ProjectPlanBeanTest {
                 6.0,
                 List.of(new PlanningRuleCheckDto("Rule", "ADVISORY", "Req", "Verify")),
                 List.of()),
-            null);
+            null,
+            List.of(),
+            List.of());
     when(client.getProject("tok", PROJECT_ID)).thenReturn(widthLengthOnlyWithAdvisoryCheck);
     bean.init();
     assertThat(bean.getDimensionsSummary()).isEqualTo("2.0m × 3.0m");
@@ -311,6 +333,8 @@ class ProjectPlanBeanTest {
         List.of(),
         List.of(),
         assessment,
-        checklist);
+        checklist,
+        List.of(),
+        List.of());
   }
 }

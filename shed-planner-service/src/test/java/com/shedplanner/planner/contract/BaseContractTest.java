@@ -39,6 +39,9 @@ import com.shedplanner.planner.dto.ProjectVisualDto;
 import com.shedplanner.planner.dto.ProjectVisualViewDto;
 import com.shedplanner.planner.dto.StageDiagramDto;
 import com.shedplanner.planner.dto.StageMaterialDto;
+import com.shedplanner.planner.dto.StockCutSegmentDto;
+import com.shedplanner.planner.dto.StockCuttingBarDto;
+import com.shedplanner.planner.dto.StructuralCheckDto;
 import com.shedplanner.planner.dto.SupplierDto;
 import com.shedplanner.planner.dto.UkPlanningAssessmentDto;
 import com.shedplanner.planner.dto.UpdateChecklistItemRequest;
@@ -119,7 +122,8 @@ public abstract class BaseContractTest {
                     new BigDecimal("24"),
                     "lengths",
                     new BigDecimal("192.00"),
-                    "TimberCraft Supplies")),
+                    "TimberCraft Supplies",
+                    "Wall Framing")),
             List.of(
                 new BuildStageDto(
                     1,
@@ -181,7 +185,28 @@ public abstract class BaseContractTest {
                         "Quote a local independent timber merchant",
                         "Independent merchants undercut retail DIY superstores.",
                         false,
-                        false))));
+                        false))),
+            List.of(
+                new StructuralCheckDto(
+                    "Floor Joists",
+                    "47x100mm (2x4) C24",
+                    400,
+                    1.5,
+                    2.04,
+                    74,
+                    "PASS",
+                    "Clear span satisfies BS 5268-7 / TRADA C24 limit.")),
+            List.of(
+                new StockCuttingBarDto(
+                    "Stage 2: Floor",
+                    "47x100mm (2x4) C24",
+                    3600,
+                    2,
+                    List.of(
+                        new StockCutSegmentDto("1906mm", 1906, false),
+                        new StockCutSegmentDto("Noggin 353mm", 353, true)),
+                    1341,
+                    37.3)));
 
     DiyChecklistDto updatedChecklist =
         new DiyChecklistDto(
@@ -273,7 +298,8 @@ public abstract class BaseContractTest {
                     new BigDecimal("32"),
                     "lengths",
                     new BigDecimal("256.00"),
-                    "TimberCraft Supplies")),
+                    "TimberCraft Supplies",
+                    "Wall Framing")),
             List.of(
                 new BuildStageDto(
                     1,
@@ -303,7 +329,28 @@ public abstract class BaseContractTest {
                 12.0,
                 List.of(),
                 List.of()),
-            updatedChecklist);
+            updatedChecklist,
+            List.of(
+                new StructuralCheckDto(
+                    "Floor Joists",
+                    "47x100mm (2x4) C24",
+                    400,
+                    1.5,
+                    2.04,
+                    74,
+                    "PASS",
+                    "Clear span satisfies BS 5268-7 / TRADA C24 limit.")),
+            List.of(
+                new StockCuttingBarDto(
+                    "Stage 2: Floor",
+                    "47x100mm (2x4) C24",
+                    3600,
+                    2,
+                    List.of(
+                        new StockCutSegmentDto("1906mm", 1906, false),
+                        new StockCutSegmentDto("Noggin 353mm", 353, true)),
+                    1341,
+                    37.3)));
     when(projectService.updateProject(eq(PROJECT_ID), eq(USER_ID), any(CreateProjectRequest.class)))
         .thenReturn(updatedDetail);
     when(projectService.getProjectForUser(PROJECT_ID, USER_ID)).thenReturn(detail);

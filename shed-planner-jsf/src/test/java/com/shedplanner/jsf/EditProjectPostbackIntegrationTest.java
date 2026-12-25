@@ -92,12 +92,15 @@ class EditProjectPostbackIntegrationTest {
                     new BigDecimal("10"),
                     "lengths",
                     new BigDecimal("180.00"),
-                    "Merchant")),
+                    "Merchant",
+                    "Wall Framing")),
             List.of(),
             List.of(),
             new UkPlanningAssessmentDto(
                 false, "NOT_CHECKED", "Not checked", "", 2.6, 2.2, 7.2, List.of(), List.of()),
-            null);
+            null,
+            List.of(),
+            List.of());
 
     ProjectDetailDto updatedProject =
         new ProjectDetailDto(
@@ -122,7 +125,8 @@ class EditProjectPostbackIntegrationTest {
                     new BigDecimal("16"),
                     "lengths",
                     new BigDecimal("288.00"),
-                    "Merchant")),
+                    "Merchant",
+                    "Wall Framing")),
             List.of(),
             List.of(),
             new UkPlanningAssessmentDto(
@@ -137,7 +141,9 @@ class EditProjectPostbackIntegrationTest {
                     new PlanningRuleCheckDto(
                         "Overall Height Limit", "FAIL", "Max 2.50m", "2.70m exceeds limit")),
                 List.of()),
-            null);
+            null,
+            List.of(),
+            List.of());
 
     when(plannerServiceClient.getProject("tok", PROJECT_ID))
         .thenReturn(initialProject)
@@ -164,7 +170,7 @@ class EditProjectPostbackIntegrationTest {
           .contains("Design &amp; Visuals")
           .contains("Materials &amp; Cost")
           .contains("Cut List")
-          .contains("Planning &amp; Safety")
+          .contains("Planning &amp; Engineering")
           .contains("Build Guide &amp; Coach")
           .contains("tab-dot-disabled")
           .contains("plan-tab-muted")

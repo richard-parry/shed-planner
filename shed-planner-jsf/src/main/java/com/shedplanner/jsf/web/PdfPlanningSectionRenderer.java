@@ -14,14 +14,19 @@ import static com.shedplanner.jsf.web.PdfHtmlSupport.TR_OPEN;
 import static com.shedplanner.jsf.web.PdfHtmlSupport.UL_CLOSE;
 import static com.shedplanner.jsf.web.PdfHtmlSupport.appendHeaderRow;
 import static com.shedplanner.jsf.web.PdfHtmlSupport.appendSectionStart;
+import static com.shedplanner.jsf.web.PdfHtmlSupport.appendTd;
 import static com.shedplanner.jsf.web.PdfHtmlSupport.escapeXml;
 
 import com.shedplanner.jsf.dto.PlanningRuleCheckDto;
+import com.shedplanner.jsf.dto.StructuralCheckDto;
 import com.shedplanner.jsf.dto.UkPlanningAssessmentDto;
 import java.util.List;
+import java.util.Locale;
 
 /** Renders the UK planning permission (Class E) assessment section for PDF export. */
 final class PdfPlanningSectionRenderer {
+
+  private static final double CONTINUOUS_SPAN_EPSILON = 0.001;
 
   private PdfPlanningSectionRenderer() {}
 
@@ -47,6 +52,51 @@ final class PdfPlanningSectionRenderer {
     appendPlanningChecks(html, assessment.checks());
     appendAdvisoryNotes(html, assessment.advisoryNotes());
     html.append(SECTION_CLOSE);
+  }
+
+  static void appendStructuralChecks(StringBuilder html, List<StructuralCheckDto> checks) {
+    if (checks == null || checks.isEmpty()) {
+      return;
+    }
+    appendSectionStart(html, "Structural Span Screening (BS 5268-7 / TRADA C24)");
+    html.append("<table class=\"detail-table\">");
+    appendHeaderRow(
+        html,
+        "Member",
+        "Section Size",
+        "Centres",
+        "Span / Height",
+        "Max Span",
+        "Util.",
+        "Status",
+        "Notes");
+    html.append(TBODY_OPEN);
+    for (StructuralCheckDto check : checks) {
+      String spanLabel =
+          check.spanMeters() <= CONTINUOUS_SPAN_EPSILON
+              ? "Continuous"
+              : String.format(Locale.ROOT, "%.2fm", check.spanMeters());
+      String maxLabel = String.format(Locale.ROOT, "%.2fm", check.maxAllowableSpanMeters());
+      html.append(TR_OPEN)
+          .append("<td><strong>")
+          .append(escapeXml(check.member()))
+          .append("</strong>")
+          .append(TD_CLOSE);
+      appendTd(html, check.sectionSize());
+      appendTd(html, check.spacingMm() + "mm");
+      appendTd(html, spanLabel);
+      appendTd(html, maxLabel);
+      appendTd(html, check.utilizationPercent() + "%");
+      html.append("<td><span class=\"status-badge ")
+          .append(ruleStatusBadgeClass(check.status()))
+          .append("\">")
+          .append(escapeXml(check.status()))
+          .append(SPAN_CLOSE)
+          .append(TD_CLOSE);
+      appendTd(html, check.notes());
+      html.append(TR_CLOSE);
+    }
+    html.append(TBODY_CLOSE).append(TABLE_CLOSE).append(SECTION_CLOSE);
   }
 
   private static void appendPlanningChecks(StringBuilder html, List<PlanningRuleCheckDto> checks) {

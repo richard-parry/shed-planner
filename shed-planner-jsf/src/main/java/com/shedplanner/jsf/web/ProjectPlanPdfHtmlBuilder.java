@@ -52,6 +52,7 @@ public class ProjectPlanPdfHtmlBuilder {
     PdfVisualAndPlanningRenderer.appendElevations(html, project);
     PdfVisualAndPlanningRenderer.appendConceptVisual(html, visual);
     PdfPlanningSectionRenderer.appendUkPlanningAssessment(html, project.ukPlanningAssessment());
+    PdfPlanningSectionRenderer.appendStructuralChecks(html, project.structuralChecks());
     appendParameters(html, project.parameters());
     appendMaterials(html, project);
     appendCutList(html, project.cutList());

@@ -101,7 +101,9 @@ class ProjectWizardBeanTest {
                 List.of(),
                 List.of(),
                 null,
-                null));
+                null,
+                List.of(),
+                List.of()));
 
     assertThat(wizard.init()).isNull();
     assertThat(createProjectBean.getName()).isEqualTo("Custom Shed");
@@ -204,7 +206,9 @@ class ProjectWizardBeanTest {
                 List.of(),
                 List.of(),
                 null,
-                null));
+                null,
+                List.of(),
+                List.of()));
     templateBean.setSourceProjectId(PROJECT_ID.toString());
     wizard.onTemplateProjectSelected();
     assertThat(wizard.getSelectedPresetId()).isEmpty();

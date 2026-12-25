@@ -91,7 +91,7 @@ final class StockRunSplitter {
     for (TimberStockOptimizer.StockBar bar : bars) {
       int take = Math.min(bar.remainingMm / unit, needed - harvested);
       if (take > 0) {
-        bar.remainingMm -= take * unit;
+        bar.addNoggins(take, nogginLenMm, kerfMm);
         harvested += take;
         if (harvested >= needed) {
           break;
@@ -123,7 +123,9 @@ final class StockRunSplitter {
           bestTake = take;
         }
       }
-      bars.add(TimberStockOptimizer.StockBar.openedWithCut(bestStock, bestTake * unit));
+      bars.add(
+          TimberStockOptimizer.StockBar.openedWithNoggins(
+              bestStock, bestTake, nogginLenMm, kerfMm));
       left -= bestTake;
     }
   }

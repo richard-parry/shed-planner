@@ -75,7 +75,9 @@ class ProjectControllerTest {
                 List.of(),
                 List.of(),
                 null,
-                null));
+                null,
+                List.of(),
+                List.of()));
     when(projectService.getProjectForUser(PROJECT_ID, "u1"))
         .thenThrow(new ProjectNotFoundException("Not found"));
 
@@ -164,7 +166,9 @@ class ProjectControllerTest {
                 List.of(),
                 List.of(),
                 null,
-                null));
+                null,
+                List.of(),
+                List.of()));
 
     mockMvc
         .perform(

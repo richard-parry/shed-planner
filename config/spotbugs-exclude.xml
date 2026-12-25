@@ -59,7 +59,9 @@
             <Class name="com.shedplanner.jsf.web.GeminiSettingsBean"/>
             <Class name="com.shedplanner.jsf.web.ProjectChecklistBean"/>
             <Class name="com.shedplanner.jsf.web.ProjectCoachBean"/>
+            <Class name="com.shedplanner.jsf.web.ProjectEngineeringBean"/>
             <Class name="com.shedplanner.jsf.web.ProjectPlanBean"/>
+            <Class name="com.shedplanner.jsf.web.ProjectPlanCsvController"/>
             <Class name="com.shedplanner.jsf.web.ProjectPlanPdfController"/>
             <Class name="com.shedplanner.jsf.web.ProjectPlanPdfRenderer"/>
             <Class name="com.shedplanner.jsf.web.ProjectPreviewBean"/>

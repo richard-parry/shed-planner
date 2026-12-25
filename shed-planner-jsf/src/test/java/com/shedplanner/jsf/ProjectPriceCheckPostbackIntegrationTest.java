@@ -80,11 +80,14 @@ class ProjectPriceCheckPostbackIntegrationTest {
                         new BigDecimal("10"),
                         "lengths",
                         new BigDecimal("100.00"),
-                        "Local Timber")),
+                        "Local Timber",
+                        "Wall Framing")),
                 List.of(),
                 List.of(),
                 null,
-                null));
+                null,
+                List.of(),
+                List.of()));
     when(geminiServiceClient.getKeyStatus("tok"))
         .thenReturn(
             new GeminiKeyStatusDto(

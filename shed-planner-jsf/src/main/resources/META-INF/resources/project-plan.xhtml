@@ -47,6 +47,17 @@
                             <a id="downloadPdfLink"
                                href="#{request.contextPath}/projects/#{projectPlanBean.project.id()}/pdf"
                                class="btn btn-secondary">Download PDF</a>
+                            <details class="header-export-menu">
+                                <summary class="btn btn-secondary header-export-trigger">Export CSV &#9662;</summary>
+                                <div class="header-export-dropdown">
+                                    <a id="headerMaterialsCsvLink"
+                                       href="#{request.contextPath}/projects/#{projectPlanBean.project.id()}/materials.csv"
+                                       class="menu-item">Shopping List (CSV)</a>
+                                    <a id="headerCutListCsvLink"
+                                       href="#{request.contextPath}/projects/#{projectPlanBean.project.id()}/cut-list.csv"
+                                       class="menu-item">Cut List (CSV)</a>
+                                </div>
+                            </details>
                             <h:link outcome="/projects.xhtml" value="Back to Projects" styleClass="btn btn-secondary"/>
                         </div>
                     </section>
@@ -90,7 +101,7 @@
                                 aria-controls="panel-planning"
                                 data-tab="planning"
                                 onclick="activatePlanTab('planning', true)">
-                            <span>Planning &amp; Safety</span>
+                            <span>Planning &amp; Engineering</span>
                             <ui:fragment rendered="#{projectPlanBean.planningTabIndicatorState eq 'fail'}">
                                 <span class="tab-dot tab-dot-fail"
                                       title="Planning permission likely required"
@@ -305,41 +316,446 @@
 
                 <h:panelGroup rendered="#{projectPlanBean.project != null}">
                     <section class="card">
-                        <h2>Materials Required</h2>
+                        <div class="plan-header">
+                            <div>
+                                <h2 style="margin: 0;">Materials &amp; Shopping List</h2>
+                                <p class="welcome-subtitle no-print">
+                                    Group by build category or supplier, tick off purchases, or test your own supplier prices.
+                                </p>
+                            </div>
+                            <a id="downloadMaterialsCsvLink"
+                               href="#{request.contextPath}/projects/#{projectPlanBean.project.id()}/materials.csv"
+                               class="btn btn-secondary no-print">Download Shopping List (CSV)</a>
+                        </div>
+
                         <h:panelGroup rendered="#{empty projectPlanBean.project.materials()}">
                             <p class="empty-state">No materials listed for this project yet.</p>
                         </h:panelGroup>
+
                         <h:panelGroup rendered="#{not empty projectPlanBean.project.materials()}">
-                            <table class="detail-table">
-                                <thead>
-                                    <tr>
-                                        <th>Material</th>
-                                        <th>Quantity</th>
-                                        <th>Unit</th>
-                                        <th>Est. Cost</th>
-                                        <th>Suggested Supplier</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <ui:repeat value="#{projectPlanBean.project.materials()}" var="mat">
-                                        <tr>
-                                            <td>#{mat.name()}</td>
-                                            <td>#{mat.quantity()}</td>
-                                            <td>#{mat.unit()}</td>
-                                            <td>#{mat.estimatedCost()}</td>
-                                            <td>#{mat.suggestedSupplier()}</td>
-                                        </tr>
-                                    </ui:repeat>
-                                </tbody>
-                                <tfoot>
-                                    <tr>
-                                        <td colspan="3"><strong>Total Estimated Cost</strong></td>
-                                        <td colspan="2"><strong>#{projectPlanBean.totalEstimatedCost}</strong></td>
-                                    </tr>
-                                </tfoot>
-                            </table>
+                            <div class="materials-toolbar no-print">
+                                <div class="view-toggle-group" role="group" aria-label="Materials grouping view">
+                                    <button type="button"
+                                            id="materialsViewCategoryBtn"
+                                            class="view-toggle-btn view-toggle-active"
+                                            data-view="category"
+                                            onclick="switchMaterialsView('category')">By Build Category</button>
+                                    <button type="button"
+                                            id="materialsViewSupplierBtn"
+                                            class="view-toggle-btn"
+                                            data-view="supplier"
+                                            onclick="switchMaterialsView('supplier')">By Supplier</button>
+                                </div>
+                                <button type="button"
+                                        id="toggleCustomPricesBtn"
+                                        class="btn btn-secondary"
+                                        aria-expanded="false"
+                                        onclick="toggleCustomPriceMode()">Use Your Own Supplier Prices</button>
+                            </div>
+
+                            <div id="customPricesToolbar" class="custom-prices-banner no-print" hidden="hidden">
+                                <div class="custom-prices-stats">
+                                    <div>
+                                        <span class="planning-metric-label">Plan Estimate</span>
+                                        <strong id="planBaselineTotalText"
+                                                data-baseline="#{projectPlanBean.totalEstimatedCost}">&#163;#{projectPlanBean.totalEstimatedCost}</strong>
+                                    </div>
+                                    <div>
+                                        <span class="planning-metric-label">Your Custom Total</span>
+                                        <strong id="customGrandTotalText">&#163;#{projectPlanBean.totalEstimatedCost}</strong>
+                                    </div>
+                                    <div>
+                                        <span class="planning-metric-label">Difference</span>
+                                        <strong id="customVarianceText" class="price-diff-even">&#163;0.00</strong>
+                                    </div>
+                                </div>
+                                <button type="button"
+                                        id="resetCustomPricesBtn"
+                                        class="btn btn-secondary"
+                                        onclick="resetCustomPrices()">Reset to Plan Estimates</button>
+                            </div>
+
+                            <!-- View A: By Build Category -->
+                            <div id="materialsByCategoryView" class="materials-view-pane materials-view-active">
+                                <ui:repeat value="#{projectEngineeringBean.materialsByCategory}" var="catGroup">
+                                    <details class="material-group-card" open="open" data-group-kind="category" data-group-title="#{catGroup.title()}">
+                                        <summary class="material-group-summary">
+                                            <span class="material-group-title-wrap">
+                                                <strong>#{catGroup.title()}</strong>
+                                                <span class="material-group-count">#{catGroup.itemCount()} item#{catGroup.itemCount() eq 1 ? '' : 's'}</span>
+                                            </span>
+                                            <strong class="material-group-subtotal"
+                                                    data-group-subtotal="true"
+                                                    data-default-subtotal="#{catGroup.subtotal()}">&#163;#{catGroup.subtotal()}</strong>
+                                        </summary>
+                                        <div class="table-scroll">
+                                            <table class="detail-table material-group-table">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Material</th>
+                                                        <th>Qty</th>
+                                                        <th>Unit Price (&#163;)</th>
+                                                        <th>Line Total (&#163;)</th>
+                                                        <th>Suggested Supplier</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <ui:repeat value="#{catGroup.items()}" var="mat">
+                                                        <tr class="material-calc-row"
+                                                            data-item-key="#{mat.itemKey()}"
+                                                            data-qty="#{mat.quantity()}"
+                                                            data-default-unit="#{mat.unitPrice()}"
+                                                            data-default-total="#{mat.estimatedCost()}">
+                                                            <td>#{mat.name()}</td>
+                                                            <td>#{mat.quantity()} #{mat.unit()}</td>
+                                                            <td class="unit-price-cell">
+                                                                <span class="unit-price-static">&#163;#{mat.unitPrice()}</span>
+                                                                <input type="number"
+                                                                       step="0.01"
+                                                                       min="0"
+                                                                       class="custom-price-input no-print"
+                                                                       data-item-key="#{mat.itemKey()}"
+                                                                       value="#{mat.unitPrice()}"
+                                                                       aria-label="Custom unit price for #{mat.name()}"
+                                                                       oninput="onCustomPriceInput(this)"/>
+                                                            </td>
+                                                            <td class="line-total-cell">&#163;#{mat.estimatedCost()}</td>
+                                                            <td>#{mat.suggestedSupplier()}</td>
+                                                        </tr>
+                                                    </ui:repeat>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </details>
+                                </ui:repeat>
+                            </div>
+
+                            <!-- View B: By Supplier -->
+                            <div id="materialsBySupplierView" class="materials-view-pane no-print" hidden="hidden">
+                                <div class="shopping-toolbar">
+                                    <span id="shoppingProgressPill" class="checklist-progress-pill">0 / #{projectPlanBean.project.materials().size()} purchased</span>
+                                    <button type="button"
+                                            class="btn btn-secondary"
+                                            onclick="clearShoppingTicks()">Clear Ticks</button>
+                                </div>
+                                <ui:repeat value="#{projectEngineeringBean.materialsBySupplier}" var="supGroup">
+                                    <details class="material-group-card" open="open" data-group-kind="supplier" data-group-title="#{supGroup.title()}">
+                                        <summary class="material-group-summary">
+                                            <span class="material-group-title-wrap">
+                                                <strong>#{supGroup.title()}</strong>
+                                                <span class="material-group-count">#{supGroup.itemCount()} item#{supGroup.itemCount() eq 1 ? '' : 's'}</span>
+                                            </span>
+                                            <strong class="material-group-subtotal"
+                                                    data-group-subtotal="true"
+                                                    data-default-subtotal="#{supGroup.subtotal()}">&#163;#{supGroup.subtotal()}</strong>
+                                        </summary>
+                                        <div class="table-scroll">
+                                            <table class="detail-table material-group-table">
+                                                <thead>
+                                                    <tr>
+                                                        <th style="width: 48px;">Bought</th>
+                                                        <th>Material</th>
+                                                        <th>Qty</th>
+                                                        <th>Unit Price (&#163;)</th>
+                                                        <th>Line Total (&#163;)</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <ui:repeat value="#{supGroup.items()}" var="mat">
+                                                        <tr class="material-calc-row shopping-row"
+                                                            data-item-key="#{mat.itemKey()}"
+                                                            data-qty="#{mat.quantity()}"
+                                                            data-default-unit="#{mat.unitPrice()}"
+                                                            data-default-total="#{mat.estimatedCost()}">
+                                                            <td>
+                                                                <input type="checkbox"
+                                                                       class="shopping-tick"
+                                                                       data-item-key="#{mat.itemKey()}"
+                                                                       aria-label="Mark #{mat.name()} purchased"
+                                                                       onchange="onShoppingTick(this)"/>
+                                                            </td>
+                                                            <td>
+                                                                <span class="shopping-item-name">#{mat.name()}</span>
+                                                                <span class="material-cat-pill">#{mat.category()}</span>
+                                                            </td>
+                                                            <td>#{mat.quantity()} #{mat.unit()}</td>
+                                                            <td class="unit-price-cell">
+                                                                <span class="unit-price-static">&#163;#{mat.unitPrice()}</span>
+                                                                <input type="number"
+                                                                       step="0.01"
+                                                                       min="0"
+                                                                       class="custom-price-input no-print"
+                                                                       data-item-key="#{mat.itemKey()}"
+                                                                       value="#{mat.unitPrice()}"
+                                                                       aria-label="Custom unit price for #{mat.name()}"
+                                                                       oninput="onCustomPriceInput(this)"/>
+                                                            </td>
+                                                            <td class="line-total-cell">&#163;#{mat.estimatedCost()}</td>
+                                                        </tr>
+                                                    </ui:repeat>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </details>
+                                </ui:repeat>
+                            </div>
+
+                            <div class="materials-grand-total-bar">
+                                <div>
+                                    <span class="materials-grand-label">Total Estimated Cost</span>
+                                    <strong id="materialsFooterTotal">&#163;#{projectPlanBean.totalEstimatedCost}</strong>
+                                </div>
+                                <div id="materialsFooterCustomNote" class="materials-footer-note" hidden="hidden">
+                                    Plan estimate: &#163;#{projectPlanBean.totalEstimatedCost} (using your custom supplier prices)
+                                </div>
+                            </div>
                         </h:panelGroup>
                     </section>
+
+                    <script type="text/javascript">
+                        //<![CDATA[
+                        (function () {
+                            var dashboard = document.getElementById('planDashboard');
+                            var projectId = dashboard ? (dashboard.getAttribute('data-project-id') || '') : '';
+                            var viewKey = projectId ? 'shed-materials-view:' + projectId : '';
+                            var priceKey = projectId ? 'shed-custom-prices:' + projectId : '';
+                            var shoppingKey = projectId ? 'shed-shopping:' + projectId : '';
+                            var customMode = false;
+
+                            function readJson(store, key, fallback) {
+                                if (!key) { return fallback; }
+                                try {
+                                    var raw = store.getItem(key);
+                                    return raw ? JSON.parse(raw) : fallback;
+                                } catch (e) {
+                                    return fallback;
+                                }
+                            }
+
+                            function writeJson(store, key, value) {
+                                if (!key) { return; }
+                                try {
+                                    store.setItem(key, JSON.stringify(value));
+                                } catch (e) {
+                                    // Ignore storage restrictions.
+                                }
+                            }
+
+                            function formatGbp(val) {
+                                var n = isFinite(val) ? val : 0;
+                                return '\u00A3' + n.toFixed(2);
+                            }
+
+                            function getBaselineTotal() {
+                                var el = document.getElementById('planBaselineTotalText');
+                                var parsed = el ? parseFloat(el.getAttribute('data-baseline')) : 0;
+                                return isFinite(parsed) ? parsed : 0;
+                            }
+
+                            function recalculateTotals() {
+                                var overrides = readJson(window.localStorage, priceKey, {});
+                                var hasOverride = false;
+                                var views = [
+                                    document.getElementById('materialsByCategoryView'),
+                                    document.getElementById('materialsBySupplierView')
+                                ];
+                                var grandTotal = 0;
+
+                                for (var v = 0; v < views.length; v++) {
+                                    var viewEl = views[v];
+                                    if (!viewEl) { continue; }
+                                    var viewTotal = 0;
+                                    var cards = viewEl.querySelectorAll('.material-group-card');
+                                    for (var c = 0; c < cards.length; c++) {
+                                        var card = cards[c];
+                                        var groupTotal = 0;
+                                        var rows = card.querySelectorAll('.material-calc-row');
+                                        for (var r = 0; r < rows.length; r++) {
+                                            var row = rows[r];
+                                            var key = row.getAttribute('data-item-key');
+                                            var qty = parseFloat(row.getAttribute('data-qty')) || 0;
+                                            var defUnit = parseFloat(row.getAttribute('data-default-unit')) || 0;
+                                            var defTotal = parseFloat(row.getAttribute('data-default-total')) || 0;
+                                            var unit = defUnit;
+                                            var lineTotal = defTotal;
+                                            if (Object.prototype.hasOwnProperty.call(overrides, key)) {
+                                                var ov = parseFloat(overrides[key]);
+                                                if (isFinite(ov) && ov >= 0) {
+                                                    unit = ov;
+                                                    lineTotal = qty > 0 ? qty * ov : ov;
+                                                    if (Math.abs(ov - defUnit) > 0.004) {
+                                                        hasOverride = true;
+                                                    }
+                                                }
+                                            }
+                                            var staticEl = row.querySelector('.unit-price-static');
+                                            if (staticEl) { staticEl.textContent = formatGbp(unit); }
+                                            var totalEl = row.querySelector('.line-total-cell');
+                                            if (totalEl) { totalEl.textContent = formatGbp(lineTotal); }
+                                            groupTotal += lineTotal;
+                                        }
+                                        var subEl = card.querySelector('[data-group-subtotal="true"]');
+                                        if (subEl) { subEl.textContent = formatGbp(groupTotal); }
+                                        viewTotal += groupTotal;
+                                    }
+                                    if (v === 0) { grandTotal = viewTotal; }
+                                }
+
+                                var baseline = getBaselineTotal();
+                                var diff = grandTotal - baseline;
+                                var footerTotal = document.getElementById('materialsFooterTotal');
+                                if (footerTotal) { footerTotal.textContent = formatGbp(grandTotal); }
+                                var customTotalEl = document.getElementById('customGrandTotalText');
+                                if (customTotalEl) { customTotalEl.textContent = formatGbp(grandTotal); }
+                                var varEl = document.getElementById('customVarianceText');
+                                if (varEl) {
+                                    if (diff > 0.004) {
+                                        varEl.textContent = '+' + formatGbp(diff);
+                                        varEl.className = 'price-diff-up';
+                                    } else if (diff < -0.004) {
+                                        varEl.textContent = '-' + formatGbp(Math.abs(diff));
+                                        varEl.className = 'price-diff-down';
+                                    } else {
+                                        varEl.textContent = formatGbp(0);
+                                        varEl.className = 'price-diff-even';
+                                    }
+                                }
+                                var noteEl = document.getElementById('materialsFooterCustomNote');
+                                if (noteEl) { noteEl.hidden = !hasOverride; }
+                            }
+
+                            function syncInputsFromStorage() {
+                                var overrides = readJson(window.localStorage, priceKey, {});
+                                var inputs = document.querySelectorAll('.custom-price-input');
+                                for (var i = 0; i < inputs.length; i++) {
+                                    var inp = inputs[i];
+                                    var key = inp.getAttribute('data-item-key');
+                                    var row = inp.closest('.material-calc-row');
+                                    var defUnit = row ? (parseFloat(row.getAttribute('data-default-unit')) || 0) : 0;
+                                    if (Object.prototype.hasOwnProperty.call(overrides, key)) {
+                                        inp.value = parseFloat(overrides[key]).toFixed(2);
+                                    } else {
+                                        inp.value = defUnit.toFixed(2);
+                                    }
+                                }
+                            }
+
+                            window.switchMaterialsView = function (viewName) {
+                                var target = viewName === 'supplier' ? 'supplier' : 'category';
+                                var catView = document.getElementById('materialsByCategoryView');
+                                var supView = document.getElementById('materialsBySupplierView');
+                                var catBtn = document.getElementById('materialsViewCategoryBtn');
+                                var supBtn = document.getElementById('materialsViewSupplierBtn');
+                                if (catView) {
+                                    catView.hidden = target !== 'category';
+                                    catView.classList.toggle('materials-view-active', target === 'category');
+                                }
+                                if (supView) {
+                                    supView.hidden = target !== 'supplier';
+                                    supView.classList.toggle('materials-view-active', target === 'supplier');
+                                }
+                                if (catBtn) { catBtn.classList.toggle('view-toggle-active', target === 'category'); }
+                                if (supBtn) { supBtn.classList.toggle('view-toggle-active', target === 'supplier'); }
+                                writeJson(window.sessionStorage, viewKey, target);
+                            };
+
+                            window.toggleCustomPriceMode = function (forceState) {
+                                customMode = typeof forceState === 'boolean' ? forceState : !customMode;
+                                var panel = document.getElementById('panel-materials');
+                                var toolbar = document.getElementById('customPricesToolbar');
+                                var btn = document.getElementById('toggleCustomPricesBtn');
+                                if (panel) { panel.classList.toggle('custom-price-mode', customMode); }
+                                if (toolbar) { toolbar.hidden = !customMode; }
+                                if (btn) { btn.setAttribute('aria-expanded', customMode ? 'true' : 'false'); }
+                            };
+
+                            window.onCustomPriceInput = function (input) {
+                                var key = input.getAttribute('data-item-key');
+                                var val = parseFloat(input.value);
+                                var overrides = readJson(window.localStorage, priceKey, {});
+                                if (isFinite(val) && val >= 0) {
+                                    overrides[key] = val;
+                                } else {
+                                    delete overrides[key];
+                                }
+                                writeJson(window.localStorage, priceKey, overrides);
+                                var allInputs = document.querySelectorAll('.custom-price-input[data-item-key="' + key + '"]');
+                                for (var i = 0; i < allInputs.length; i++) {
+                                    if (allInputs[i] !== input) {
+                                        allInputs[i].value = input.value;
+                                    }
+                                }
+                                recalculateTotals();
+                            };
+
+                            window.resetCustomPrices = function () {
+                                writeJson(window.localStorage, priceKey, {});
+                                syncInputsFromStorage();
+                                recalculateTotals();
+                            };
+
+                            function updateShoppingProgress() {
+                                var ticks = document.querySelectorAll('.shopping-tick');
+                                var done = 0;
+                                for (var i = 0; i < ticks.length; i++) {
+                                    if (ticks[i].checked) { done++; }
+                                }
+                                var pill = document.getElementById('shoppingProgressPill');
+                                if (pill) {
+                                    pill.textContent = done + ' / ' + ticks.length + ' purchased';
+                                }
+                            }
+
+                            window.onShoppingTick = function (checkbox) {
+                                var key = checkbox.getAttribute('data-item-key');
+                                var state = readJson(window.localStorage, shoppingKey, {});
+                                if (checkbox.checked) {
+                                    state[key] = true;
+                                } else {
+                                    delete state[key];
+                                }
+                                writeJson(window.localStorage, shoppingKey, state);
+                                var row = checkbox.closest('.shopping-row');
+                                if (row) { row.classList.toggle('shopping-item-done', checkbox.checked); }
+                                updateShoppingProgress();
+                            };
+
+                            window.clearShoppingTicks = function () {
+                                writeJson(window.localStorage, shoppingKey, {});
+                                var ticks = document.querySelectorAll('.shopping-tick');
+                                for (var i = 0; i < ticks.length; i++) {
+                                    ticks[i].checked = false;
+                                    var row = ticks[i].closest('.shopping-row');
+                                    if (row) { row.classList.remove('shopping-item-done'); }
+                                }
+                                updateShoppingProgress();
+                            };
+
+                            function restoreShoppingTicks() {
+                                var state = readJson(window.localStorage, shoppingKey, {});
+                                var ticks = document.querySelectorAll('.shopping-tick');
+                                for (var i = 0; i < ticks.length; i++) {
+                                    var key = ticks[i].getAttribute('data-item-key');
+                                    var checked = !!state[key];
+                                    ticks[i].checked = checked;
+                                    var row = ticks[i].closest('.shopping-row');
+                                    if (row) { row.classList.toggle('shopping-item-done', checked); }
+                                }
+                                updateShoppingProgress();
+                            }
+
+                            var savedView = readJson(window.sessionStorage, viewKey, 'category');
+                            window.switchMaterialsView(savedView);
+                            syncInputsFromStorage();
+                            var initialOverrides = readJson(window.localStorage, priceKey, {});
+                            if (Object.keys(initialOverrides).length > 0) {
+                                window.toggleCustomPriceMode(true);
+                            }
+                            recalculateTotals();
+                            restoreShoppingTicks();
+                        })();
+                        //]]>
+                    </script>
                 </h:panelGroup>
 
                 <h:panelGroup rendered="#{projectPlanBean.project != null or facesContext.postback}">
@@ -506,9 +922,77 @@
                      aria-labelledby="tab-cutlist"
                      data-tab-panel="cutlist">
 
+                <h:panelGroup rendered="#{projectPlanBean.project != null and projectEngineeringBean.hasStockCuttingBars}">
+                    <section class="card">
+                        <div class="plan-header">
+                            <div>
+                                <h2 style="margin: 0;">Stock-Length Cutting &amp; Nesting Plan</h2>
+                                <p class="welcome-subtitle">
+                                    Visual bar layouts showing primary timber cuts, harvested offcut noggins, and remaining waste per UK stock length.
+                                </p>
+                            </div>
+                            <div class="stock-bar-legend">
+                                <span class="legend-item"><span class="legend-swatch swatch-primary"></span>Primary Cut</span>
+                                <span class="legend-item"><span class="legend-swatch swatch-noggin"></span>Offcut Noggin</span>
+                                <span class="legend-item"><span class="legend-swatch swatch-waste"></span>Offcut / Waste</span>
+                            </div>
+                        </div>
+
+                        <ui:repeat value="#{projectEngineeringBean.stockCuttingGroups}" var="group">
+                            <div class="stock-nesting-group">
+                                <div class="stock-nesting-header">
+                                    <div>
+                                        <strong>#{group.stage()}</strong> &#8212; #{group.material()}
+                                    </div>
+                                    <div class="stock-nesting-meta">
+                                        <span>#{group.totalBars()} stock bar#{group.totalBars() eq 1 ? '' : 's'}</span>
+                                        <span>#{group.totalStockMetersLabel()}</span>
+                                        <span class="status-badge status-neutral">#{group.averageWastePercentLabel()}</span>
+                                    </div>
+                                </div>
+                                <ui:repeat value="#{group.bars()}" var="bar">
+                                    <div class="stock-bar-row">
+                                        <div class="stock-bar-label">
+                                            <strong>#{bar.barCount()}&#215;</strong> #{bar.stockLengthLabel()}
+                                        </div>
+                                        <div class="stock-bar-visual">
+                                            <div class="stock-bar-track" role="img" aria-label="#{bar.barCount()} times #{bar.stockLengthLabel()}: #{bar.cutsSummary()}">
+                                                <ui:repeat value="#{bar.segments()}" var="seg">
+                                                    <div class="stock-bar-seg #{seg.offcutNoggin() ? 'stock-bar-seg-noggin' : 'stock-bar-seg-primary'}"
+                                                         style="width: #{seg.widthPercentCss()};"
+                                                         title="#{seg.tooltip()}">
+                                                        <ui:fragment rendered="#{seg.showInlineLabel()}">
+                                                            <span>#{seg.label()}</span>
+                                                        </ui:fragment>
+                                                    </div>
+                                                </ui:repeat>
+                                                <ui:fragment rendered="#{bar.wasteMm() gt 0}">
+                                                    <div class="stock-bar-waste"
+                                                         style="width: #{bar.wasteWidthPercentCss()};"
+                                                         title="Remaining offcut: #{bar.wasteMm()}mm (#{bar.wastePercentLabel()})">
+                                                        <ui:fragment rendered="#{bar.showWasteInlineLabel()}">
+                                                            <span>#{bar.wasteMm()}mm</span>
+                                                        </ui:fragment>
+                                                    </div>
+                                                </ui:fragment>
+                                            </div>
+                                            <div class="stock-bar-caption">#{bar.cutsSummary()}</div>
+                                        </div>
+                                    </div>
+                                </ui:repeat>
+                            </div>
+                        </ui:repeat>
+                    </section>
+                </h:panelGroup>
+
                 <h:panelGroup rendered="#{projectPlanBean.project != null}">
                     <section class="card">
-                        <h2>Cut List</h2>
+                        <div class="plan-header">
+                            <h2 style="margin: 0;">Cut List</h2>
+                            <a id="downloadCutListCsvLink"
+                               href="#{request.contextPath}/projects/#{projectPlanBean.project.id()}/cut-list.csv"
+                               class="btn btn-secondary no-print">Download Cut List (CSV)</a>
+                        </div>
                         <h:panelGroup rendered="#{empty projectPlanBean.project.cutList()}">
                             <p class="empty-state">No cut list items generated for this project yet.</p>
                         </h:panelGroup>
@@ -618,6 +1102,62 @@
                                     styleClass="btn btn-primary">
                                 <f:param name="editId" value="#{projectPlanBean.project.id()}"/>
                             </h:link>
+                        </div>
+                    </section>
+                </h:panelGroup>
+
+                <h:panelGroup rendered="#{projectPlanBean.project != null and projectEngineeringBean.hasStructuralChecks}">
+                    <section class="card">
+                        <div class="plan-header">
+                            <div>
+                                <h3 style="margin: 0;">Structural Span Checks (&#8220;Will it stand up?&#8221;)</h3>
+                                <p class="welcome-subtitle">
+                                    Preliminary BS 5268-7 / TRADA Eurocode 5 C24 member screening based on your shed dimensions and spacing.
+                                </p>
+                            </div>
+                            <span class="#{projectEngineeringBean.structuralChecksSummaryCssClass}">
+                                #{projectEngineeringBean.structuralChecksSummaryLabel}
+                            </span>
+                        </div>
+                        <div class="table-scroll" style="margin-top: 0.75rem;">
+                            <table class="detail-table">
+                                <thead>
+                                    <tr>
+                                        <th>Member</th>
+                                        <th>Section Size</th>
+                                        <th>Centres</th>
+                                        <th>Span / Height</th>
+                                        <th>Max Allowable</th>
+                                        <th>Utilization</th>
+                                        <th>Status</th>
+                                        <th>Engineering Notes</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <ui:repeat value="#{projectPlanBean.project.structuralChecks()}" var="sc">
+                                        <tr>
+                                            <td><strong>#{sc.member()}</strong></td>
+                                            <td>#{sc.sectionSize()}</td>
+                                            <td>#{sc.spacingMm()}mm</td>
+                                            <td>#{projectEngineeringBean.formatStructuralSpan(sc.spanMeters())}</td>
+                                            <td>#{sc.maxAllowableSpanMeters()}m</td>
+                                            <td class="util-bar-cell">
+                                                <div class="util-bar-wrap">
+                                                    <div class="util-bar-track">
+                                                        <div class="util-bar-fill #{projectEngineeringBean.structuralUtilCssClass(sc.utilizationPercent())}"
+                                                             style="width: #{sc.utilizationPercent() gt 100 ? 100 : sc.utilizationPercent()}%;"></div>
+                                                    </div>
+                                                    <span class="util-bar-text">#{sc.utilizationPercent()}%</span>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <span class="#{sc.status() eq 'PASS' ? 'status-badge status-pass' : 'status-badge status-advisory'}">#{sc.status()}</span>
+                                            </td>
+                                            <td>#{sc.notes()}</td>
+                                        </tr>
+                                    </ui:repeat>
+                                </tbody>
+                            </table>
                         </div>
                     </section>
                 </h:panelGroup>

@@ -113,6 +113,20 @@ public record ShedCalculationResult(
 
   public record StockLengthAllocation(int stockLengthMm, int count) {}
 
+  public record StockBarPattern(
+      int stockLengthMm,
+      int barCount,
+      List<Integer> primaryCutsMm,
+      int nogginCount,
+      int nogginLengthMm,
+      int wasteMm,
+      double wastePercent) {
+
+    public StockBarPattern {
+      primaryCutsMm = primaryCutsMm == null ? List.of() : List.copyOf(primaryCutsMm);
+    }
+  }
+
   public record TimberFramePlan(
       String timberLabel,
       List<StockLengthAllocation> stockAllocations,
@@ -125,10 +139,12 @@ public record ShedCalculationResult(
       int nogginLengthMm,
       double reusableOffcutM,
       double wasteMeters,
-      double wastePercent) {
+      double wastePercent,
+      List<StockBarPattern> barPatterns) {
 
     public TimberFramePlan {
       stockAllocations = stockAllocations == null ? List.of() : List.copyOf(stockAllocations);
+      barPatterns = barPatterns == null ? List.of() : List.copyOf(barPatterns);
     }
 
     public String formatStockSummary() {

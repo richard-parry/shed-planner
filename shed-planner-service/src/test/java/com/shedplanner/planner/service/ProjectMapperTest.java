@@ -51,6 +51,12 @@ class ProjectMapperTest {
     assertThat(detail.sideViewSvg()).isEqualTo("<svg id='side'/>");
     assertThat(detail.parameters()).hasSize(1);
     assertThat(detail.materials()).hasSize(1);
+    assertThat(detail.materials().get(0).category()).isEqualTo("Wall Framing");
+    assertThat(detail.structuralChecks()).isNotEmpty();
+    assertThat(detail.structuralChecks())
+        .extracting("member")
+        .contains("Floor Joists", "Wall Studs", "Door Header / Lintel");
+    assertThat(detail.stockCuttingBars()).isNotEmpty();
     assertThat(detail.stages()).hasSize(1);
     assertThat(detail.stages().get(0).materials()).hasSize(1);
     assertThat(detail.stages().get(0).materials().get(0).name()).isEqualTo("Blocks");

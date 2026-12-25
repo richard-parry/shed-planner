@@ -17,12 +17,16 @@ public record ProjectDetailDto(
     List<BuildStageDto> stages,
     List<CutListItemDto> cutList,
     UkPlanningAssessmentDto ukPlanningAssessment,
-    DiyChecklistDto diyChecklist) {
+    DiyChecklistDto diyChecklist,
+    List<StructuralCheckDto> structuralChecks,
+    List<StockCuttingBarDto> stockCuttingBars) {
 
   public ProjectDetailDto {
     parameters = parameters == null ? List.of() : List.copyOf(parameters);
     materials = materials == null ? List.of() : List.copyOf(materials);
     stages = stages == null ? List.of() : List.copyOf(stages);
     cutList = cutList == null ? List.of() : List.copyOf(cutList);
+    structuralChecks = structuralChecks == null ? List.of() : List.copyOf(structuralChecks);
+    stockCuttingBars = stockCuttingBars == null ? List.of() : List.copyOf(stockCuttingBars);
   }
 }
