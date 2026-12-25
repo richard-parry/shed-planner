@@ -11,6 +11,7 @@ import com.shedplanner.jsf.dto.PlanningRuleCheckDto;
 import com.shedplanner.jsf.dto.ProjectDetailDto;
 import com.shedplanner.jsf.dto.ProjectParameterDto;
 import com.shedplanner.jsf.dto.ProjectVisualDto;
+import com.shedplanner.jsf.dto.ProjectVisualViewDto;
 import com.shedplanner.jsf.dto.StageDiagramDto;
 import com.shedplanner.jsf.dto.StageMaterialDto;
 import com.shedplanner.jsf.dto.UkPlanningAssessmentDto;
@@ -83,10 +84,86 @@ class ProjectPlanPdfHtmlBuilderTest {
         .contains("instruction-bullet")
         .contains("instruction-paragraph")
         .contains("Materials Required for This Stage")
+        .contains("stage-diagram-grid")
         .contains("Foundation Layout (SVG)")
         .contains("Notes (TEXT)")
         .contains("&lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt;")
         .doesNotContain("<script>");
+
+    ProjectDetailDto singleDiagramProject =
+        new ProjectDetailDto(
+            PROJECT_ID,
+            "u1",
+            "Single Diagram Shed",
+            "Single",
+            Instant.parse("2026-01-15T10:00:00Z"),
+            null,
+            null,
+            List.of(),
+            List.of(),
+            List.of(
+                new BuildStageDto(
+                    1,
+                    "Base",
+                    "Overview:\nBuild.",
+                    List.of(),
+                    List.of(
+                        new StageDiagramDto(
+                            "Base Layout",
+                            "SVG",
+                            "<svg viewBox='0 0 260 120'><rect x='5' y='5' width='50' height='40'/></svg>")))),
+            List.of(),
+            new UkPlanningAssessmentDto(
+                false, "NOT_CHECKED", "N/A", "N/A", 2.0, 2.0, 4.0, List.of(), List.of()),
+            null);
+    assertThat(builder.buildXhtml(singleDiagramProject, null))
+        .contains("class=\"diagram-box\"")
+        .doesNotContain("class=\"stage-diagram-grid\"");
+
+    ProjectDetailDto fourWallProject =
+        new ProjectDetailDto(
+            PROJECT_ID,
+            "u1",
+            "Four Wall Shed",
+            "Walls",
+            Instant.parse("2026-01-15T10:00:00Z"),
+            null,
+            null,
+            List.of(),
+            List.of(),
+            List.of(
+                new BuildStageDto(
+                    3,
+                    "Walls",
+                    "Overview:\nBuild 4 walls.",
+                    List.of(),
+                    List.of(
+                        new StageDiagramDto(
+                            "Front Wall Frame",
+                            "SVG",
+                            "<svg viewBox='0 0 260 132'><rect x='5' y='5' width='50' height='40'/></svg>"),
+                        new StageDiagramDto(
+                            "Back Wall Frame",
+                            "SVG",
+                            "<svg viewBox='0 0 260 132'><rect x='5' y='5' width='50' height='40'/></svg>"),
+                        new StageDiagramDto(
+                            "Left Side Wall Frame",
+                            "SVG",
+                            "<svg viewBox='0 0 260 132'><rect x='5' y='5' width='50' height='40'/></svg>"),
+                        new StageDiagramDto(
+                            "Right Side Wall Frame",
+                            "SVG",
+                            "<svg viewBox='0 0 260 132'><rect x='5' y='5' width='50' height='40'/></svg>")))),
+            List.of(),
+            new UkPlanningAssessmentDto(
+                false, "NOT_CHECKED", "N/A", "N/A", 2.0, 2.0, 4.0, List.of(), List.of()),
+            null);
+    assertThat(builder.buildXhtml(fourWallProject, null))
+        .contains("stage-diagram-grid")
+        .contains("Front Wall Frame (SVG)")
+        .contains("Back Wall Frame (SVG)")
+        .contains("Left Side Wall Frame (SVG)")
+        .contains("Right Side Wall Frame (SVG)");
   }
 
   @Test
@@ -153,6 +230,42 @@ class ProjectPlanPdfHtmlBuilderTest {
     assertThat(
             builder.buildXhtml(createFullProject("LIKELY_PERMITTED_DEVELOPMENT"), unsupportedMime))
         .doesNotContain("Concept Visualization");
+
+    ProjectVisualDto multiView =
+        new ProjectVisualDto(
+            PROJECT_ID,
+            "image/png",
+            PNG_1X1,
+            "Garden",
+            "16:9",
+            "gemini-nano-banana-2.1",
+            Instant.now(),
+            List.of(
+                new ProjectVisualViewDto(
+                    "exterior_front_angle",
+                    "Front Three-Quarter Exterior",
+                    "EXTERIOR",
+                    "image/png",
+                    PNG_1X1),
+                new ProjectVisualViewDto(
+                    "exterior_rear_side",
+                    "Rear & Opposite Side Exterior",
+                    "EXTERIOR",
+                    "image/jpeg",
+                    PNG_1X1),
+                new ProjectVisualViewDto(
+                    "interior_from_door",
+                    "Interior View (From Entrance)",
+                    "INTERIOR",
+                    "image/png",
+                    PNG_1X1)));
+    String multiXhtml =
+        builder.buildXhtml(createFullProject("LIKELY_PERMITTED_DEVELOPMENT"), multiView);
+    assertThat(multiXhtml)
+        .contains("concept-visual-grid")
+        .contains("Front Three-Quarter Exterior")
+        .contains("Rear &amp; Opposite Side Exterior")
+        .contains("Interior View (From Entrance)");
   }
 
   @Test

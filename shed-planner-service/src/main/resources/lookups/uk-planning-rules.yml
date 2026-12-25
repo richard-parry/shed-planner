@@ -1,0 +1,12 @@
+maxHeightBoundaryM: 2.50
+maxHeightDualPitchM: 4.00
+maxHeightOtherRoofM: 3.00
+maxEavesHeightM: 2.50
+maxCurtilagePercent: 50.0
+designatedFarMaxAreaM2: 10.0
+buildingRegsExemptAreaM2: 15.0
+buildingRegsBoundaryAreaM2: 30.0
+advisoryNotes:
+  - "Rules reflect England's GPDO 2015 (Schedule 2, Part 1, Class E). Scotland, Wales, and Northern Ireland apply separate Permitted Development limits—confirm locally if outside England."
+  - "Permitted Development rights apply to dwellinghouses (not flats/maisonettes), only for incidental domestic use (no self-contained sleeping), and may be removed by an Article 4 Direction or property covenants."
+  - "Heights are measured from the highest ground level immediately adjacent to the shed. For sloping plots, measure carefully before finalizing wall height."

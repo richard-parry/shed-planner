@@ -13,7 +13,9 @@ import com.shedplanner.jsf.dto.AuthResponse;
 import com.shedplanner.jsf.dto.GeminiKeyStatusDto;
 import com.shedplanner.jsf.dto.GenerateVisualRequest;
 import com.shedplanner.jsf.dto.ProjectVisualDto;
+import com.shedplanner.jsf.dto.ProjectVisualViewDto;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -73,8 +75,39 @@ class ProjectVisualBeanTest {
     verify(client, times(1)).getKeyStatus("tok");
 
     assertThat(bean.isHasVisual()).isTrue();
+    assertThat(bean.isMultipleViews()).isFalse();
+    assertThat(bean.getVisualViews()).hasSize(1);
+    assertThat(bean.getExteriorViews()).hasSize(1);
+    assertThat(bean.getInteriorViews()).isEmpty();
     assertThat(bean.getVisualDataUri()).isEqualTo("data:image/png;base64,iVBORw0KGgo=");
     verify(client, times(1)).getProjectVisual("tok", PROJECT_ID);
+
+    // Multi-view gallery groups exterior and interior angles and filters unsafe MIME types.
+    ProjectVisualBean multiBean = new ProjectVisualBean(client, session, notifier, projectPlanBean);
+    ProjectVisualDto multiVisual =
+        new ProjectVisualDto(
+            PROJECT_ID,
+            "image/png",
+            "hero==",
+            "Garden",
+            "16:9",
+            "gemini-nano-banana-2.1",
+            Instant.now(),
+            List.of(
+                new ProjectVisualViewDto(
+                    "exterior_front_angle", "Front Angle", "EXTERIOR", "image/png", "hero=="),
+                new ProjectVisualViewDto(
+                    "exterior_rear_side", "Rear Angle", "EXTERIOR", "image/jpeg", "rear=="),
+                new ProjectVisualViewDto(
+                    "interior_from_door", "Inside View", "INTERIOR", "image/png", "int1=="),
+                new ProjectVisualViewDto("unsafe", "Unsafe", "INTERIOR", "text/html", "bad==")));
+    when(client.getProjectVisual("tok", PROJECT_ID)).thenReturn(Optional.of(multiVisual));
+    assertThat(multiBean.isMultipleViews()).isTrue();
+    assertThat(multiBean.getVisualViews()).hasSize(3);
+    assertThat(multiBean.getExteriorViews()).hasSize(2);
+    assertThat(multiBean.getInteriorViews()).hasSize(1);
+    assertThat(multiBean.getInteriorViews().get(0).dataUri())
+        .isEqualTo("data:image/png;base64,int1==");
   }
 
   @Test

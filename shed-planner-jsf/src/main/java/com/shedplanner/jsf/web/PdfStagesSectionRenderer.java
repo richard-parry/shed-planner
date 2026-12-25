@@ -25,6 +25,8 @@ import java.util.List;
 /** Renders the DIY checklist and build stages sections for PDF export. */
 final class PdfStagesSectionRenderer {
 
+  private static final int SINGLE_DIAGRAM_LIMIT = 1;
+
   private PdfStagesSectionRenderer() {}
 
   static void appendChecklist(StringBuilder html, DiyChecklistDto checklist) {
@@ -157,24 +159,46 @@ final class PdfStagesSectionRenderer {
   }
 
   private static void appendStageDiagrams(StringBuilder html, List<StageDiagramDto> diagrams) {
-    for (StageDiagramDto diagram : diagrams) {
-      html.append("<div class=\"diagram-box\"><span class=\"diagram-title\">")
-          .append(escapeXml(diagram.title()))
-          .append(" (")
-          .append(escapeXml(diagram.format()))
-          .append(")</span>");
-      if (isSvgDiagram(diagram)) {
-        html.append("<img class=\"diagram-svg\" src=\"")
-            .append(toPdfSvgDataUri(diagram.contentRef()))
-            .append("\" alt=\"")
-            .append(escapeXml(diagram.title()))
-            .append("\"/>");
-      } else {
-        html.append("<div class=\"diagram-text\">")
-            .append(escapeXml(diagram.contentRef()))
-            .append(DIV_CLOSE);
+    if (diagrams.size() <= SINGLE_DIAGRAM_LIMIT) {
+      for (StageDiagramDto diagram : diagrams) {
+        html.append("<div class=\"diagram-box\">");
+        appendDiagramContent(html, diagram, "diagram-svg");
+        html.append(DIV_CLOSE);
       }
-      html.append(DIV_CLOSE);
+      return;
+    }
+    html.append("<table class=\"stage-diagram-grid\">");
+    for (int i = 0; i < diagrams.size(); i += 2) {
+      html.append(TR_OPEN).append("<td class=\"stage-diagram-cell\">");
+      appendDiagramContent(html, diagrams.get(i), "diagram-svg-grid");
+      html.append(TD_CLOSE).append("<td class=\"stage-diagram-cell\">");
+      if (i + 1 < diagrams.size()) {
+        appendDiagramContent(html, diagrams.get(i + 1), "diagram-svg-grid");
+      }
+      html.append(TD_CLOSE).append(TR_CLOSE);
+    }
+    html.append(TABLE_CLOSE);
+  }
+
+  private static void appendDiagramContent(
+      StringBuilder html, StageDiagramDto diagram, String svgCssClass) {
+    html.append("<span class=\"diagram-title\">")
+        .append(escapeXml(diagram.title()))
+        .append(" (")
+        .append(escapeXml(diagram.format()))
+        .append(")</span>");
+    if (isSvgDiagram(diagram)) {
+      html.append("<img class=\"")
+          .append(svgCssClass)
+          .append("\" src=\"")
+          .append(toPdfSvgDataUri(diagram.contentRef()))
+          .append("\" alt=\"")
+          .append(escapeXml(diagram.title()))
+          .append("\"/>");
+    } else {
+      html.append("<div class=\"diagram-text\">")
+          .append(escapeXml(diagram.contentRef()))
+          .append(DIV_CLOSE);
     }
   }
 

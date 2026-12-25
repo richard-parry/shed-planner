@@ -1,0 +1,291 @@
+suppliers:
+  - name: Travis Perkins
+    category: BUILDING_MATERIAL
+    website: https://www.travisperkins.co.uk
+    notes: UK structural C24 timber, OSB3 sheets, concrete & aggregates
+  - name: Jewson
+    category: BUILDING_MATERIAL
+    website: https://www.jewson.co.uk
+    notes: Timber cladding, 22mm P5 flooring boards, and roofing coverings
+  - name: GroundScrew UK
+    category: BUILDING_MATERIAL
+    website: https://www.groundscrewuk.com
+    notes: Galvanised helical ground screws and foundation pier brackets
+  - name: Shed Base Kits
+    category: BUILDING_MATERIAL
+    website: https://shedbasekits.com
+    notes: QuickJack Pro adjustable soft-surface shed base screw piles, bearing plates, and brackets
+  - name: Screwfix
+    category: CONSUMABLE
+    website: https://www.screwfix.com
+    notes: Structural screws, joist hangers, cladding nails, and breather membranes
+  - name: Toolstation
+    category: CONSUMABLE
+    website: https://www.toolstation.com
+    notes: Damp proof course, roofing adhesives, clout nails, and sealants
+
+materials:
+  - materialKey: concrete_mix
+    displayName: Ready-Mix Concrete (C25)
+    category: BUILDING_MATERIAL
+    unit: m3
+    unitCost: "145.00"
+    supplierName: Travis Perkins
+  - materialKey: paving_slab_600
+    displayName: 600x600mm Concrete Paving Slabs
+    category: BUILDING_MATERIAL
+    unit: slabs
+    unitCost: "6.50"
+    supplierName: Travis Perkins
+  - materialKey: plastic_grid_500
+    displayName: 500x500mm Interlocking Plastic Base Grids
+    category: BUILDING_MATERIAL
+    unit: grids
+    unitCost: "7.50"
+    supplierName: Travis Perkins
+  - materialKey: mot_type1_subbase
+    displayName: MOT Type 1 Compacted Sub-Base
+    category: BUILDING_MATERIAL
+    unit: tonnes
+    unitCost: "68.00"
+    supplierName: Travis Perkins
+  - materialKey: sharp_sand
+    displayName: Sharp Sand Bedding Layer
+    category: BUILDING_MATERIAL
+    unit: tonnes
+    unitCost: "62.00"
+    supplierName: Travis Perkins
+  - materialKey: pea_gravel
+    displayName: 20mm Drainage Pea Gravel
+    category: BUILDING_MATERIAL
+    unit: tonnes
+    unitCost: "72.00"
+    supplierName: Travis Perkins
+  - materialKey: ground_screw
+    displayName: Galvanised Ground Screw (750mm)
+    category: BUILDING_MATERIAL
+    unit: screws
+    unitCost: "26.00"
+    supplierName: GroundScrew UK
+  - materialKey: foundation_pillar
+    displayName: Concrete Pier Block / Support Pillar
+    category: BUILDING_MATERIAL
+    unit: pillars
+    unitCost: "14.50"
+    supplierName: Travis Perkins
+  - materialKey: quickjack_screw_pile
+    displayName: QuickJack Pro Soft-Surface Screw Pile
+    category: BUILDING_MATERIAL
+    unit: piles
+    unitCost: "6.00"
+    supplierName: Shed Base Kits
+  - materialKey: quickjack_corner_bracket
+    displayName: QuickJack Pro 90° Corner Bracket
+    category: BUILDING_MATERIAL
+    unit: brackets
+    unitCost: "6.00"
+    supplierName: Shed Base Kits
+  - materialKey: quickjack_t_bracket
+    displayName: QuickJack Pro T-Bracket (Perimeter)
+    category: BUILDING_MATERIAL
+    unit: brackets
+    unitCost: "6.00"
+    supplierName: Shed Base Kits
+  - materialKey: quickjack_cross_bracket
+    displayName: QuickJack Pro Cross Plate Bracket (Internal)
+    category: BUILDING_MATERIAL
+    unit: brackets
+    unitCost: "6.00"
+    supplierName: Shed Base Kits
+  - materialKey: quickjack_plate_6in
+    displayName: 'QuickJack Pro 6" (150mm) Base Plate (275kg)'
+    category: BUILDING_MATERIAL
+    unit: plates
+    unitCost: "7.70"
+    supplierName: Shed Base Kits
+  - materialKey: quickjack_plate_8in
+    displayName: 'QuickJack Pro 8" (200mm) Base Plate (500kg)'
+    category: BUILDING_MATERIAL
+    unit: plates
+    unitCost: "9.15"
+    supplierName: Shed Base Kits
+  - materialKey: quickjack_plate_10in
+    displayName: 'QuickJack Pro 10" (250mm) Base Plate (750kg)'
+    category: BUILDING_MATERIAL
+    unit: plates
+    unitCost: "11.70"
+    supplierName: Shed Base Kits
+  - materialKey: quickjack_plate_12in
+    displayName: 'QuickJack Pro 12" (300mm) Base Plate (1000kg)'
+    category: BUILDING_MATERIAL
+    unit: plates
+    unitCost: "15.25"
+    supplierName: Shed Base Kits
+  - materialKey: bearer_timber_100x100
+    displayName: 100x100mm Treated Timber Bearer Beam
+    category: BUILDING_MATERIAL
+    unit: m
+    unitCost: "7.80"
+    supplierName: Travis Perkins
+  - materialKey: timber_c24_47x47
+    displayName: 47x47mm (2x2) Treated Framing Timber
+    category: BUILDING_MATERIAL
+    unit: m
+    unitCost: "2.10"
+    supplierName: Travis Perkins
+  - materialKey: timber_c24_47x75
+    displayName: 47x75mm (2x3) C24 Treated Timber
+    category: BUILDING_MATERIAL
+    unit: m
+    unitCost: "2.85"
+    supplierName: Travis Perkins
+  - materialKey: timber_c24_47x100
+    displayName: 47x100mm (2x4) C24 Treated Timber
+    category: BUILDING_MATERIAL
+    unit: m
+    unitCost: "3.60"
+    supplierName: Travis Perkins
+  - materialKey: timber_c24_47x125
+    displayName: 47x125mm (2x5) C24 Treated Timber
+    category: BUILDING_MATERIAL
+    unit: m
+    unitCost: "4.40"
+    supplierName: Travis Perkins
+  - materialKey: timber_c24_47x150
+    displayName: 47x150mm (2x6) C24 Treated Timber
+    category: BUILDING_MATERIAL
+    unit: m
+    unitCost: "5.20"
+    supplierName: Travis Perkins
+  - materialKey: timber_c24_47x175
+    displayName: 47x175mm (2x7) C24 Treated Timber
+    category: BUILDING_MATERIAL
+    unit: m
+    unitCost: "6.10"
+    supplierName: Travis Perkins
+  - materialKey: timber_c24_47x200
+    displayName: 47x200mm (2x8) C24 Treated Timber
+    category: BUILDING_MATERIAL
+    unit: m
+    unitCost: "7.10"
+    supplierName: Travis Perkins
+  - materialKey: timber_c24_47x225
+    displayName: 47x225mm (2x9) C24 Treated Timber
+    category: BUILDING_MATERIAL
+    unit: m
+    unitCost: "8.20"
+    supplierName: Travis Perkins
+  - materialKey: osb3_18mm
+    displayName: 18mm OSB3 Structural Sheet (2440x1220mm)
+    category: BUILDING_MATERIAL
+    unit: sheets
+    unitCost: "28.50"
+    supplierName: Travis Perkins
+  - materialKey: flooring_22mm
+    displayName: 22mm P5 T&G Flooring Board (2400x600mm)
+    category: BUILDING_MATERIAL
+    unit: boards
+    unitCost: "15.50"
+    supplierName: Jewson
+  - materialKey: osb3_9mm
+    displayName: 9mm OSB3 Wall Sheathing Sheet (2440x1220mm)
+    category: BUILDING_MATERIAL
+    unit: sheets
+    unitCost: "17.50"
+    supplierName: Travis Perkins
+  - materialKey: cladding_feather_board
+    displayName: Feather Edge Timber Cladding (125x22mm)
+    category: BUILDING_MATERIAL
+    unit: m2
+    unitCost: "22.00"
+    supplierName: Jewson
+  - materialKey: cladding_tongue_groove
+    displayName: Tongue & Groove Shiplap Cladding (120x19mm)
+    category: BUILDING_MATERIAL
+    unit: m2
+    unitCost: "28.00"
+    supplierName: Jewson
+  - materialKey: cladding_log
+    displayName: Loglap Interlocking Cladding (125x22mm)
+    category: BUILDING_MATERIAL
+    unit: m2
+    unitCost: "32.00"
+    supplierName: Jewson
+  - materialKey: cladding_metal
+    displayName: Box Profile Metal Cladding Sheet
+    category: BUILDING_MATERIAL
+    unit: m2
+    unitCost: "24.00"
+    supplierName: Jewson
+  - materialKey: roofing_felt
+    displayName: Heavy-Duty Bitumen Roofing Felt (10m x 1m)
+    category: BUILDING_MATERIAL
+    unit: rolls
+    unitCost: "34.00"
+    supplierName: Jewson
+  - materialKey: roofing_epdm
+    displayName: 1.2mm EPDM Rubber Roof Membrane
+    category: BUILDING_MATERIAL
+    unit: m2
+    unitCost: "16.50"
+    supplierName: Jewson
+  - materialKey: roofing_metal
+    displayName: Box Profile Metal Roof Sheet
+    category: BUILDING_MATERIAL
+    unit: m2
+    unitCost: "26.00"
+    supplierName: Jewson
+  - materialKey: roofing_felt_shingles
+    displayName: Bitumen Felt Roof Shingles (3m2 pack)
+    category: BUILDING_MATERIAL
+    unit: packs
+    unitCost: "32.00"
+    supplierName: Jewson
+  - materialKey: roofing_liquid
+    displayName: Liquid Waterproof Roof Coating (5L tin)
+    category: BUILDING_MATERIAL
+    unit: tins
+    unitCost: "45.00"
+    supplierName: Jewson
+  - materialKey: shed_window_600
+    displayName: 600x600mm Glazed Shed Window Unit
+    category: BUILDING_MATERIAL
+    unit: units
+    unitCost: "45.00"
+    supplierName: Jewson
+  - materialKey: dpc_roll
+    displayName: Damp Proof Course (DPC) 150mm x 30m
+    category: CONSUMABLE
+    unit: rolls
+    unitCost: "11.50"
+    supplierName: Toolstation
+  - materialKey: breather_membrane
+    displayName: Breathable Wall Membrane (1.5m x 25m)
+    category: CONSUMABLE
+    unit: rolls
+    unitCost: "42.00"
+    supplierName: Screwfix
+  - materialKey: wood_screws_structural
+    displayName: Exterior Structural Wood Screws (Box of 100)
+    category: CONSUMABLE
+    unit: boxes
+    unitCost: "14.50"
+    supplierName: Screwfix
+  - materialKey: cladding_nails
+    displayName: Stainless Annular Ring Cladding Nails (1kg)
+    category: CONSUMABLE
+    unit: packs
+    unitCost: "12.00"
+    supplierName: Screwfix
+  - materialKey: joist_hangers
+    displayName: Galvanised Timber Joist Hangers
+    category: CONSUMABLE
+    unit: hangers
+    unitCost: "2.20"
+    supplierName: Screwfix
+  - materialKey: roof_consumables
+    displayName: Roofing Adhesive, Clout Nails & Sealant Kit
+    category: CONSUMABLE
+    unit: kits
+    unitCost: "24.00"
+    supplierName: Toolstation

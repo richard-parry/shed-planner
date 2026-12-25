@@ -1,0 +1,157 @@
+wallStuds:
+  stud2x2:
+    materialKey: timber_c24_47x47
+    thicknessMm: 47
+    depthMm: 47
+    imperialLabel: 2x2
+    maxSpan400m: 0.0
+    maxSpan600m: 0.0
+  stud2x3:
+    materialKey: timber_c24_47x75
+    thicknessMm: 47
+    depthMm: 75
+    imperialLabel: 2x3
+    maxSpan400m: 0.0
+    maxSpan600m: 0.0
+  stud2x4:
+    materialKey: timber_c24_47x100
+    thicknessMm: 47
+    depthMm: 100
+    imperialLabel: 2x4
+    maxSpan400m: 0.0
+    maxSpan600m: 0.0
+
+floorJoists:
+  - materialKey: timber_c24_47x100
+    thicknessMm: 47
+    depthMm: 100
+    imperialLabel: 2x4
+    maxSpan400m: 2.04
+    maxSpan600m: 1.72
+  - materialKey: timber_c24_47x125
+    thicknessMm: 47
+    depthMm: 125
+    imperialLabel: 2x5
+    maxSpan400m: 2.66
+    maxSpan600m: 2.27
+  - materialKey: timber_c24_47x150
+    thicknessMm: 47
+    depthMm: 150
+    imperialLabel: 2x6
+    maxSpan400m: 3.25
+    maxSpan600m: 2.79
+  - materialKey: timber_c24_47x175
+    thicknessMm: 47
+    depthMm: 175
+    imperialLabel: 2x7
+    maxSpan400m: 3.83
+    maxSpan600m: 3.31
+  - materialKey: timber_c24_47x200
+    thicknessMm: 47
+    depthMm: 200
+    imperialLabel: 2x8
+    maxSpan400m: 4.39
+    maxSpan600m: 3.82
+  - materialKey: timber_c24_47x225
+    thicknessMm: 47
+    depthMm: 225
+    imperialLabel: 2x9
+    maxSpan400m: 4.88
+    maxSpan600m: 4.29
+
+flatRoofJoists:
+  - materialKey: timber_c24_47x100
+    thicknessMm: 47
+    depthMm: 100
+    imperialLabel: 2x4
+    maxSpan400m: 2.13
+    maxSpan600m: 1.86
+  - materialKey: timber_c24_47x125
+    thicknessMm: 47
+    depthMm: 125
+    imperialLabel: 2x5
+    maxSpan400m: 2.69
+    maxSpan600m: 2.35
+  - materialKey: timber_c24_47x150
+    thicknessMm: 47
+    depthMm: 150
+    imperialLabel: 2x6
+    maxSpan400m: 3.24
+    maxSpan600m: 2.84
+  - materialKey: timber_c24_47x175
+    thicknessMm: 47
+    depthMm: 175
+    imperialLabel: 2x7
+    maxSpan400m: 3.79
+    maxSpan600m: 3.32
+  - materialKey: timber_c24_47x200
+    thicknessMm: 47
+    depthMm: 200
+    imperialLabel: 2x8
+    maxSpan400m: 4.33
+    maxSpan600m: 3.79
+  - materialKey: timber_c24_47x225
+    thicknessMm: 47
+    depthMm: 225
+    imperialLabel: 2x9
+    maxSpan400m: 4.85
+    maxSpan600m: 4.25
+
+pitchedRafters:
+  - materialKey: timber_c24_47x75
+    thicknessMm: 47
+    depthMm: 75
+    imperialLabel: 2x3
+    maxSpan400m: 1.85
+    maxSpan600m: 1.61
+  - materialKey: timber_c24_47x100
+    thicknessMm: 47
+    depthMm: 100
+    imperialLabel: 2x4
+    maxSpan400m: 2.52
+    maxSpan600m: 2.19
+  - materialKey: timber_c24_47x125
+    thicknessMm: 47
+    depthMm: 125
+    imperialLabel: 2x5
+    maxSpan400m: 3.16
+    maxSpan600m: 2.76
+  - materialKey: timber_c24_47x150
+    thicknessMm: 47
+    depthMm: 150
+    imperialLabel: 2x6
+    maxSpan400m: 3.81
+    maxSpan600m: 3.33
+  - materialKey: timber_c24_47x175
+    thicknessMm: 47
+    depthMm: 175
+    imperialLabel: 2x7
+    maxSpan400m: 4.44
+    maxSpan600m: 3.89
+  - materialKey: timber_c24_47x200
+    thicknessMm: 47
+    depthMm: 200
+    imperialLabel: 2x8
+    maxSpan400m: 5.05
+    maxSpan600m: 4.43
+
+studLimits:
+  smallStandard:
+    maxSide: 2.5
+    maxArea: 5.0
+    maxHeight: 2.2
+  mediumStandard:
+    maxSide: 4.0
+    maxArea: 12.0
+    maxHeight: 2.5
+  mediumWide:
+    maxSide: 3.0
+    maxArea: 8.0
+    maxHeight: 2.3
+
+stockLengthsM:
+  - 2.4
+  - 3.0
+  - 3.6
+  - 4.2
+  - 4.8

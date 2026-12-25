@@ -94,7 +94,7 @@
                 <configuration>
                     <testFramework>JUNIT5</testFramework>
                     <testMode>MOCKMVC</testMode>
-                    <baseClassForTests>com.shedplanner.service.contract.BaseContractTest</baseClassForTests>
+                    <baseClassForTests>com.shedplanner.planner.contract.BaseContractTest</baseClassForTests>
                 </configuration>
             </plugin>
         </plugins>

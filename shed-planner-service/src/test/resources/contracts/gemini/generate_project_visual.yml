@@ -20,3 +20,24 @@ response:
     aspectRatio: "16:9"
     modelName: gemini-nano-banana-2.1
     generatedAt: "2026-01-15T10:00:00Z"
+    views:
+      - viewKey: exterior_front_angle
+        label: Front Three-Quarter Exterior
+        category: EXTERIOR
+        mimeType: image/png
+        imageBase64: iVBORw0KGgo=
+      - viewKey: exterior_rear_side
+        label: Rear & Opposite Side Exterior
+        category: EXTERIOR
+        mimeType: image/png
+        imageBase64: iVBORw0KGgo=
+      - viewKey: interior_from_door
+        label: Interior View (From Entrance)
+        category: INTERIOR
+        mimeType: image/png
+        imageBase64: iVBORw0KGgo=
+      - viewKey: interior_toward_door
+        label: Interior View (Looking Toward Door)
+        category: INTERIOR
+        mimeType: image/png
+        imageBase64: iVBORw0KGgo=

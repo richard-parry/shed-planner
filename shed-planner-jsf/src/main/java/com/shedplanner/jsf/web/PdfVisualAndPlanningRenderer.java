@@ -12,15 +12,14 @@ import static com.shedplanner.jsf.web.PdfHtmlSupport.toPdfSvgDataUri;
 
 import com.shedplanner.jsf.dto.ProjectDetailDto;
 import com.shedplanner.jsf.dto.ProjectVisualDto;
-import java.util.Base64;
+import com.shedplanner.jsf.web.PdfVisualCollector.CollectedViews;
+import com.shedplanner.jsf.web.PdfVisualCollector.RenderableView;
+import java.util.List;
 
 /** Renders elevation SVGs and concept visualization sections for PDF export. */
 final class PdfVisualAndPlanningRenderer {
 
-  private static final String MIME_PNG = "image/png";
-  private static final String MIME_JPEG = "image/jpeg";
-  private static final String MIME_WEBP = "image/webp";
-  private static final int ASCII_CASE_OFFSET = 'a' - 'A';
+  private static final int SINGLE_VIEW_COUNT = 1;
 
   private PdfVisualAndPlanningRenderer() {}
 
@@ -43,31 +42,76 @@ final class PdfVisualAndPlanningRenderer {
   }
 
   static void appendConceptVisual(StringBuilder html, ProjectVisualDto visual) {
-    String mime = resolveVisualMime(visual);
-    if (mime.isEmpty()) {
+    if (visual == null) {
       return;
     }
-    if (MIME_WEBP.equals(mime)) {
-      appendWebpFallback(html);
-      return;
-    }
-    String base64 = visual.imageBase64() == null ? "" : visual.imageBase64().trim();
-    if (!isValidBase64(base64)) {
+    CollectedViews collected = PdfVisualCollector.collect(visual);
+    List<RenderableView> embeddable = collected.views();
+    if (embeddable.isEmpty()) {
+      if (collected.sawWebp()) {
+        appendSectionStart(html, "Concept Visualization");
+        html.append(
+                "<p class=\"empty-state\">Concept visual (WebP format) cannot be embedded in PDF"
+                    + " exports. View it on the project plan page.</p>")
+            .append(SECTION_CLOSE);
+      }
       return;
     }
     appendSectionStart(html, "Concept Visualization");
-    html.append("<div class=\"concept-visual-card\"><img class=\"concept-visual-img\" src=\"data:")
-        .append(mime)
+    if (embeddable.size() == SINGLE_VIEW_COUNT) {
+      RenderableView single = embeddable.get(0);
+      html.append(
+              "<div class=\"concept-visual-card\"><img class=\"concept-visual-img\" src=\"data:")
+          .append(single.mime())
+          .append(";base64,")
+          .append(single.base64())
+          .append("\" alt=\"")
+          .append(escapeXml(single.label()))
+          .append("\"/>");
+      appendVisualMeta(html, visual);
+      html.append(DIV_CLOSE).append(SECTION_CLOSE);
+      return;
+    }
+    html.append("<div class=\"concept-visual-card\"><table class=\"concept-visual-grid\">");
+    for (int i = 0; i < embeddable.size(); i += 2) {
+      html.append(TR_OPEN);
+      appendGridCell(html, embeddable.get(i));
+      if (i + 1 < embeddable.size()) {
+        appendGridCell(html, embeddable.get(i + 1));
+      } else {
+        html.append("<td class=\"concept-visual-grid-cell\">").append(TD_CLOSE);
+      }
+      html.append(TR_CLOSE);
+    }
+    html.append(TABLE_CLOSE);
+    appendVisualMeta(html, visual);
+    html.append(DIV_CLOSE).append(SECTION_CLOSE);
+  }
+
+  private static void appendGridCell(StringBuilder html, RenderableView view) {
+    html.append(
+            "<td class=\"concept-visual-grid-cell\"><img class=\"concept-visual-grid-img\""
+                + " src=\"data:")
+        .append(view.mime())
         .append(";base64,")
-        .append(base64)
-        .append("\" alt=\"Shed concept visualization\"/><div class=\"concept-visual-meta\">Model: ")
+        .append(view.base64())
+        .append("\" alt=\"")
+        .append(escapeXml(view.label()))
+        .append("\"/><div class=\"concept-visual-caption\">")
+        .append(escapeXml(view.label()))
+        .append(DIV_CLOSE)
+        .append(TD_CLOSE);
+  }
+
+  private static void appendVisualMeta(StringBuilder html, ProjectVisualDto visual) {
+    html.append("<div class=\"concept-visual-meta\">Model: ")
         .append(escapeXml(visual.modelName()))
         .append(" | Aspect Ratio: ")
         .append(escapeXml(visual.aspectRatio()));
     if (visual.settingNote() != null && !visual.settingNote().isBlank()) {
       html.append(" | Setting: ").append(escapeXml(visual.settingNote()));
     }
-    html.append(DIV_CLOSE).append(DIV_CLOSE).append(SECTION_CLOSE);
+    html.append(DIV_CLOSE);
   }
 
   private static void appendElevationCell(
@@ -80,55 +124,5 @@ final class PdfVisualAndPlanningRenderer {
         .append(escapeXml(altText))
         .append("\"/>")
         .append(TD_CLOSE);
-  }
-
-  private static void appendWebpFallback(StringBuilder html) {
-    appendSectionStart(html, "Concept Visualization");
-    html.append(
-            "<p class=\"empty-state\">Concept visual (WebP format) cannot be embedded in PDF"
-                + " exports. View it on the project plan page.</p>")
-        .append(SECTION_CLOSE);
-  }
-
-  private static String resolveVisualMime(ProjectVisualDto visual) {
-    if (visual == null || visual.mimeType() == null || visual.mimeType().isBlank()) {
-      return "";
-    }
-    String trimmed = visual.mimeType().trim();
-    if (equalsAsciiIgnoreCase(trimmed, MIME_PNG)) {
-      return MIME_PNG;
-    }
-    if (equalsAsciiIgnoreCase(trimmed, MIME_JPEG)) {
-      return MIME_JPEG;
-    }
-    if (equalsAsciiIgnoreCase(trimmed, MIME_WEBP)) {
-      return MIME_WEBP;
-    }
-    return "";
-  }
-
-  private static boolean equalsAsciiIgnoreCase(String value, String lowerTarget) {
-    if (value.length() != lowerTarget.length()) {
-      return false;
-    }
-    for (int i = 0; i < value.length(); i++) {
-      char ch = value.charAt(i);
-      char lower = ch >= 'A' && ch <= 'Z' ? (char) (ch + ASCII_CASE_OFFSET) : ch;
-      if (lower != lowerTarget.charAt(i)) {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  private static boolean isValidBase64(String value) {
-    if (value.isEmpty()) {
-      return false;
-    }
-    try {
-      return Base64.getDecoder().decode(value).length > 0;
-    } catch (IllegalArgumentException ex) {
-      return false;
-    }
   }
 }

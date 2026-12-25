@@ -34,7 +34,7 @@ class ProjectTemplateBeanTest {
     client = mock(PlannerServiceClient.class);
     session = new UserSessionBean("admin");
     notifier = mock(FacesNotifier.class);
-    createProjectBean = new CreateProjectBean(client, session, notifier);
+    createProjectBean = new CreateProjectBean(client, session, notifier, new OpeningsAndRoofForm());
     templateBean = new ProjectTemplateBean(client, session, notifier, createProjectBean);
   }
 

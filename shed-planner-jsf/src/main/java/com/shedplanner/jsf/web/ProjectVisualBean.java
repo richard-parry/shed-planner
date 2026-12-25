@@ -6,10 +6,8 @@ import com.shedplanner.jsf.dto.GeminiKeyStatusDto;
 import com.shedplanner.jsf.dto.GenerateVisualRequest;
 import com.shedplanner.jsf.dto.ProjectVisualDto;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -26,8 +24,6 @@ public class ProjectVisualBean {
 
   private static final Logger LOGGER = LoggerFactory.getLogger(ProjectVisualBean.class);
   private static final List<String> ASPECT_RATIO_OPTIONS = List.of("16:9", "4:3", "3:2", "1:1");
-  private static final Set<String> ALLOWED_MIME_TYPES =
-      Set.of("image/png", "image/jpeg", "image/webp");
   private static final String LOGIN_REDIRECT = "/login.xhtml?faces-redirect=true";
   private static final String PROJECTS_REDIRECT = "/projects.xhtml?faces-redirect=true";
 
@@ -45,10 +41,7 @@ public class ProjectVisualBean {
   private Optional<ProjectVisualDto> visual = Optional.empty();
 
   public String getProjectId() {
-    if (projectId != null && !projectId.isBlank()) {
-      return projectId;
-    }
-    return projectPlanBean.getProjectId();
+    return projectId != null && !projectId.isBlank() ? projectId : projectPlanBean.getProjectId();
   }
 
   public List<String> getAspectRatioOptions() {
@@ -82,7 +75,7 @@ public class ProjectVisualBean {
   public ProjectVisualDto getVisual() {
     if (!visualLoaded) {
       visualLoaded = true;
-      UUID parsedId = parseProjectIdOrNull();
+      UUID parsedId = VisualGallerySupport.parseProjectIdOrNull(getProjectId());
       if (userSession.isLoggedIn() && parsedId != null) {
         try {
           visual = geminiServiceClient.getProjectVisual(userSession.getToken(), parsedId);
@@ -95,28 +88,37 @@ public class ProjectVisualBean {
   }
 
   public boolean isHasVisual() {
-    ProjectVisualDto current = getVisual();
-    return current != null
-        && current.mimeType() != null
-        && ALLOWED_MIME_TYPES.contains(current.mimeType().trim().toLowerCase(Locale.ROOT))
-        && current.imageBase64() != null
-        && !current.imageBase64().isBlank();
+    return !getVisualViews().isEmpty();
   }
 
   public String getVisualDataUri() {
-    if (!isHasVisual()) {
-      return "";
-    }
-    ProjectVisualDto current = getVisual();
-    String mime = current.mimeType().trim().toLowerCase(Locale.ROOT);
-    return "data:" + mime + ";base64," + current.imageBase64().trim();
+    List<VisualGalleryItem> views = getVisualViews();
+    return views.isEmpty() ? "" : views.get(0).dataUri();
   }
+
+  public List<VisualGalleryItem> getVisualViews() {
+    return VisualGallerySupport.toGalleryItems(getVisual());
+  }
+
+  public List<VisualGalleryItem> getExteriorViews() {
+    return getVisualViews().stream().filter(item -> !"INTERIOR".equals(item.category())).toList();
+  }
+
+  public List<VisualGalleryItem> getInteriorViews() {
+    return getVisualViews().stream().filter(item -> "INTERIOR".equals(item.category())).toList();
+  }
+
+  public boolean isMultipleViews() {
+    return getVisualViews().size() > 1;
+  }
+
+  public record VisualGalleryItem(String viewKey, String label, String category, String dataUri) {}
 
   public String generateVisual() {
     if (!userSession.isLoggedIn()) {
       return LOGIN_REDIRECT;
     }
-    UUID parsedId = parseProjectIdOrNull();
+    UUID parsedId = VisualGallerySupport.parseProjectIdOrNull(getProjectId());
     if (parsedId == null) {
       notifier.addError("Invalid project identifier");
       return PROJECTS_REDIRECT;
@@ -155,7 +157,7 @@ public class ProjectVisualBean {
     if (!userSession.isLoggedIn()) {
       return LOGIN_REDIRECT;
     }
-    UUID parsedId = parseProjectIdOrNull();
+    UUID parsedId = VisualGallerySupport.parseProjectIdOrNull(getProjectId());
     if (parsedId == null) {
       notifier.addError("Invalid project identifier");
       return PROJECTS_REDIRECT;
@@ -176,17 +178,5 @@ public class ProjectVisualBean {
       notifier.addError(ex.getMessage());
     }
     return redirectTarget;
-  }
-
-  private UUID parseProjectIdOrNull() {
-    String raw = getProjectId();
-    if (raw == null || raw.isBlank()) {
-      return null;
-    }
-    try {
-      return UUID.fromString(raw.trim());
-    } catch (IllegalArgumentException ex) {
-      return null;
-    }
   }
 }

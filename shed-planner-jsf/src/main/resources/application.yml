@@ -4,6 +4,8 @@ server:
 shed:
   admin:
     username: ${SHED_ADMIN_USERNAME:admin}
+  lookups:
+    form-options: ${SHED_LOOKUP_FORM_OPTIONS:classpath:lookups/shed-form-options.yml}
   h2:
     cookie-secure: ${SHED_H2_COOKIE_SECURE:false}
   services:

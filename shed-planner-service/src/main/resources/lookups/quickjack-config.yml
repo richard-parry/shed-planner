@@ -1,0 +1,32 @@
+loads:
+  floorDead18mmKgM2: 35.0
+  floorDead22mmKgM2: 40.0
+  wallDeadLogKgM2: 42.0
+  wallDeadMetalKgM2: 25.0
+  wallDeadTimberKgM2: 32.0
+  roofDeadShingleKgM2: 45.0
+  roofDeadDefaultKgM2: 35.0
+  liveFloorLoadKgM2: 75.0
+  roofSnowLoadKgM2: 40.0
+
+basePlates:
+  - key: quickjack_plate_6in
+    label: '6" (150mm) Base Plate'
+    inches: 6
+    mm: 150
+    maxKg: 275
+  - key: quickjack_plate_8in
+    label: '8" (200mm) Base Plate'
+    inches: 8
+    mm: 200
+    maxKg: 500
+  - key: quickjack_plate_10in
+    label: '10" (250mm) Base Plate'
+    inches: 10
+    mm: 250
+    maxKg: 750
+  - key: quickjack_plate_12in
+    label: '12" (300mm) Base Plate'
+    inches: 12
+    mm: 300
+    maxKg: 1000

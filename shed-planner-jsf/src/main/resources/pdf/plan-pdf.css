@@ -162,6 +162,37 @@ body {
     page-break-inside: avoid;
 }
 
+.concept-visual-grid {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 6px 6px;
+    table-layout: fixed;
+}
+
+.concept-visual-grid-cell {
+    width: 50%;
+    background-color: #ffffff;
+    border: 0.5px solid #d9e2ec;
+    padding: 4px;
+    text-align: center;
+    vertical-align: top;
+    page-break-inside: avoid;
+}
+
+.concept-visual-grid-img {
+    max-width: 100%;
+    max-height: 145px;
+    display: block;
+    margin: 0 auto;
+}
+
+.concept-visual-caption {
+    margin-top: 3px;
+    font-size: 7.5pt;
+    font-weight: bold;
+    color: #3e4c59;
+}
+
 .concept-visual-img {
     max-width: 100%;
     max-height: 240px;
@@ -397,7 +428,6 @@ body {
     background-color: #f9fafb;
     padding: 8px 10px;
     margin-bottom: 10px;
-    page-break-inside: avoid;
 }
 
 .stage-title {
@@ -475,6 +505,35 @@ body {
     height: auto;
     display: block;
     margin: 4px auto 0 auto;
+}
+
+.stage-diagram-grid {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 6px 6px;
+    table-layout: fixed;
+    margin-top: 4px;
+}
+
+.stage-diagram-grid tr {
+    page-break-inside: avoid;
+}
+
+.stage-diagram-cell {
+    width: 50%;
+    background-color: #ffffff;
+    border: 0.5px solid #d9e2ec;
+    padding: 5px 6px;
+    text-align: center;
+    vertical-align: top;
+    page-break-inside: avoid;
+}
+
+.diagram-svg-grid {
+    width: 225px;
+    height: auto;
+    display: block;
+    margin: 3px auto 0 auto;
 }
 
 .diagram-text {

@@ -54,12 +54,17 @@ class GeminiServiceClientContractTest {
     assertThat(existing).isPresent();
     assertThat(existing.get().mimeType()).isEqualTo("image/png");
     assertThat(existing.get().modelName()).isEqualTo("gemini-nano-banana-2.1");
+    assertThat(existing.get().views()).hasSize(4);
+    assertThat(existing.get().views())
+        .extracting("category")
+        .containsExactly("EXTERIOR", "EXTERIOR", "INTERIOR", "INTERIOR");
 
     ProjectVisualDto generated =
         client.generateProjectVisual(
             "valid-token", PROJECT_ID, new GenerateVisualRequest("Sunny cottage garden", "16:9"));
     assertThat(generated.projectId()).isEqualTo(PROJECT_ID);
     assertThat(generated.imageBase64()).isEqualTo("iVBORw0KGgo=");
+    assertThat(generated.views()).hasSize(4);
 
     client.deleteProjectVisual("valid-token", PROJECT_ID);
   }

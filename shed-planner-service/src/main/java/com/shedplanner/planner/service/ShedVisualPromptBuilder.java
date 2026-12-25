@@ -1,0 +1,182 @@
+package com.shedplanner.planner.service;
+
+import com.shedplanner.planner.domain.ShedProject;
+import java.util.List;
+import java.util.Locale;
+
+public final class ShedVisualPromptBuilder {
+
+  public static final String CATEGORY_EXTERIOR = "EXTERIOR";
+  public static final String CATEGORY_INTERIOR = "INTERIOR";
+
+  static final String VIEW_EXTERIOR_FRONT = "exterior_front_angle";
+  static final String VIEW_EXTERIOR_REAR = "exterior_rear_side";
+  static final String VIEW_INTERIOR_FROM_DOOR = "interior_from_door";
+  static final String VIEW_INTERIOR_TOWARD_DOOR = "interior_toward_door";
+
+  private static final String DEFAULT_SETTING =
+      "a neat British back garden with green lawn, subtle flower beds, and soft natural daylight";
+  private static final String QUOTE_OPEN_PAREN = "\" (";
+
+  private static final List<VisualView> GEMINI_VIEWS =
+      List.of(
+          new VisualView(
+              VIEW_EXTERIOR_FRONT, "Front Three-Quarter Exterior", CATEGORY_EXTERIOR, false),
+          new VisualView(
+              VIEW_EXTERIOR_REAR, "Rear & Opposite Side Exterior", CATEGORY_EXTERIOR, true),
+          new VisualView(
+              VIEW_INTERIOR_FROM_DOOR, "Interior View (From Entrance)", CATEGORY_INTERIOR, true),
+          new VisualView(
+              VIEW_INTERIOR_TOWARD_DOOR,
+              "Interior View (Looking Toward Door)",
+              CATEGORY_INTERIOR,
+              true));
+
+  private ShedVisualPromptBuilder() {}
+
+  public static List<VisualView> geminiViews() {
+    return GEMINI_VIEWS;
+  }
+
+  public static String buildPrompt(ShedProject project, ShedParameters params, String settingNote) {
+    return buildViewPrompt(project, params, settingNote, GEMINI_VIEWS.get(0));
+  }
+
+  public static String buildViewPrompt(
+      ShedProject project, ShedParameters params, String settingNote, VisualView view) {
+    String setting =
+        settingNote == null || settingNote.isBlank() ? DEFAULT_SETTING : settingNote.trim();
+    String description = project.getDescription() == null ? "" : project.getDescription().trim();
+    String dimensions =
+        String.format(
+            Locale.ROOT,
+            "%.1fm wide by %.1fm deep by %.1fm high",
+            params.widthMeters(),
+            params.lengthMeters(),
+            params.heightMeters());
+    String roofDescription = describeRoof(params);
+    String windowDescription =
+        params.includeWindows()
+            ? "glazed timber-framed shed windows on the "
+                + WallFrameSpec.describeWindowPlacement(params)
+                + " letting natural daylight inside"
+            : "windowless solid walls with no windows";
+    String frontOrientation =
+        params.isFrontOnLengthWall()
+            ? String.format(
+                Locale.ROOT,
+                "front entrance elevation along the %.1fm length side, ",
+                params.lengthMeters())
+            : "";
+
+    StringBuilder prompt = new StringBuilder(640);
+    prompt
+        .append(buildCompositionLead(view, project.getName(), dimensions))
+        .append("Structure: ")
+        .append(roofDescription)
+        .append(", ")
+        .append(params.cladding())
+        .append(" wall cladding, ")
+        .append(params.roofingMaterial())
+        .append(" roof covering, resting on a ")
+        .append(params.baseMaterial())
+        .append(" base, ")
+        .append(frontOrientation)
+        .append("entrance door positioned on the ")
+        .append(params.doorPlacement())
+        .append(", with ")
+        .append(windowDescription)
+        .append(". ");
+    if (!description.isEmpty()) {
+      prompt.append("Design summary: ").append(description).append(". ");
+    }
+    prompt
+        .append("Setting: ")
+        .append(setting)
+        .append(". ")
+        .append(buildCompositionTail(view, params))
+        .append(
+            " Realistic timber and material textures, natural lighting, high resolution, no text,"
+                + " no labels, no dimension lines, and no watermarks.");
+    return prompt.toString();
+  }
+
+  private static String describeRoof(ShedParameters params) {
+    if (!params.isFlatRoof()) {
+      return params.roofType();
+    }
+    double span = params.isFlatRoofAlongLength() ? params.lengthMeters() : params.widthMeters();
+    String axis = params.isFlatRoofAlongLength() ? "length" : "width";
+    double pitch = RoofPlanCalculator.calculateFlatRoofPitchDegrees(span);
+    return String.format(
+        Locale.ROOT,
+        "%s with subtle %.1f-degree drainage slope across the %s",
+        params.roofType(),
+        pitch,
+        axis);
+  }
+
+  private static String buildCompositionLead(VisualView view, String name, String dimensions) {
+    return switch (view.viewKey()) {
+      case VIEW_EXTERIOR_REAR ->
+          "A photorealistic architectural photograph of the exact same newly built garden shed"
+              + " shown in the reference image, named \""
+              + name
+              + QUOTE_OPEN_PAREN
+              + dimensions
+              + "), captured from the opposite rear three-quarter exterior angle. ";
+      case VIEW_INTERIOR_FROM_DOOR ->
+          "A photorealistic interior architectural photograph looking into the exact same newly"
+              + " built empty timber garden shed shown in the reference image, named \""
+              + name
+              + QUOTE_OPEN_PAREN
+              + dimensions
+              + "), taken from just inside the open entrance doorway. ";
+      case VIEW_INTERIOR_TOWARD_DOOR ->
+          "A photorealistic interior architectural photograph inside the exact same newly built"
+              + " empty timber garden shed shown in the reference image, named \""
+              + name
+              + QUOTE_OPEN_PAREN
+              + dimensions
+              + "), taken from the far corner looking back toward the open entrance doorway. ";
+      default ->
+          "A photorealistic architectural photograph of a newly built garden shed named \""
+              + name
+              + QUOTE_OPEN_PAREN
+              + dimensions
+              + "). ";
+    };
+  }
+
+  private static String buildCompositionTail(VisualView view, ShedParameters params) {
+    return switch (view.viewKey()) {
+      case VIEW_EXTERIOR_REAR ->
+          "Keep identical cladding color, timber finish, roof material, slope, base, and garden"
+              + " surroundings as the reference image, clearly showing the back and opposite side"
+              + " elevations.";
+      case VIEW_INTERIOR_FROM_DOOR ->
+          "Show the clean "
+              + params.floorDecking()
+              + " floor deck, exposed timber wall studs lined with 9mm OSB3 sheathing, underside of"
+              + " the "
+              + params.roofType()
+              + " rafters and roof decking, and natural light entering through "
+              + (params.includeWindows() ? "the glazed windows and doorway." : "the open doorway.");
+      case VIEW_INTERIOR_TOWARD_DOOR ->
+          "Show the "
+              + params.floorDecking()
+              + " floor space, exposed timber wall studs with 9mm OSB3 sheathing, ceiling slope"
+              + " headroom, and the garden setting glimpsed outside through the "
+              + params.doorPlacement()
+              + (params.includeWindows() ? " doorway and glazed windows." : " doorway.");
+      default ->
+          "Composition: three-quarter exterior view clearly showing the front elevation, entrance"
+              + " door positioned on the "
+              + params.doorPlacement()
+              + ", and side elevation.";
+    };
+  }
+
+  public record VisualView(
+      String viewKey, String label, String category, boolean usesReferenceImage) {}
+}

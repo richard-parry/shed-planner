@@ -24,19 +24,19 @@
     <!-- Spring-managed singleton collaborators injected via constructor are not externally mutated. -->
     <Match>
         <Or>
-            <Class name="com.shedplanner.service.controller.AdminCatalogController"/>
-            <Class name="com.shedplanner.service.controller.GeminiSettingsController"/>
-            <Class name="com.shedplanner.service.controller.ProjectVisualController"/>
-            <Class name="com.shedplanner.service.security.AuthClient"/>
-            <Class name="com.shedplanner.service.service.ApiKeyCryptoService"/>
-            <Class name="com.shedplanner.service.service.BasePlanGenerator"/>
-            <Class name="com.shedplanner.service.service.CatalogDataSeeder"/>
-            <Class name="com.shedplanner.service.service.CatalogService"/>
-            <Class name="com.shedplanner.service.service.GeminiImageService"/>
-            <Class name="com.shedplanner.service.service.GeminiSettingsService"/>
-            <Class name="com.shedplanner.service.service.LocalAiImageService"/>
-            <Class name="com.shedplanner.service.service.ProjectService"/>
-            <Class name="com.shedplanner.service.service.ProjectVisualService"/>
+            <Class name="com.shedplanner.planner.controller.AdminCatalogController"/>
+            <Class name="com.shedplanner.planner.controller.GeminiSettingsController"/>
+            <Class name="com.shedplanner.planner.controller.ProjectVisualController"/>
+            <Class name="com.shedplanner.planner.security.AuthClient"/>
+            <Class name="com.shedplanner.planner.service.ApiKeyCryptoService"/>
+            <Class name="com.shedplanner.planner.service.BasePlanGenerator"/>
+            <Class name="com.shedplanner.planner.service.CatalogDataSeeder"/>
+            <Class name="com.shedplanner.planner.service.CatalogService"/>
+            <Class name="com.shedplanner.planner.service.GeminiImageService"/>
+            <Class name="com.shedplanner.planner.service.GeminiSettingsService"/>
+            <Class name="com.shedplanner.planner.service.LocalAiImageService"/>
+            <Class name="com.shedplanner.planner.service.ProjectService"/>
+            <Class name="com.shedplanner.planner.service.ProjectVisualService"/>
             <Class name="com.shedplanner.jsf.client.AdminCatalogClient"/>
             <Class name="com.shedplanner.jsf.client.AuthServiceClient"/>
             <Class name="com.shedplanner.jsf.client.GeminiServiceClient"/>
@@ -61,7 +61,7 @@
     <!-- Security filters intentionally read the Authorization header and HttpOnly H2 cookie, then validate the JWT on every request. -->
     <Match>
         <Or>
-            <Class name="com.shedplanner.service.security.AuthTokenFilter"/>
+            <Class name="com.shedplanner.planner.security.AuthTokenFilter"/>
             <Class name="com.shedplanner.auth.security.AdminH2ConsoleFilter"/>
         </Or>
         <Bug pattern="SERVLET_HEADER,COOKIE_USAGE"/>
@@ -70,8 +70,8 @@
     <!-- Diagram and PDF HTML builders escape all interpolated dynamic values (&, <, >, ", ') and validate Base64 data URIs before embedding into static markup. -->
     <Match>
         <Or>
-            <Class name="com.shedplanner.service.service.ShedDiagramBuilder"/>
-            <Class name="com.shedplanner.service.service.ShedElevationSvgBuilder"/>
+            <Class name="com.shedplanner.planner.service.ShedDiagramBuilder"/>
+            <Class name="com.shedplanner.planner.service.ShedElevationSvgBuilder"/>
             <Class name="com.shedplanner.jsf.web.PdfHtmlSupport"/>
             <Class name="com.shedplanner.jsf.web.PdfPlanningSectionRenderer"/>
             <Class name="com.shedplanner.jsf.web.PdfStagesSectionRenderer"/>

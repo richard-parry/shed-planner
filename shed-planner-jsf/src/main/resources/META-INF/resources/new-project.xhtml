@@ -43,11 +43,15 @@
                 <div class="form-row-three">
                     <div class="field">
                         <h:outputLabel for="width" value="Width (m)"/>
-                        <h:inputText id="width" value="#{createProjectBean.widthMeters}"/>
+                        <h:inputText id="width" value="#{createProjectBean.widthMeters}">
+                            <f:ajax event="change" render="flatRoofOptionsPanel"/>
+                        </h:inputText>
                     </div>
                     <div class="field">
                         <h:outputLabel for="length" value="Length (m)"/>
-                        <h:inputText id="length" value="#{createProjectBean.lengthMeters}"/>
+                        <h:inputText id="length" value="#{createProjectBean.lengthMeters}">
+                            <f:ajax event="change" render="flatRoofOptionsPanel"/>
+                        </h:inputText>
                     </div>
                     <div class="field">
                         <h:outputLabel for="height" value="Height (m)"/>
@@ -138,7 +142,7 @@
                         <f:selectItems value="#{createProjectBean.roofTypeOptions}" var="opt"
                                        itemLabel="#{opt.name()}" itemValue="#{opt.name()}"
                                        itemDescription="#{opt.toTooltipText('Headroom &amp; Storage', 'Weather &amp; Drainage', 'Best for')}"/>
-                        <f:ajax event="change" render="roofTypeTip"/>
+                        <f:ajax event="change" render="roofTypeTip flatRoofOptionsPanel"/>
                     </h:selectOneMenu>
                     <h:panelGroup id="roofTypeTip" layout="block">
                         <h:panelGroup layout="block" styleClass="option-tooltip"
@@ -147,6 +151,66 @@
                             Headroom &amp; Storage: #{createProjectBean.selectedRoofTypeInfo.primaryDetail()} |
                             Weather &amp; Drainage: #{createProjectBean.selectedRoofTypeInfo.secondaryDetail()} |
                             Best for: #{createProjectBean.selectedRoofTypeInfo.tertiaryDetail()}
+                        </h:panelGroup>
+                    </h:panelGroup>
+                    <h:panelGroup id="flatRoofOptionsPanel" layout="block">
+                        <h:panelGroup layout="block" styleClass="flat-roof-panel"
+                                      rendered="#{createProjectBean.flatRoofSelected}">
+                            <div class="field">
+                                <h:outputLabel for="flatRoofFallDirection" value="Flat Roof Slope Direction"/>
+                                <h:selectOneMenu id="flatRoofFallDirection"
+                                                 value="#{createProjectBean.flatRoofFallDirection}">
+                                    <f:selectItem itemLabel="Across Width (front to back)" itemValue="Width"/>
+                                    <f:selectItem itemLabel="Along Length (end to end)" itemValue="Length"/>
+                                    <f:ajax event="change" render="flatRoofAnglePreview"/>
+                                </h:selectOneMenu>
+                            </div>
+                            <h:panelGroup id="flatRoofAnglePreview" layout="block" styleClass="option-tooltip">
+                                <strong>Auto-Calculated Pitch:</strong> #{createProjectBean.calculatedFlatRoofSummary}
+                            </h:panelGroup>
+                        </h:panelGroup>
+                    </h:panelGroup>
+                </div>
+
+                <div class="form-row-two">
+                    <div class="field">
+                        <h:outputLabel for="frontWall" value="Front Wall (Orientation)"/>
+                        <h:selectOneMenu id="frontWall" value="#{openingsAndRoofForm.frontWall}">
+                            <f:selectItem itemLabel="-- Default (Width Side is Front) --" itemValue=""/>
+                            <f:selectItem itemLabel="Width Side is Front (Length = Sides)" itemValue="Width"/>
+                            <f:selectItem itemLabel="Length Side is Front (Width = Sides)" itemValue="Length"/>
+                        </h:selectOneMenu>
+                    </div>
+                    <div class="field">
+                        <h:outputLabel for="doorPlacement" value="Door Placement"/>
+                        <h:selectOneMenu id="doorPlacement" value="#{createProjectBean.doorPlacement}">
+                            <f:selectItem itemLabel="-- Default (Front Center) --" itemValue=""/>
+                            <f:selectItems value="#{createProjectBean.doorPlacementOptions}" var="doorOpt"
+                                           itemLabel="#{doorOpt}" itemValue="#{doorOpt}"/>
+                        </h:selectOneMenu>
+                    </div>
+                </div>
+
+                <div class="form-row-two">
+                    <div class="field">
+                        <h:outputLabel for="includeWindows" value="Include Windows"/>
+                        <h:selectOneMenu id="includeWindows" value="#{createProjectBean.includeWindows}">
+                            <f:selectItem itemLabel="-- Default (No Windows) --" itemValue=""/>
+                            <f:selectItem itemLabel="Yes (Include Windows)" itemValue="Yes"/>
+                            <f:selectItem itemLabel="No (Windowless)" itemValue="No"/>
+                            <f:ajax event="change" render="windowPlacementPanel"/>
+                        </h:selectOneMenu>
+                    </div>
+                    <h:panelGroup id="windowPlacementPanel" layout="block">
+                        <h:panelGroup layout="block" styleClass="field"
+                                      rendered="#{openingsAndRoofForm.windowsSelected}">
+                            <h:outputLabel for="windowPlacement" value="Window Placement"/>
+                            <h:selectOneMenu id="windowPlacement"
+                                             value="#{openingsAndRoofForm.windowPlacement}">
+                                <f:selectItem itemLabel="-- Default (Auto by Door &amp; Size) --" itemValue=""/>
+                                <f:selectItems value="#{openingsAndRoofForm.windowPlacementOptions}"
+                                               var="winOpt" itemLabel="#{winOpt}" itemValue="#{winOpt}"/>
+                            </h:selectOneMenu>
                         </h:panelGroup>
                     </h:panelGroup>
                 </div>

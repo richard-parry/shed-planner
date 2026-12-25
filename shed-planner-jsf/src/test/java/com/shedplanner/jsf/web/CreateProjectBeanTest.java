@@ -28,6 +28,7 @@ class CreateProjectBeanTest {
   private PlannerServiceClient client;
   private UserSessionBean session;
   private FacesNotifier notifier;
+  private OpeningsAndRoofForm openingsForm;
   private CreateProjectBean bean;
 
   @BeforeEach
@@ -35,7 +36,8 @@ class CreateProjectBeanTest {
     client = mock(PlannerServiceClient.class);
     session = new UserSessionBean("admin");
     notifier = mock(FacesNotifier.class);
-    bean = new CreateProjectBean(client, session, notifier);
+    openingsForm = new OpeningsAndRoofForm();
+    bean = new CreateProjectBean(client, session, notifier, openingsForm);
   }
 
   @Test
@@ -49,10 +51,27 @@ class CreateProjectBeanTest {
             "Plastic Grids",
             "Elevated Timber Frame",
             "Gravel Base",
-            "Ground Screws");
+            "Ground Screws",
+            "QuickJack Pro (Soft Surfaces)");
     assertThat(bean.getRoofTypeOptions())
         .extracting(ShedOptionInfo::name)
-        .containsExactly("Pent Roof", "Apex Roof", "Barn (Gambrel)", "Lean-To");
+        .containsExactly("Pent Roof", "Apex Roof", "Barn (Gambrel)", "Lean-To", "Flat Roof");
+    assertThat(bean.getFlatRoofFallDirectionOptions()).containsExactly("Width", "Length");
+    assertThat(openingsForm.getFrontWallOptions()).containsExactly("Width", "Length");
+    assertThat(openingsForm.getWindowPlacementOptions())
+        .containsExactly(
+            "Front",
+            "Back",
+            "Left Side",
+            "Right Side",
+            "Both Sides",
+            "Front & Left Side",
+            "Front & Right Side");
+    assertThat(openingsForm.isWindowsSelected()).isFalse();
+    assertThat(bean.getDoorPlacementOptions())
+        .containsExactly(
+            "Front Center", "Front Left", "Front Right", "Left Side", "Right Side", "Back Center");
+    assertThat(bean.getIncludeWindowsOptions()).containsExactly("Yes", "No");
     assertThat(bean.getCladdingOptions())
         .containsExactly("Metal", "Feather Board", "Tongue and Groove", "Log");
     assertThat(bean.getRoofingMaterialOptions())
@@ -70,13 +89,23 @@ class CreateProjectBeanTest {
                 + " | DIY difficulty: Moderate");
 
     assertThat(bean.getSelectedRoofTypeInfo()).isNull();
+    assertThat(bean.isFlatRoofSelected()).isFalse();
     bean.setRoofType("Apex Roof");
     assertThat(bean.getSelectedRoofTypeInfo())
         .isNotNull()
         .extracting(ShedOptionInfo::tertiaryDetail)
         .isEqualTo("Workshops, general storage, standing height");
+    bean.setRoofType("Flat Roof");
+    assertThat(bean.isFlatRoofSelected()).isTrue();
+    bean.setWidthMeters("2.4");
+    bean.setLengthMeters("3.6");
+    bean.setFlatRoofFallDirection("Width");
+    assertThat(bean.getCalculatedFlatRoofSummary()).contains("3.6°").contains("across 2.4m width");
+    bean.setFlatRoofFallDirection("Length");
+    assertThat(bean.getCalculatedFlatRoofSummary()).contains("2.4°").contains("across 3.6m length");
     bean.setRoofType("Unknown");
     assertThat(bean.getSelectedRoofTypeInfo()).isNull();
+    assertThat(bean.isFlatRoofSelected()).isFalse();
   }
 
   @Test
@@ -96,7 +125,13 @@ class CreateProjectBeanTest {
     bean.setLengthMeters(" 4.0 ");
     bean.setHeightMeters(" 2.4 ");
     bean.setBaseMaterial("Poured Concrete");
-    bean.setRoofType("Apex Roof");
+    bean.setRoofType("Flat Roof");
+    bean.setFlatRoofFallDirection("Length");
+    openingsForm.setFrontWall("Length");
+    bean.setDoorPlacement("Front Left");
+    bean.setIncludeWindows("Yes");
+    openingsForm.setWindowPlacement("Front & Right Side");
+    assertThat(openingsForm.isWindowsSelected()).isTrue();
     bean.setCladding("Tongue and Groove");
     bean.setRoofingMaterial("EPDM");
     bean.setStudSpacing("600");
@@ -136,7 +171,12 @@ class CreateProjectBeanTest {
             new ProjectParameterDto("length", "4.0", "m"),
             new ProjectParameterDto("height", "2.4", "m"),
             new ProjectParameterDto("base_material", "Poured Concrete", ""),
-            new ProjectParameterDto("roof_type", "Apex Roof", ""),
+            new ProjectParameterDto("roof_type", "Flat Roof", ""),
+            new ProjectParameterDto("flat_roof_fall_direction", "Length", ""),
+            new ProjectParameterDto("front_wall", "Length", ""),
+            new ProjectParameterDto("door_placement", "Front Left", ""),
+            new ProjectParameterDto("include_windows", "Yes", ""),
+            new ProjectParameterDto("window_placement", "Front & Right Side", ""),
             new ProjectParameterDto("cladding", "Tongue and Groove", ""),
             new ProjectParameterDto("roofing_material", "EPDM", ""),
             new ProjectParameterDto("stud_spacing", "600", "mm"),
@@ -154,6 +194,8 @@ class CreateProjectBeanTest {
     bean.setDescription("Default base only");
     bean.setWidthMeters(" ");
     bean.setHeightMeters(null);
+    bean.setIncludeWindows("No");
+    openingsForm.setWindowPlacement("Both Sides");
     when(client.createProject(eq("tok"), any(CreateProjectRequest.class)))
         .thenThrow(new RemoteServiceException(500, "Server error", null));
 
@@ -164,7 +206,9 @@ class CreateProjectBeanTest {
         ArgumentCaptor.forClass(CreateProjectRequest.class);
     verify(client).createProject(eq("tok"), captor.capture());
     assertThat(captor.getValue().parameters())
-        .containsExactly(new ProjectParameterDto("base_material", "Paving Slabs", ""));
+        .containsExactly(
+            new ProjectParameterDto("base_material", "Paving Slabs", ""),
+            new ProjectParameterDto("include_windows", "No", ""));
   }
 
   @Test
@@ -179,6 +223,11 @@ class CreateProjectBeanTest {
             new ProjectParameterDto("height", "2.4", "m"),
             new ProjectParameterDto("base_material", "Ground Screws", ""),
             new ProjectParameterDto("roof_type", "Pent Roof", ""),
+            new ProjectParameterDto("flat_roof_fall_direction", "Length", ""),
+            new ProjectParameterDto("front_wall", "Length", ""),
+            new ProjectParameterDto("door_placement", "Right Side", ""),
+            new ProjectParameterDto("include_windows", "true", ""),
+            new ProjectParameterDto("window_placement", "Both Sides", ""),
             new ProjectParameterDto("cladding", "Feather Board", ""),
             new ProjectParameterDto("roofing_material", "EPDM", ""),
             new ProjectParameterDto("stud_spacing", "600", "mm"),
@@ -193,6 +242,11 @@ class CreateProjectBeanTest {
     assertThat(bean.getHeightMeters()).isEqualTo("2.4");
     assertThat(bean.getBaseMaterial()).isEqualTo("Ground Screws");
     assertThat(bean.getRoofType()).isEqualTo("Pent Roof");
+    assertThat(bean.getFlatRoofFallDirection()).isEqualTo("Length");
+    assertThat(openingsForm.getFrontWall()).isEqualTo("Length");
+    assertThat(bean.getDoorPlacement()).isEqualTo("Right Side");
+    assertThat(bean.getIncludeWindows()).isEqualTo("Yes");
+    assertThat(openingsForm.getWindowPlacement()).isEqualTo("Both Sides");
     assertThat(bean.getCladding()).isEqualTo("Feather Board");
     assertThat(bean.getRoofingMaterial()).isEqualTo("EPDM");
     assertThat(bean.getStudSpacing()).isEqualTo("600");
@@ -205,7 +259,20 @@ class CreateProjectBeanTest {
     assertThat(bean.getLengthMeters()).isEmpty();
     assertThat(bean.getBaseMaterial()).isEmpty();
     assertThat(bean.getRoofType()).isEmpty();
+    assertThat(bean.getFlatRoofFallDirection())
+        .isEqualTo(CreateProjectBean.DEFAULT_FLAT_ROOF_FALL_DIRECTION);
+    assertThat(bean.getDoorPlacement()).isEmpty();
+    assertThat(openingsForm.getFrontWall()).isEmpty();
+    assertThat(bean.getIncludeWindows()).isEmpty();
+    assertThat(openingsForm.getWindowPlacement()).isEmpty();
     assertThat(bean.getCladding()).isEmpty();
+
+    bean.applyParameters(
+        List.of(
+            new ProjectParameterDto("include_windows", "false", ""),
+            new ProjectParameterDto("window_placement", "Back", "")));
+    assertThat(bean.getIncludeWindows()).isEqualTo("No");
+    assertThat(openingsForm.getWindowPlacement()).isEmpty();
 
     bean.applyParameters(null);
     assertThat(bean.getWidthMeters()).isEmpty();

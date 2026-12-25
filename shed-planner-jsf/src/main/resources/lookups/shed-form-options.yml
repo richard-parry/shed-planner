@@ -1,0 +1,105 @@
+baseMaterials:
+  - name: Poured Concrete
+    primaryDetail: Heavy workshops, log cabins, permanent builds
+    secondaryDetail: Surface run-off only
+    tertiaryDetail: Hard
+  - name: Paving Slabs
+    primaryDetail: Standard wooden or metal sheds
+    secondaryDetail: Slow (through joints)
+    tertiaryDetail: Moderate
+  - name: Plastic Grids
+    primaryDetail: Wet gardens, quick installs, plastic/wooden sheds
+    secondaryDetail: Excellent (permeable)
+    tertiaryDetail: Easy
+  - name: Elevated Timber Frame
+    primaryDetail: Sloping ground, budget builds
+    secondaryDetail: Good (elevated airflow)
+    tertiaryDetail: Easy–Moderate
+  - name: Gravel Base
+    primaryDetail: Medium sheds in poorly drained areas
+    secondaryDetail: Excellent
+    tertiaryDetail: Moderate
+  - name: Ground Screws
+    primaryDetail: Steep slopes, restricted garden access
+    secondaryDetail: Excellent (elevated)
+    tertiaryDetail: Pro install usual
+  - name: QuickJack Pro (Soft Surfaces)
+    primaryDetail: Uneven lawns, soil, grass, or slopes without excavation
+    secondaryDetail: Excellent (elevated airflow, 200mm / 8in adjustable)
+    tertiaryDetail: Easy (DIY spanner-levelled)
+
+roofTypes:
+  - name: Pent Roof
+    primaryDetail: Tallest at the front, lower at the back
+    secondaryDetail: Directs water off the back edge
+    tertiaryDetail: Placing against fences, meeting boundary height limits
+  - name: Apex Roof
+    primaryDetail: High central peak for standing or shelving
+    secondaryDetail: Sheds rain and snow evenly on both sides
+    tertiaryDetail: Workshops, general storage, standing height
+  - name: Barn (Gambrel)
+    primaryDetail: Maximum overhead loft space
+    secondaryDetail: Good drainage, handles snow well
+    tertiaryDetail: Storing long items, maximizing vertical volume
+  - name: Lean-To
+    primaryDetail: Tallest against the supporting wall
+    secondaryDetail: Directs water away from the main building
+    tertiaryDetail: Narrow side passages, tight garden spaces
+  - name: Flat Roof
+    primaryDetail: Uniform interior height with subtle engineered drainage fall
+    secondaryDetail: Angle auto-calculated from shed width or length (1.5–9.5 deg) for EPDM/liquid/metal
+    tertiaryDetail: Modern garden rooms, low-profile builds, strict 2.5m boundary limits
+
+flatRoofFallDirections:
+  - Width
+  - Length
+
+frontWalls:
+  - Width
+  - Length
+
+doorPlacements:
+  - Front Center
+  - Front Left
+  - Front Right
+  - Left Side
+  - Right Side
+  - Back Center
+
+includeWindows:
+  - "Yes"
+  - "No"
+
+windowPlacements:
+  - Front
+  - Back
+  - Left Side
+  - Right Side
+  - Both Sides
+  - Front & Left Side
+  - Front & Right Side
+
+claddings:
+  - Metal
+  - Feather Board
+  - Tongue and Groove
+  - Log
+
+roofingMaterials:
+  - Metal
+  - EPDM
+  - Felt
+  - Felt Shingles
+  - Liquid Roof
+
+studSpacings:
+  - "400"
+  - "600"
+
+floorDeckings:
+  - 18mm OSB
+  - 22mm Flooring Boards
+
+floorSupportStrategies:
+  - Deeper Timber Joists
+  - More Ground Supports

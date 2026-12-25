@@ -1,0 +1,160 @@
+package com.shedplanner.planner.service;
+
+import com.shedplanner.planner.service.UkSpanTables.TimberSection;
+import java.util.List;
+import java.util.Locale;
+import java.util.stream.Collectors;
+
+/** Calculated engineering outputs for a shed project plan. */
+public record ShedCalculationResult(
+    double floorAreaM2,
+    int supportsPerBearer,
+    FloorSupportOption deeperTimberOption,
+    FloorSupportOption moreSupportsOption,
+    FloorSupportOption selectedFloorOption,
+    int activeGroundSupports,
+    int activeBearerRows,
+    int bearerLinearMeters,
+    int floorJoistCount,
+    int floorJoistLinearMeters,
+    int joistHangerCount,
+    int osb18FloorSheets,
+    int flooring22Boards,
+    TimberSection wallStudSection,
+    int wallStudCount,
+    int wallTimberLinearMeters,
+    double netWallAreaM2,
+    int osb9WallSheets,
+    int claddingAreaM2,
+    int breatherMembraneRolls,
+    int claddingNailPacks,
+    double roofPitchDegrees,
+    double roofRiseM,
+    double roofClearSpanM,
+    double roofAreaM2,
+    TimberSection rafterSection,
+    int rafterMemberCount,
+    int roofTimberLinearMeters,
+    boolean requiresIntermediatePurlin,
+    int osb18RoofSheets,
+    String roofCoveringKey,
+    int roofCoveringQuantity,
+    int structuralScrewBoxes,
+    double roofLengthM,
+    double rafterCutLengthM,
+    double secondaryRafterLengthM,
+    WallHeightSpec wallHeightSpec,
+    BirdsmouthSpec birdsmouthSpec,
+    TimberFramePlan bearerTimberPlan,
+    TimberFramePlan floorTimberPlan,
+    TimberFramePlan wallTimberPlan,
+    TimberFramePlan roofTimberPlan,
+    SheetMaterialPlan floorDeckPlan,
+    SheetMaterialPlan wallSheathingPlan,
+    SheetMaterialPlan roofSheathingPlan,
+    int windowCount,
+    QuickJackSpec quickJackSpec) {
+
+  public record FloorSupportOption(
+      String label, int bearerRows, int totalSupports, double clearSpanM, TimberSection section) {}
+
+  public record QuickJackSpec(
+      int totalJacks,
+      int rows,
+      int cols,
+      int cornerBrackets,
+      int tBrackets,
+      int crossBrackets,
+      double estimatedTotalLoadKg,
+      double loadPerJackKg,
+      String basePlateKey,
+      String basePlateLabel,
+      int basePlateSizeInches,
+      int basePlateSizeMm,
+      int maxLoadPerJackKg,
+      boolean exceedsPlateCapacity) {}
+
+  public record WallHeightSpec(
+      boolean monoPitch,
+      int lowWallHeightMm,
+      int highWallHeightMm,
+      int lowStudCutMm,
+      int highStudCutMm,
+      int taperedStepPerBayMm,
+      boolean slopeAlongLength) {
+
+    public WallHeightSpec(
+        boolean monoPitch,
+        int lowWallHeightMm,
+        int highWallHeightMm,
+        int lowStudCutMm,
+        int highStudCutMm,
+        int taperedStepPerBayMm) {
+      this(
+          monoPitch,
+          lowWallHeightMm,
+          highWallHeightMm,
+          lowStudCutMm,
+          highStudCutMm,
+          taperedStepPerBayMm,
+          false);
+    }
+  }
+
+  public record BirdsmouthSpec(
+      int distanceFromEndMm,
+      double seatCutAngleDeg,
+      double plumbCutAngleDeg,
+      int seatCutLengthMm,
+      int plumbCutDepthMm,
+      int perpendicularDepthMm,
+      int maxAllowedDepthMm,
+      int cutsPerRafter) {}
+
+  public record StockLengthAllocation(int stockLengthMm, int count) {}
+
+  public record TimberFramePlan(
+      String timberLabel,
+      List<StockLengthAllocation> stockAllocations,
+      int totalPurchasedLinearMeters,
+      double totalPurchasedExactM,
+      double totalCutLengthM,
+      int totalNogginsRequired,
+      int nogginsFromOffcuts,
+      int nogginsFromNewStock,
+      int nogginLengthMm,
+      double reusableOffcutM,
+      double wasteMeters,
+      double wastePercent) {
+
+    public TimberFramePlan {
+      stockAllocations = stockAllocations == null ? List.of() : List.copyOf(stockAllocations);
+    }
+
+    public String formatStockSummary() {
+      if (stockAllocations.isEmpty()) {
+        return "None required";
+      }
+      String breakdown =
+          stockAllocations.stream()
+              .map(
+                  alloc ->
+                      String.format(
+                          Locale.ROOT, "%d x %.1fm", alloc.count(), alloc.stockLengthMm() / 1000.0))
+              .collect(Collectors.joining(", "));
+      return String.format(Locale.ROOT, "%s (%.1fm total)", breakdown, totalPurchasedExactM);
+    }
+  }
+
+  public record SheetMaterialPlan(
+      String materialLabel,
+      int sheetLengthMm,
+      int sheetWidthMm,
+      int sheetsRequired,
+      double purchasedAreaM2,
+      double netCoveredAreaM2,
+      double wasteAreaM2,
+      double wastePercent,
+      String layoutSummary,
+      String offcutReuseNote) {}
+}

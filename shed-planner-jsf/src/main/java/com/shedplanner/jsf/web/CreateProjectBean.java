@@ -1,14 +1,10 @@
 package com.shedplanner.jsf.web;
 
 import com.shedplanner.jsf.client.PlannerServiceClient;
-import com.shedplanner.jsf.client.RemoteServiceException;
-import com.shedplanner.jsf.dto.CreateProjectRequest;
-import com.shedplanner.jsf.dto.ProjectDetailDto;
 import com.shedplanner.jsf.dto.ProjectParameterDto;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
@@ -21,9 +17,11 @@ import org.springframework.web.context.annotation.RequestScope;
 public class CreateProjectBean {
 
   public static final String DEFAULT_BASE_MATERIAL = "Paving Slabs";
+  public static final String DEFAULT_FLAT_ROOF_FALL_DIRECTION = "Width";
   public static final String DEFAULT_UK_PLANNING_BOUNDARY = "over_2m";
   public static final String DEFAULT_UK_PLANNING_LAND = "none";
 
+  private static final String FLAT_ROOF_OPTION_NAME = "Flat Roof";
   private static final String KEY_UK_PLANNING_CHECK = "uk_planning_check";
   private static final String KEY_UK_PLANNING_BOUNDARY = "uk_planning_boundary";
   private static final String KEY_UK_PLANNING_LAND = "uk_planning_land_designation";
@@ -32,76 +30,10 @@ public class CreateProjectBean {
   private static final String KEY_UK_PLANNING_RAISED_PLATFORM = "uk_planning_raised_platform";
   private static final String KEY_UK_PLANNING_OVER_20M = "uk_planning_over_20m_from_house";
 
-  private static final List<ShedOptionInfo> BASE_MATERIAL_OPTIONS =
-      List.of(
-          new ShedOptionInfo(
-              "Poured Concrete",
-              "Heavy workshops, log cabins, permanent builds",
-              "Surface run-off only",
-              "Hard"),
-          new ShedOptionInfo(
-              DEFAULT_BASE_MATERIAL,
-              "Standard wooden or metal sheds",
-              "Slow (through joints)",
-              "Moderate"),
-          new ShedOptionInfo(
-              "Plastic Grids",
-              "Wet gardens, quick installs, plastic/wooden sheds",
-              "Excellent (permeable)",
-              "Easy"),
-          new ShedOptionInfo(
-              "Elevated Timber Frame",
-              "Sloping ground, budget builds",
-              "Good (elevated airflow)",
-              "Easy–Moderate"),
-          new ShedOptionInfo(
-              "Gravel Base", "Medium sheds in poorly drained areas", "Excellent", "Moderate"),
-          new ShedOptionInfo(
-              "Ground Screws",
-              "Steep slopes, restricted garden access",
-              "Excellent (elevated)",
-              "Pro install usual"));
-
-  private static final List<ShedOptionInfo> ROOF_TYPE_OPTIONS =
-      List.of(
-          new ShedOptionInfo(
-              "Pent Roof",
-              "Tallest at the front, lower at the back",
-              "Directs water off the back edge",
-              "Placing against fences, meeting boundary height limits"),
-          new ShedOptionInfo(
-              "Apex Roof",
-              "High central peak for standing or shelving",
-              "Sheds rain and snow evenly on both sides",
-              "Workshops, general storage, standing height"),
-          new ShedOptionInfo(
-              "Barn (Gambrel)",
-              "Maximum overhead loft space",
-              "Good drainage, handles snow well",
-              "Storing long items, maximizing vertical volume"),
-          new ShedOptionInfo(
-              "Lean-To",
-              "Tallest against the supporting wall",
-              "Directs water away from the main building",
-              "Narrow side passages, tight garden spaces"));
-
-  private static final List<String> CLADDING_OPTIONS =
-      List.of("Metal", "Feather Board", "Tongue and Groove", "Log");
-
-  private static final List<String> ROOFING_MATERIAL_OPTIONS =
-      List.of("Metal", "EPDM", "Felt", "Felt Shingles", "Liquid Roof");
-
-  private static final List<String> STUD_SPACING_OPTIONS = List.of("400", "600");
-
-  private static final List<String> FLOOR_DECKING_OPTIONS =
-      List.of("18mm OSB", "22mm Flooring Boards");
-
-  private static final List<String> FLOOR_SUPPORT_STRATEGY_OPTIONS =
-      List.of("Deeper Timber Joists", "More Ground Supports");
-
   private final PlannerServiceClient plannerServiceClient;
   private final UserSessionBean userSession;
   private final FacesNotifier notifier;
+  private final OpeningsAndRoofForm openingsAndRoof;
 
   @Getter @Setter private String name;
   @Getter @Setter private String description;
@@ -137,6 +69,39 @@ public class CreateProjectBean {
 
   public void setHeightMeters(String heightMeters) {
     dimensions.heightMeters = heightMeters;
+  }
+
+  public String getFlatRoofFallDirection() {
+    return openingsAndRoof.flatRoofFallDirection;
+  }
+
+  public void setFlatRoofFallDirection(String flatRoofFallDirection) {
+    openingsAndRoof.flatRoofFallDirection = flatRoofFallDirection;
+  }
+
+  public String getDoorPlacement() {
+    return openingsAndRoof.doorPlacement;
+  }
+
+  public void setDoorPlacement(String doorPlacement) {
+    openingsAndRoof.doorPlacement = doorPlacement;
+  }
+
+  public String getIncludeWindows() {
+    return openingsAndRoof.includeWindows;
+  }
+
+  public void setIncludeWindows(String includeWindows) {
+    openingsAndRoof.includeWindows = includeWindows;
+  }
+
+  public boolean isFlatRoofSelected() {
+    return FLAT_ROOF_OPTION_NAME.equals(roofType);
+  }
+
+  public String getCalculatedFlatRoofSummary() {
+    return ShedFormOptions.formatFlatRoofSummary(
+        dimensions.widthMeters, dimensions.lengthMeters, openingsAndRoof.flatRoofFallDirection);
   }
 
   public boolean isCheckUkPlanningPermission() {
@@ -196,39 +161,51 @@ public class CreateProjectBean {
   }
 
   public List<ShedOptionInfo> getBaseMaterialOptions() {
-    return BASE_MATERIAL_OPTIONS;
+    return ShedFormOptions.options().baseMaterials();
   }
 
   public List<ShedOptionInfo> getRoofTypeOptions() {
-    return ROOF_TYPE_OPTIONS;
+    return ShedFormOptions.options().roofTypes();
+  }
+
+  public List<String> getFlatRoofFallDirectionOptions() {
+    return ShedFormOptions.options().flatRoofFallDirections();
+  }
+
+  public List<String> getDoorPlacementOptions() {
+    return ShedFormOptions.options().doorPlacements();
+  }
+
+  public List<String> getIncludeWindowsOptions() {
+    return ShedFormOptions.options().includeWindows();
   }
 
   public List<String> getCladdingOptions() {
-    return CLADDING_OPTIONS;
+    return ShedFormOptions.options().claddings();
   }
 
   public List<String> getRoofingMaterialOptions() {
-    return ROOFING_MATERIAL_OPTIONS;
+    return ShedFormOptions.options().roofingMaterials();
   }
 
   public List<String> getStudSpacingOptions() {
-    return STUD_SPACING_OPTIONS;
+    return ShedFormOptions.options().studSpacings();
   }
 
   public List<String> getFloorDeckingOptions() {
-    return FLOOR_DECKING_OPTIONS;
+    return ShedFormOptions.options().floorDeckings();
   }
 
   public List<String> getFloorSupportStrategyOptions() {
-    return FLOOR_SUPPORT_STRATEGY_OPTIONS;
+    return ShedFormOptions.options().floorSupportStrategies();
   }
 
   public ShedOptionInfo getSelectedBaseMaterialInfo() {
-    return findOption(BASE_MATERIAL_OPTIONS, baseMaterial);
+    return ShedFormOptions.findOption(ShedFormOptions.options().baseMaterials(), baseMaterial);
   }
 
   public ShedOptionInfo getSelectedRoofTypeInfo() {
-    return findOption(ROOF_TYPE_OPTIONS, roofType);
+    return ShedFormOptions.findOption(ShedFormOptions.options().roofTypes(), roofType);
   }
 
   public String init() {
@@ -239,33 +216,20 @@ public class CreateProjectBean {
   }
 
   public String createProject() {
-    if (!userSession.isLoggedIn()) {
-      notifier.addError("Please log in to create a project");
-      return "/login.xhtml?faces-redirect=true";
-    }
     List<ProjectParameterDto> parameters = new ArrayList<>();
     dimensions.appendTo(parameters);
-    addParameterIfPresent(parameters, "base_material", baseMaterial, "");
-    addParameterIfPresent(parameters, "roof_type", roofType, "");
-    addParameterIfPresent(parameters, "cladding", cladding, "");
-    addParameterIfPresent(parameters, "roofing_material", roofingMaterial, "");
-    addParameterIfPresent(parameters, "stud_spacing", studSpacing, "mm");
-    addParameterIfPresent(parameters, "floor_decking", floorDecking, "");
-    addParameterIfPresent(parameters, "floor_support_strategy", floorSupportStrategy, "");
+    ShedFormOptions.addParameterIfPresent(parameters, "base_material", baseMaterial, "");
+    ShedFormOptions.addParameterIfPresent(parameters, "roof_type", roofType, "");
+    openingsAndRoof.appendTo(parameters, isFlatRoofSelected());
+    ShedFormOptions.addParameterIfPresent(parameters, "cladding", cladding, "");
+    ShedFormOptions.addParameterIfPresent(parameters, "roofing_material", roofingMaterial, "");
+    ShedFormOptions.addParameterIfPresent(parameters, "stud_spacing", studSpacing, "mm");
+    ShedFormOptions.addParameterIfPresent(parameters, "floor_decking", floorDecking, "");
+    ShedFormOptions.addParameterIfPresent(
+        parameters, "floor_support_strategy", floorSupportStrategy, "");
     ukPlanning.appendIfEnabled(parameters);
-    try {
-      ProjectDetailDto created =
-          plannerServiceClient.createProject(
-              userSession.getToken(), new CreateProjectRequest(name, description, parameters));
-      notifier.addInfo("Project created: " + created.name());
-      if (created.ukPlanningAssessment() != null && created.ukPlanningAssessment().enabled()) {
-        notifier.addInfo("UK Planning Check: " + created.ukPlanningAssessment().headline());
-      }
-      return "/projects.xhtml?faces-redirect=true";
-    } catch (RemoteServiceException ex) {
-      notifier.addError(ex.getMessage());
-      return null;
-    }
+    return ShedFormOptions.submitProject(
+        plannerServiceClient, userSession, notifier, name, description, parameters);
   }
 
   public void resetParametersToDefaults() {
@@ -274,7 +238,7 @@ public class CreateProjectBean {
   }
 
   public void applyParameters(List<ProjectParameterDto> parameters) {
-    Map<String, String> values = toParameterMap(parameters);
+    Map<String, String> values = ShedFormOptions.toParameterMap(parameters);
     dimensions.apply(values);
     baseMaterial = values.getOrDefault("base_material", "");
     roofType = values.getOrDefault("roof_type", "");
@@ -283,37 +247,8 @@ public class CreateProjectBean {
     studSpacing = values.getOrDefault("stud_spacing", "");
     floorDecking = values.getOrDefault("floor_decking", "");
     floorSupportStrategy = values.getOrDefault("floor_support_strategy", "");
+    openingsAndRoof.apply(values);
     ukPlanning.apply(values);
-  }
-
-  private Map<String, String> toParameterMap(List<ProjectParameterDto> parameters) {
-    if (parameters == null) {
-      return Map.of();
-    }
-    return parameters.stream()
-        .filter(p -> p != null && p.key() != null)
-        .collect(
-            Collectors.toMap(
-                p -> p.key().trim(),
-                p -> p.value() == null ? "" : p.value().trim(),
-                (existing, replacement) -> replacement));
-  }
-
-  private ShedOptionInfo findOption(List<ShedOptionInfo> options, String selectedName) {
-    if (selectedName == null || selectedName.isBlank()) {
-      return null;
-    }
-    return options.stream()
-        .filter(option -> option.name().equals(selectedName))
-        .findFirst()
-        .orElse(null);
-  }
-
-  private static void addParameterIfPresent(
-      List<ProjectParameterDto> parameters, String key, String value, String unit) {
-    if (value != null && !value.isBlank()) {
-      parameters.add(new ProjectParameterDto(key, value.trim(), unit));
-    }
   }
 
   private static final class DimensionsForm {
@@ -322,9 +257,9 @@ public class CreateProjectBean {
     private String heightMeters;
 
     void appendTo(List<ProjectParameterDto> parameters) {
-      addParameterIfPresent(parameters, "width", widthMeters, "m");
-      addParameterIfPresent(parameters, "length", lengthMeters, "m");
-      addParameterIfPresent(parameters, "height", heightMeters, "m");
+      ShedFormOptions.addParameterIfPresent(parameters, "width", widthMeters, "m");
+      ShedFormOptions.addParameterIfPresent(parameters, "length", lengthMeters, "m");
+      ShedFormOptions.addParameterIfPresent(parameters, "height", heightMeters, "m");
     }
 
     void apply(Map<String, String> values) {
@@ -356,7 +291,8 @@ public class CreateProjectBean {
       parameters.add(
           new ProjectParameterDto(
               KEY_UK_PLANNING_LAND, valueOrDefault(landDesignation, DEFAULT_UK_PLANNING_LAND), ""));
-      addParameterIfPresent(parameters, KEY_UK_PLANNING_GARDEN_AREA, gardenArea, "m2");
+      ShedFormOptions.addParameterIfPresent(
+          parameters, KEY_UK_PLANNING_GARDEN_AREA, gardenArea, "m2");
       parameters.add(
           new ProjectParameterDto(
               KEY_UK_PLANNING_FRONT_OF_HOUSE, String.valueOf(frontOfHouse), ""));

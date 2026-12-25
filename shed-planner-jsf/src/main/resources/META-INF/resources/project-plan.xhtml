@@ -107,7 +107,7 @@
                     <div>
                         <h3>Concept Visualization (Gemini Nano Banana / LocalAI)</h3>
                         <p class="welcome-subtitle no-print">
-                            Generate a photorealistic concept render using your personal Gemini API key, or automatically fall back to a local Dockerized LocalAI model when no key is configured.
+                            Generate photorealistic multi-angle exterior and interior concept renders using your personal Gemini API key, or automatically fall back to a single local render via Dockerized LocalAI when no key is configured.
                         </p>
                     </div>
                     <h:link outcome="/gemini-settings.xhtml" value="Manage API Key"
@@ -138,12 +138,51 @@
                               rendered="#{(projectPlanBean.project != null and projectVisualBean.visualGenerationAvailable) or facesContext.postback}">
                     <h:panelGroup layout="block" styleClass="concept-visual-frame"
                                   rendered="#{projectPlanBean.project != null and projectVisualBean.hasVisual}">
-                        <img src="#{projectVisualBean.visualDataUri}"
-                             alt="Shed concept visualization"
-                             class="concept-visual-img"/>
+                        <h:panelGroup rendered="#{projectVisualBean.multipleViews}">
+                            <h:panelGroup rendered="#{not empty projectVisualBean.exteriorViews}">
+                                <h4 class="concept-visual-group-title">Exterior Angles</h4>
+                                <div class="concept-visual-gallery">
+                                    <ui:repeat value="#{projectVisualBean.exteriorViews}" var="viewItem">
+                                        <figure class="concept-visual-card">
+                                            <img src="#{viewItem.dataUri()}"
+                                                 alt="#{viewItem.label()}"
+                                                 class="concept-visual-img"/>
+                                            <figcaption class="concept-visual-caption">
+                                                <span>#{viewItem.label()}</span>
+                                                <span class="visual-badge visual-badge-exterior">#{viewItem.category()}</span>
+                                            </figcaption>
+                                        </figure>
+                                    </ui:repeat>
+                                </div>
+                            </h:panelGroup>
+                            <h:panelGroup rendered="#{not empty projectVisualBean.interiorViews}">
+                                <h4 class="concept-visual-group-title">Interior Views</h4>
+                                <div class="concept-visual-gallery">
+                                    <ui:repeat value="#{projectVisualBean.interiorViews}" var="viewItem">
+                                        <figure class="concept-visual-card">
+                                            <img src="#{viewItem.dataUri()}"
+                                                 alt="#{viewItem.label()}"
+                                                 class="concept-visual-img"/>
+                                            <figcaption class="concept-visual-caption">
+                                                <span>#{viewItem.label()}</span>
+                                                <span class="visual-badge visual-badge-interior">#{viewItem.category()}</span>
+                                            </figcaption>
+                                        </figure>
+                                    </ui:repeat>
+                                </div>
+                            </h:panelGroup>
+                        </h:panelGroup>
+                        <h:panelGroup rendered="#{not projectVisualBean.multipleViews}">
+                            <img src="#{projectVisualBean.visualDataUri}"
+                                 alt="Shed concept visualization"
+                                 class="concept-visual-img"/>
+                        </h:panelGroup>
                         <div class="concept-visual-meta">
                             <span>Model: #{projectVisualBean.visual.modelName()}</span>
                             <span>Aspect Ratio: #{projectVisualBean.visual.aspectRatio()}</span>
+                            <h:panelGroup rendered="#{projectVisualBean.multipleViews}">
+                                <span>Views: #{projectVisualBean.visualViews.size()}</span>
+                            </h:panelGroup>
                             <h:panelGroup rendered="#{not empty projectVisualBean.visual.settingNote()}">
                                 <span>Setting: #{projectVisualBean.visual.settingNote()}</span>
                             </h:panelGroup>
@@ -488,19 +527,21 @@
                             </h:panelGroup>
                         </div>
 
-                        <ui:repeat value="#{stage.diagrams()}" var="diagram">
-                            <div class="diagram-box">
-                                <strong>#{diagram.title()} (#{diagram.format()})</strong>
-                                <h:panelGroup layout="block" rendered="#{projectPlanBean.isSvgDiagram(diagram)}">
-                                    <img src="#{projectPlanBean.toSvgDataUri(diagram)}"
-                                         alt="#{diagram.title()}"
-                                         class="diagram-svg"/>
-                                </h:panelGroup>
-                                <h:panelGroup layout="block" rendered="#{not projectPlanBean.isSvgDiagram(diagram)}">
-                                    <h:outputText value="#{diagram.contentRef()}" escape="true"/>
-                                </h:panelGroup>
-                            </div>
-                        </ui:repeat>
+                        <div class="#{stage.diagrams().size() gt 1 ? 'stage-diagrams-grid' : 'stage-diagrams-single'}">
+                            <ui:repeat value="#{stage.diagrams()}" var="diagram">
+                                <div class="diagram-box">
+                                    <strong>#{diagram.title()} (#{diagram.format()})</strong>
+                                    <h:panelGroup layout="block" rendered="#{projectPlanBean.isSvgDiagram(diagram)}">
+                                        <img src="#{projectPlanBean.toSvgDataUri(diagram)}"
+                                             alt="#{diagram.title()}"
+                                             class="diagram-svg"/>
+                                    </h:panelGroup>
+                                    <h:panelGroup layout="block" rendered="#{not projectPlanBean.isSvgDiagram(diagram)}">
+                                        <h:outputText value="#{diagram.contentRef()}" escape="true"/>
+                                    </h:panelGroup>
+                                </div>
+                            </ui:repeat>
+                        </div>
                     </div>
                 </ui:repeat>
             </section>

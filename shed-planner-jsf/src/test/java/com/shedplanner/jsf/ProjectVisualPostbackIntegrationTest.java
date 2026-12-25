@@ -17,6 +17,7 @@ import com.shedplanner.jsf.dto.LoginRequest;
 import com.shedplanner.jsf.dto.PlanningRuleCheckDto;
 import com.shedplanner.jsf.dto.ProjectDetailDto;
 import com.shedplanner.jsf.dto.ProjectVisualDto;
+import com.shedplanner.jsf.dto.ProjectVisualViewDto;
 import com.shedplanner.jsf.dto.UkPlanningAssessmentDto;
 import com.shedplanner.jsf.dto.UpdateChecklistItemRequest;
 import java.io.IOException;
@@ -144,7 +145,32 @@ class ProjectVisualPostbackIntegrationTest {
             "Sunny lawn",
             "4:3",
             "gemini-nano-banana-2.1",
-            Instant.parse("2026-01-15T10:00:00Z"));
+            Instant.parse("2026-01-15T10:00:00Z"),
+            List.of(
+                new ProjectVisualViewDto(
+                    "exterior_front_angle",
+                    "Front Three-Quarter Exterior",
+                    "EXTERIOR",
+                    "image/png",
+                    "iVBORw0KGgo="),
+                new ProjectVisualViewDto(
+                    "exterior_rear_side",
+                    "Rear & Opposite Side Exterior",
+                    "EXTERIOR",
+                    "image/png",
+                    "cmVhcg=="),
+                new ProjectVisualViewDto(
+                    "interior_from_door",
+                    "Interior View (From Entrance)",
+                    "INTERIOR",
+                    "image/png",
+                    "aW50MQ=="),
+                new ProjectVisualViewDto(
+                    "interior_toward_door",
+                    "Interior View (Looking Toward Door)",
+                    "INTERIOR",
+                    "image/png",
+                    "aW50Mg==")));
     when(geminiServiceClient.getProjectVisual("tok", PROJECT_ID))
         .thenReturn(Optional.empty())
         .thenReturn(Optional.of(visual))
@@ -213,7 +239,14 @@ class ProjectVisualPostbackIntegrationTest {
       assertThat(planAfterGenerate.statusCode()).isEqualTo(HttpStatus.OK.value());
       assertThat(planAfterGenerate.body())
           .contains("Garden Shed")
+          .contains("Exterior Angles")
+          .contains("Interior Views")
+          .contains("Front Three-Quarter Exterior")
+          .contains("Interior View (From Entrance)")
           .contains("data:image/png;base64,iVBORw0KGgo=")
+          .contains("data:image/png;base64,cmVhcg==")
+          .contains("data:image/png;base64,aW50MQ==")
+          .contains("data:image/png;base64,aW50Mg==")
           .contains("Remove Visual");
       String viewStateAfterGenerate =
           extractMatch(VIEW_STATE_PATTERN, planAfterGenerate.body(), "after-generate ViewState");

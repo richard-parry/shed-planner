@@ -3,6 +3,11 @@ server:
 
 shed:
   data-dir: ${SHED_DATA_DIR:./data}
+  lookups:
+    uk-span-tables: ${SHED_LOOKUP_UK_SPAN_TABLES:classpath:lookups/uk-span-tables.yml}
+    quickjack-config: ${SHED_LOOKUP_QUICKJACK_CONFIG:classpath:lookups/quickjack-config.yml}
+    catalog-defaults: ${SHED_LOOKUP_CATALOG_DEFAULTS:classpath:lookups/catalog-defaults.yml}
+    uk-planning-rules: ${SHED_LOOKUP_UK_PLANNING_RULES:classpath:lookups/uk-planning-rules.yml}
   admin:
     username: ${SHED_ADMIN_USERNAME:admin}
   h2:
