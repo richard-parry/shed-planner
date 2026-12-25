@@ -49,6 +49,14 @@ public class ProjectController {
     return ResponseEntity.ok(projectService.getProjectForUser(id, user.userId()));
   }
 
+  @PutMapping("/{id}")
+  public ResponseEntity<ProjectDetailDto> updateProject(
+      @AuthenticationPrincipal AuthenticatedUser user,
+      @PathVariable UUID id,
+      @Valid @RequestBody CreateProjectRequest request) {
+    return ResponseEntity.ok(projectService.updateProject(id, user.userId(), request));
+  }
+
   @PutMapping("/{id}/checklist")
   public ResponseEntity<DiyChecklistDto> updateChecklistItem(
       @AuthenticationPrincipal AuthenticatedUser user,

@@ -10,775 +10,1071 @@
 <ui:composition template="/templates/layout.xhtml">
     <ui:define name="title">Build Plan - Shed Planner</ui:define>
     <ui:define name="content">
-        <h:panelGroup rendered="#{projectPlanBean.project != null}">
-            <section class="card plan-header">
-                <div>
-                    <h2>#{projectPlanBean.project.name()}</h2>
-                    <p class="welcome-subtitle">#{projectPlanBean.project.description()}</p>
-                </div>
-                <div class="plan-header-actions no-print">
-                    <button type="button" id="printPlanBtn" class="btn btn-secondary" onclick="window.print()">Print Plan</button>
-                    <a id="downloadPdfLink"
-                       href="#{request.contextPath}/projects/#{projectPlanBean.project.id()}/pdf"
-                       class="btn btn-primary">Download PDF</a>
-                    <h:link outcome="/projects.xhtml" value="Back to Projects" styleClass="btn btn-secondary"/>
-                </div>
-            </section>
+        <div id="planDashboard"
+             class="plan-dashboard"
+             data-project-id="#{projectPlanBean.project != null ? projectPlanBean.project.id() : ''}">
 
-            <h:panelGroup rendered="#{projectPlanBean.hasSvg(projectPlanBean.project.frontViewSvg()) or projectPlanBean.hasSvg(projectPlanBean.project.sideViewSvg())}">
-                <section class="card">
-                    <h3>Finished Shed Elevations</h3>
-                    <div class="elevation-grid">
-                        <h:panelGroup layout="block" styleClass="tile-diagram-card"
-                                      rendered="#{projectPlanBean.hasSvg(projectPlanBean.project.frontViewSvg())}">
-                            <span class="tile-diagram-label">Front View</span>
-                            <img src="#{projectPlanBean.toSvgDataUri(projectPlanBean.project.frontViewSvg())}"
-                                 alt="#{projectPlanBean.project.name()} front view"
-                                 class="tile-diagram-svg"/>
-                        </h:panelGroup>
-                        <h:panelGroup layout="block" styleClass="tile-diagram-card"
-                                      rendered="#{projectPlanBean.hasSvg(projectPlanBean.project.sideViewSvg())}">
-                            <span class="tile-diagram-label">Side View</span>
-                            <img src="#{projectPlanBean.toSvgDataUri(projectPlanBean.project.sideViewSvg())}"
-                                 alt="#{projectPlanBean.project.name()} side view"
-                                 class="tile-diagram-svg"/>
-                        </h:panelGroup>
-                    </div>
-                </section>
+            <h:panelGroup rendered="#{projectPlanBean.project != null}">
+                <div class="plan-sticky-shell">
+                    <section class="plan-summary-bar" aria-label="Project summary">
+                        <div class="plan-summary-title-block">
+                            <h2>#{projectPlanBean.project.name()}</h2>
+                            <p class="plan-summary-desc">#{projectPlanBean.project.description()}</p>
+                            <div class="plan-spec-strip">
+                                <h:panelGroup styleClass="plan-spec-chip"
+                                              rendered="#{not empty projectPlanBean.dimensionsSummary}">
+                                    #{projectPlanBean.dimensionsSummary}
+                                </h:panelGroup>
+                                <h:panelGroup styleClass="plan-spec-chip"
+                                              rendered="#{not empty projectPlanBean.roofTypeSummary}">
+                                    #{projectPlanBean.roofTypeSummary}
+                                </h:panelGroup>
+                                <span class="plan-spec-chip">Est. #{projectPlanBean.formattedEstimatedCost}</span>
+                                <h:panelGroup styleClass="#{projectPlanBean.ukPlanningStatusPillCssClass}"
+                                              rendered="#{projectPlanBean.ukPlanningAssessmentEnabled}">
+                                    #{projectPlanBean.ukPlanningStatusPillLabel}
+                                </h:panelGroup>
+                            </div>
+                        </div>
+                        <div class="plan-header-actions no-print">
+                            <h:link id="editDesignLink"
+                                    outcome="/new-project.xhtml"
+                                    value="Edit Design"
+                                    styleClass="btn btn-primary">
+                                <f:param name="editId" value="#{projectPlanBean.project.id()}"/>
+                            </h:link>
+                            <button type="button" id="printPlanBtn" class="btn btn-secondary" onclick="window.print()">Print Plan</button>
+                            <a id="downloadPdfLink"
+                               href="#{request.contextPath}/projects/#{projectPlanBean.project.id()}/pdf"
+                               class="btn btn-secondary">Download PDF</a>
+                            <h:link outcome="/projects.xhtml" value="Back to Projects" styleClass="btn btn-secondary"/>
+                        </div>
+                    </section>
+
+                    <nav class="plan-tabs no-print" role="tablist" aria-label="Build plan sections">
+                        <button type="button"
+                                id="tab-design"
+                                class="plan-tab plan-tab-active"
+                                role="tab"
+                                aria-selected="true"
+                                aria-controls="panel-design"
+                                data-tab="design"
+                                onclick="activatePlanTab('design', true)">
+                            Design &amp; Visuals
+                        </button>
+                        <button type="button"
+                                id="tab-materials"
+                                class="plan-tab"
+                                role="tab"
+                                aria-selected="false"
+                                aria-controls="panel-materials"
+                                data-tab="materials"
+                                onclick="activatePlanTab('materials', true)">
+                            Materials &amp; Cost
+                        </button>
+                        <button type="button"
+                                id="tab-cutlist"
+                                class="plan-tab"
+                                role="tab"
+                                aria-selected="false"
+                                aria-controls="panel-cutlist"
+                                data-tab="cutlist"
+                                onclick="activatePlanTab('cutlist', true)">
+                            Cut List
+                        </button>
+                        <button type="button"
+                                id="tab-planning"
+                                class="plan-tab #{projectPlanBean.planningTabIndicatorState eq 'disabled' ? 'plan-tab-muted' : ''}"
+                                role="tab"
+                                aria-selected="false"
+                                aria-controls="panel-planning"
+                                data-tab="planning"
+                                onclick="activatePlanTab('planning', true)">
+                            <span>Planning &amp; Safety</span>
+                            <ui:fragment rendered="#{projectPlanBean.planningTabIndicatorState eq 'fail'}">
+                                <span class="tab-dot tab-dot-fail"
+                                      title="Planning permission likely required"
+                                      aria-label="Planning check failed"></span>
+                            </ui:fragment>
+                            <ui:fragment rendered="#{projectPlanBean.planningTabIndicatorState eq 'advisory'}">
+                                <span class="tab-dot tab-dot-advisory"
+                                      title="Advisory planning checks present"
+                                      aria-label="Advisory planning checks"></span>
+                            </ui:fragment>
+                            <ui:fragment rendered="#{projectPlanBean.planningTabIndicatorState eq 'pass'}">
+                                <span class="tab-dot tab-dot-pass"
+                                      title="All planning checks passed"
+                                      aria-label="All planning checks passed"></span>
+                            </ui:fragment>
+                            <ui:fragment rendered="#{projectPlanBean.planningTabIndicatorState eq 'disabled'}">
+                                <span class="tab-dot tab-dot-disabled"
+                                      title="UK planning check not enabled"
+                                      aria-label="UK planning check disabled"></span>
+                            </ui:fragment>
+                        </button>
+                        <button type="button"
+                                id="tab-build"
+                                class="plan-tab"
+                                role="tab"
+                                aria-selected="false"
+                                aria-controls="panel-build"
+                                data-tab="build"
+                                onclick="activatePlanTab('build', true)">
+                            Build Guide &amp; Coach
+                        </button>
+                    </nav>
+                </div>
             </h:panelGroup>
 
-            <h:panelGroup rendered="#{projectPlanBean.ukPlanningAssessmentEnabled}">
-                <section class="card">
-                    <h3>UK Planning Permission Assessment (Class E)</h3>
-                    <div class="planning-banner #{projectPlanBean.ukPlanningStatusCssClass}">
-                        <strong>#{projectPlanBean.project.ukPlanningAssessment().headline()}</strong>
-                        <p style="margin: 0.25rem 0 0 0;">#{projectPlanBean.project.ukPlanningAssessment().summary()}</p>
-                    </div>
-                    <div class="planning-metrics">
-                        <div class="planning-metric">
-                            <span class="planning-metric-label">Overall Height</span>
-                            <strong>#{projectPlanBean.project.ukPlanningAssessment().overallHeightMeters()}m</strong>
+            <!-- TAB 1: DESIGN & VISUALS -->
+            <section id="panel-design"
+                     class="plan-tab-panel plan-tab-panel-active"
+                     role="tabpanel"
+                     aria-labelledby="tab-design"
+                     data-tab-panel="design">
+
+                <h:panelGroup rendered="#{projectPlanBean.project != null and (projectPlanBean.hasSvg(projectPlanBean.project.frontViewSvg()) or projectPlanBean.hasSvg(projectPlanBean.project.sideViewSvg()))}">
+                    <section class="card">
+                        <h3>Finished Shed Elevations</h3>
+                        <div class="elevation-grid">
+                            <h:panelGroup layout="block" styleClass="tile-diagram-card"
+                                          rendered="#{projectPlanBean.hasSvg(projectPlanBean.project.frontViewSvg())}">
+                                <span class="tile-diagram-label">Front View</span>
+                                <img src="#{projectPlanBean.toSvgDataUri(projectPlanBean.project.frontViewSvg())}"
+                                     alt="#{projectPlanBean.project.name()} front view"
+                                     class="tile-diagram-svg"/>
+                            </h:panelGroup>
+                            <h:panelGroup layout="block" styleClass="tile-diagram-card"
+                                          rendered="#{projectPlanBean.hasSvg(projectPlanBean.project.sideViewSvg())}">
+                                <span class="tile-diagram-label">Side View</span>
+                                <img src="#{projectPlanBean.toSvgDataUri(projectPlanBean.project.sideViewSvg())}"
+                                     alt="#{projectPlanBean.project.name()} side view"
+                                     class="tile-diagram-svg"/>
+                            </h:panelGroup>
                         </div>
-                        <div class="planning-metric">
-                            <span class="planning-metric-label">Eaves Height</span>
-                            <strong>#{projectPlanBean.project.ukPlanningAssessment().eavesHeightMeters()}m</strong>
-                        </div>
-                        <div class="planning-metric">
-                            <span class="planning-metric-label">Footprint Area</span>
-                            <strong>#{projectPlanBean.project.ukPlanningAssessment().floorAreaM2()} m&#178;</strong>
-                        </div>
-                    </div>
-                    <div class="table-scroll">
+                    </section>
+                </h:panelGroup>
+
+                <h:panelGroup rendered="#{projectPlanBean.project != null and not empty projectPlanBean.project.parameters()}">
+                    <section class="card print-only">
+                        <h3>Project Parameters</h3>
                         <table class="detail-table">
                             <thead>
-                                <tr>
-                                    <th>Rule</th>
-                                    <th>Status</th>
-                                    <th>UK PD Requirement</th>
-                                    <th>Assessment</th>
-                                </tr>
+                                <tr><th>Parameter</th><th>Value</th><th>Unit</th></tr>
                             </thead>
                             <tbody>
-                                <ui:repeat value="#{projectPlanBean.project.ukPlanningAssessment().checks()}" var="check">
+                                <ui:repeat value="#{projectPlanBean.project.parameters()}" var="projectParam">
                                     <tr>
-                                        <td><strong>#{check.ruleName()}</strong></td>
-                                        <td><span class="#{check.status() eq 'PASS' ? 'status-badge status-pass' : (check.status() eq 'FAIL' ? 'status-badge status-fail' : 'status-badge status-advisory')}">#{check.status()}</span></td>
-                                        <td>#{check.requirement()}</td>
-                                        <td>#{check.assessment()}</td>
+                                        <td>#{projectParam.key()}</td>
+                                        <td>#{projectParam.value()}</td>
+                                        <td>#{projectParam.unit()}</td>
                                     </tr>
                                 </ui:repeat>
                             </tbody>
                         </table>
-                    </div>
-                    <h:panelGroup rendered="#{not empty projectPlanBean.project.ukPlanningAssessment().advisoryNotes()}">
-                        <ul class="planning-notes-list">
-                            <ui:repeat value="#{projectPlanBean.project.ukPlanningAssessment().advisoryNotes()}" var="note">
-                                <li>#{note}</li>
-                            </ui:repeat>
-                        </ul>
-                    </h:panelGroup>
-                </section>
-            </h:panelGroup>
-        </h:panelGroup>
-
-        <h:panelGroup rendered="#{projectPlanBean.project != null or facesContext.postback}">
-            <section class="card #{projectPlanBean.project != null and projectVisualBean.hasVisual ? '' : 'no-print'}">
-                <div class="plan-header">
-                    <div>
-                        <h3>Concept Visualization (Gemini Nano Banana / LocalAI)</h3>
-                        <p class="welcome-subtitle no-print">
-                            Generate photorealistic multi-angle exterior and interior concept renders using your personal Gemini API key, or automatically fall back to a single local render via Dockerized LocalAI when no key is configured.
-                        </p>
-                    </div>
-                    <h:link outcome="/gemini-settings.xhtml" value="Manage API Key"
-                            rendered="#{projectPlanBean.project != null and projectVisualBean.keyStatus.configured()}"
-                            styleClass="btn btn-secondary no-print"/>
-                    <h:link outcome="/gemini-settings.xhtml" value="Add Gemini API Key"
-                            rendered="#{projectPlanBean.project != null and projectVisualBean.usingLocalAiFallback}"
-                            styleClass="btn btn-secondary no-print"/>
-                </div>
-
-                <h:panelGroup layout="block" styleClass="key-status-badge key-status-fallback no-print"
-                              rendered="#{projectPlanBean.project != null and projectVisualBean.usingLocalAiFallback}">
-                    <strong>LocalAI Fallback Active</strong>
-                    — No Gemini API key is configured for your account, so visuals will be generated locally using
-                    <code>#{projectVisualBean.keyStatus.localAiModel()}</code>.
+                    </section>
                 </h:panelGroup>
 
-                <h:panelGroup layout="block" styleClass="key-status-badge key-status-missing no-print"
-                              rendered="#{projectPlanBean.project != null and not projectVisualBean.visualGenerationAvailable}">
-                    <p style="margin: 0 0 0.75rem 0;">
-                        No Gemini API key is configured for your account yet and LocalAI fallback is disabled. Add your personal key to generate photorealistic renders.
-                    </p>
-                    <h:link outcome="/gemini-settings.xhtml" value="Configure Gemini API Key"
-                            styleClass="btn btn-primary"/>
-                </h:panelGroup>
-
-                <h:panelGroup layout="block"
-                              rendered="#{(projectPlanBean.project != null and projectVisualBean.visualGenerationAvailable) or facesContext.postback}">
-                    <h:panelGroup layout="block" styleClass="concept-visual-frame"
-                                  rendered="#{projectPlanBean.project != null and projectVisualBean.hasVisual}">
-                        <h:panelGroup rendered="#{projectVisualBean.multipleViews}">
-                            <h:panelGroup rendered="#{not empty projectVisualBean.exteriorViews}">
-                                <h4 class="concept-visual-group-title">Exterior Angles</h4>
-                                <div class="concept-visual-gallery">
-                                    <ui:repeat value="#{projectVisualBean.exteriorViews}" var="viewItem">
-                                        <figure class="concept-visual-card">
-                                            <img src="#{viewItem.dataUri()}"
-                                                 alt="#{viewItem.label()}"
-                                                 class="concept-visual-img"/>
-                                            <figcaption class="concept-visual-caption">
-                                                <span>#{viewItem.label()}</span>
-                                                <span class="visual-badge visual-badge-exterior">#{viewItem.category()}</span>
-                                            </figcaption>
-                                        </figure>
-                                    </ui:repeat>
-                                </div>
-                            </h:panelGroup>
-                            <h:panelGroup rendered="#{not empty projectVisualBean.interiorViews}">
-                                <h4 class="concept-visual-group-title">Interior Views</h4>
-                                <div class="concept-visual-gallery">
-                                    <ui:repeat value="#{projectVisualBean.interiorViews}" var="viewItem">
-                                        <figure class="concept-visual-card">
-                                            <img src="#{viewItem.dataUri()}"
-                                                 alt="#{viewItem.label()}"
-                                                 class="concept-visual-img"/>
-                                            <figcaption class="concept-visual-caption">
-                                                <span>#{viewItem.label()}</span>
-                                                <span class="visual-badge visual-badge-interior">#{viewItem.category()}</span>
-                                            </figcaption>
-                                        </figure>
-                                    </ui:repeat>
-                                </div>
-                            </h:panelGroup>
-                        </h:panelGroup>
-                        <h:panelGroup rendered="#{not projectVisualBean.multipleViews}">
-                            <img src="#{projectVisualBean.visualDataUri}"
-                                 alt="Shed concept visualization"
-                                 class="concept-visual-img"/>
-                        </h:panelGroup>
-                        <div class="concept-visual-meta">
-                            <span>Model: #{projectVisualBean.visual.modelName()}</span>
-                            <span>Aspect Ratio: #{projectVisualBean.visual.aspectRatio()}</span>
-                            <h:panelGroup rendered="#{projectVisualBean.multipleViews}">
-                                <span>Views: #{projectVisualBean.visualViews.size()}</span>
-                            </h:panelGroup>
-                            <h:panelGroup rendered="#{not empty projectVisualBean.visual.settingNote()}">
-                                <span>Setting: #{projectVisualBean.visual.settingNote()}</span>
-                            </h:panelGroup>
-                        </div>
-                    </h:panelGroup>
-
-                    <h:form id="visualForm" styleClass="form-grid no-print" style="margin-top: 1rem;">
-                        <h:inputHidden id="visualProjectId" value="#{projectVisualBean.projectId}"/>
-                        <div class="form-row-two">
-                            <div class="field">
-                                <h:outputLabel for="settingNote" value="Garden Setting (Optional)"/>
-                                <h:inputText id="settingNote" value="#{projectVisualBean.settingNote}"
-                                             maxlength="250"/>
+                <h:panelGroup rendered="#{projectPlanBean.project != null or facesContext.postback}">
+                    <section class="card #{projectPlanBean.project != null and projectVisualBean.hasVisual ? '' : 'no-print'}">
+                        <div class="plan-header">
+                            <div>
+                                <h3>Concept Visualization (Gemini Nano Banana / LocalAI)</h3>
+                                <p class="welcome-subtitle no-print">
+                                    Generate photorealistic multi-angle exterior and interior concept renders using your personal Gemini API key, or automatically fall back to a single local render via Dockerized LocalAI when no key is configured.
+                                </p>
                             </div>
-                            <div class="field">
-                                <h:outputLabel for="aspectRatio" value="Aspect Ratio"/>
-                                <h:selectOneMenu id="aspectRatio" value="#{projectVisualBean.aspectRatio}">
-                                    <f:selectItems value="#{projectVisualBean.aspectRatioOptions}" var="ratio"
-                                                   itemLabel="#{ratio}" itemValue="#{ratio}"/>
-                                </h:selectOneMenu>
-                            </div>
+                            <h:link outcome="/gemini-settings.xhtml" value="Manage API Key"
+                                    rendered="#{projectPlanBean.project != null and projectVisualBean.keyStatus.configured()}"
+                                    styleClass="btn btn-secondary no-print"/>
+                            <h:link outcome="/gemini-settings.xhtml" value="Add Gemini API Key"
+                                    rendered="#{projectPlanBean.project != null and projectVisualBean.usingLocalAiFallback}"
+                                    styleClass="btn btn-secondary no-print"/>
                         </div>
-                        <div class="form-actions">
-                            <h:commandButton id="generateVisualBtn"
-                                    value="#{projectPlanBean.project != null and projectVisualBean.hasVisual ? 'Regenerate Visual' : 'Generate Concept Visual'}"
-                                    action="#{projectVisualBean.generateVisual}"
+
+                        <h:panelGroup layout="block" styleClass="key-status-badge key-status-fallback no-print"
+                                      rendered="#{projectPlanBean.project != null and projectVisualBean.usingLocalAiFallback}">
+                            <strong>LocalAI Fallback Active</strong>
+                            — No Gemini API key is configured for your account, so visuals will be generated locally using
+                            <code>#{projectVisualBean.keyStatus.localAiModel()}</code>.
+                        </h:panelGroup>
+
+                        <h:panelGroup layout="block" styleClass="key-status-badge key-status-missing no-print"
+                                      rendered="#{projectPlanBean.project != null and not projectVisualBean.visualGenerationAvailable}">
+                            <p style="margin: 0 0 0.75rem 0;">
+                                No Gemini API key is configured for your account yet and LocalAI fallback is disabled. Add your personal key to generate photorealistic renders.
+                            </p>
+                            <h:link outcome="/gemini-settings.xhtml" value="Configure Gemini API Key"
                                     styleClass="btn btn-primary"/>
-                            <h:commandButton id="deleteVisualBtn"
-                                             value="Remove Visual"
-                                             action="#{projectVisualBean.deleteVisual}"
-                                             rendered="#{(projectPlanBean.project != null and projectVisualBean.hasVisual) or facesContext.postback}"
-                                             styleClass="btn btn-danger"/>
-                        </div>
-                    </h:form>
+                        </h:panelGroup>
+
+                        <h:panelGroup layout="block"
+                                      rendered="#{(projectPlanBean.project != null and projectVisualBean.visualGenerationAvailable) or facesContext.postback}">
+                            <h:panelGroup layout="block" styleClass="concept-visual-frame"
+                                          rendered="#{projectPlanBean.project != null and projectVisualBean.hasVisual}">
+                                <h:panelGroup rendered="#{projectVisualBean.multipleViews}">
+                                    <h:panelGroup rendered="#{not empty projectVisualBean.exteriorViews}">
+                                        <h4 class="concept-visual-group-title">Exterior Angles</h4>
+                                        <div class="concept-visual-gallery">
+                                            <ui:repeat value="#{projectVisualBean.exteriorViews}" var="viewItem">
+                                                <figure class="concept-visual-card">
+                                                    <img src="#{viewItem.dataUri()}"
+                                                         alt="#{viewItem.label()}"
+                                                         class="concept-visual-img"/>
+                                                    <figcaption class="concept-visual-caption">
+                                                        <span>#{viewItem.label()}</span>
+                                                        <span class="visual-badge visual-badge-exterior">#{viewItem.category()}</span>
+                                                    </figcaption>
+                                                </figure>
+                                            </ui:repeat>
+                                        </div>
+                                    </h:panelGroup>
+                                    <h:panelGroup rendered="#{not empty projectVisualBean.interiorViews}">
+                                        <h4 class="concept-visual-group-title">Interior Views</h4>
+                                        <div class="concept-visual-gallery">
+                                            <ui:repeat value="#{projectVisualBean.interiorViews}" var="viewItem">
+                                                <figure class="concept-visual-card">
+                                                    <img src="#{viewItem.dataUri()}"
+                                                         alt="#{viewItem.label()}"
+                                                         class="concept-visual-img"/>
+                                                    <figcaption class="concept-visual-caption">
+                                                        <span>#{viewItem.label()}</span>
+                                                        <span class="visual-badge visual-badge-interior">#{viewItem.category()}</span>
+                                                    </figcaption>
+                                                </figure>
+                                            </ui:repeat>
+                                        </div>
+                                    </h:panelGroup>
+                                </h:panelGroup>
+                                <h:panelGroup rendered="#{not projectVisualBean.multipleViews}">
+                                    <img src="#{projectVisualBean.visualDataUri}"
+                                         alt="Shed concept visualization"
+                                         class="concept-visual-img"/>
+                                </h:panelGroup>
+                                <div class="concept-visual-meta">
+                                    <span>Model: #{projectVisualBean.visual.modelName()}</span>
+                                    <span>Aspect Ratio: #{projectVisualBean.visual.aspectRatio()}</span>
+                                    <h:panelGroup rendered="#{projectVisualBean.multipleViews}">
+                                        <span>Views: #{projectVisualBean.visualViews.size()}</span>
+                                    </h:panelGroup>
+                                    <h:panelGroup rendered="#{not empty projectVisualBean.visual.settingNote()}">
+                                        <span>Setting: #{projectVisualBean.visual.settingNote()}</span>
+                                    </h:panelGroup>
+                                </div>
+                            </h:panelGroup>
+
+                            <h:form id="visualForm" styleClass="form-grid no-print" style="margin-top: 1rem;">
+                                <h:inputHidden id="visualProjectId" value="#{projectVisualBean.projectId}"/>
+                                <div class="form-row-two">
+                                    <div class="field">
+                                        <h:outputLabel for="settingNote" value="Garden Setting (Optional)"/>
+                                        <h:inputText id="settingNote" value="#{projectVisualBean.settingNote}"
+                                                     maxlength="250"/>
+                                    </div>
+                                    <div class="field">
+                                        <h:outputLabel for="aspectRatio" value="Aspect Ratio"/>
+                                        <h:selectOneMenu id="aspectRatio" value="#{projectVisualBean.aspectRatio}">
+                                            <f:selectItems value="#{projectVisualBean.aspectRatioOptions}" var="ratio"
+                                                           itemLabel="#{ratio}" itemValue="#{ratio}"/>
+                                        </h:selectOneMenu>
+                                    </div>
+                                </div>
+                                <div class="form-actions">
+                                    <h:commandButton id="generateVisualBtn"
+                                            value="#{projectPlanBean.project != null and projectVisualBean.hasVisual ? 'Regenerate Visual' : 'Generate Concept Visual'}"
+                                            action="#{projectVisualBean.generateVisual}"
+                                            styleClass="btn btn-primary"/>
+                                    <h:commandButton id="deleteVisualBtn"
+                                                     value="Remove Visual"
+                                                     action="#{projectVisualBean.deleteVisual}"
+                                                     rendered="#{(projectPlanBean.project != null and projectVisualBean.hasVisual) or facesContext.postback}"
+                                                     styleClass="btn btn-danger"/>
+                                </div>
+                            </h:form>
+                        </h:panelGroup>
+                    </section>
                 </h:panelGroup>
             </section>
-        </h:panelGroup>
 
-        <h:panelGroup rendered="#{projectPlanBean.project != null}">
+            <!-- TAB 2: MATERIALS & COST -->
+            <section id="panel-materials"
+                     class="plan-tab-panel"
+                     role="tabpanel"
+                     aria-labelledby="tab-materials"
+                     data-tab-panel="materials">
 
-            <h:panelGroup rendered="#{not empty projectPlanBean.project.parameters()}">
-                <section class="card">
-                    <h3>Project Parameters</h3>
-                    <table class="detail-table">
-                        <thead>
-                            <tr><th>Parameter</th><th>Value</th><th>Unit</th></tr>
-                        </thead>
-                        <tbody>
-                            <ui:repeat value="#{projectPlanBean.project.parameters()}" var="projectParam">
-                                <tr>
-                                    <td>#{projectParam.key()}</td>
-                                    <td>#{projectParam.value()}</td>
-                                    <td>#{projectParam.unit()}</td>
-                                </tr>
-                            </ui:repeat>
-                        </tbody>
-                    </table>
-                </section>
-            </h:panelGroup>
-
-            <section class="card">
-                <h2>Materials Required</h2>
-                <h:panelGroup rendered="#{empty projectPlanBean.project.materials()}">
-                    <p class="empty-state">No materials listed for this project yet.</p>
-                </h:panelGroup>
-                <h:panelGroup rendered="#{not empty projectPlanBean.project.materials()}">
-                    <table class="detail-table">
-                        <thead>
-                            <tr>
-                                <th>Material</th>
-                                <th>Quantity</th>
-                                <th>Unit</th>
-                                <th>Est. Cost</th>
-                                <th>Suggested Supplier</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <ui:repeat value="#{projectPlanBean.project.materials()}" var="mat">
-                                <tr>
-                                    <td>#{mat.name()}</td>
-                                    <td>#{mat.quantity()}</td>
-                                    <td>#{mat.unit()}</td>
-                                    <td>#{mat.estimatedCost()}</td>
-                                    <td>#{mat.suggestedSupplier()}</td>
-                                </tr>
-                            </ui:repeat>
-                        </tbody>
-                        <tfoot>
-                            <tr>
-                                <td colspan="3"><strong>Total Estimated Cost</strong></td>
-                                <td colspan="2"><strong>#{projectPlanBean.totalEstimatedCost}</strong></td>
-                            </tr>
-                        </tfoot>
-                    </table>
-                </h:panelGroup>
-            </section>
-        </h:panelGroup>
-
-        <h:panelGroup rendered="#{projectPlanBean.project != null or facesContext.postback}">
-            <section class="card #{projectPlanBean.project != null and projectPriceCheckBean.hasPriceCheck ? '' : 'no-print'}">
-                <div class="plan-header">
-                    <div>
-                        <h3>Live UK Material Price Check (Gemini + Google Search)</h3>
-                        <p class="welcome-subtitle no-print">
-                            Compare this plan&#39;s static estimates against current UK retail prices from builders&#39; merchants and DIY suppliers using <code>gemini-helium</code> with Google Search grounding.
-                        </p>
-                    </div>
-                    <h:link outcome="/gemini-settings.xhtml" value="Manage API Key"
-                            rendered="#{projectPlanBean.project != null and projectPriceCheckBean.geminiKeyConfigured}"
-                            styleClass="btn btn-secondary no-print"/>
-                    <h:link outcome="/gemini-settings.xhtml" value="Add Gemini API Key"
-                            rendered="#{projectPlanBean.project != null and not projectPriceCheckBean.geminiKeyConfigured}"
-                            styleClass="btn btn-secondary no-print"/>
-                </div>
-
-                <h:panelGroup layout="block" styleClass="key-status-badge key-status-missing no-print"
-                              rendered="#{projectPlanBean.project != null and not projectPriceCheckBean.geminiKeyConfigured}">
-                    <p style="margin: 0 0 0.75rem 0;">
-                        Live UK material price checks use <code>gemini-helium</code> with Google Search grounding and require your personal Gemini API key.
-                    </p>
-                    <h:link outcome="/gemini-settings.xhtml" value="Configure Gemini API Key"
-                            styleClass="btn btn-primary"/>
-                </h:panelGroup>
-
-                <h:panelGroup layout="block"
-                              rendered="#{(projectPlanBean.project != null and projectPriceCheckBean.geminiKeyConfigured) or facesContext.postback}">
-                    <h:form id="priceCheckForm" styleClass="form-grid no-print" style="margin-top: 0.75rem;">
-                        <h:inputHidden id="priceCheckProjectId" value="#{projectPriceCheckBean.projectId}"/>
-                        <div class="form-row-two">
-                            <div class="field">
-                                <h:outputLabel for="priceRegion" value="UK Region / City (Optional)"/>
-                                <h:inputText id="priceRegion" value="#{projectPriceCheckBean.region}"
-                                             maxlength="100"/>
-                            </div>
-                        </div>
-                        <div class="form-actions">
-                            <h:commandButton id="runPriceCheckBtn"
-                                             value="#{projectPlanBean.project != null and projectPriceCheckBean.hasPriceCheck ? 'Refresh Live Prices' : 'Check Live UK Prices'}"
-                                             action="#{projectPriceCheckBean.runPriceCheck}"
-                                             styleClass="btn btn-primary"/>
-                            <h:commandButton id="deletePriceCheckBtn"
-                                             value="Clear Live Prices"
-                                             action="#{projectPriceCheckBean.deletePriceCheck}"
-                                             rendered="#{(projectPlanBean.project != null and projectPriceCheckBean.hasPriceCheck) or facesContext.postback}"
-                                             styleClass="btn btn-danger"/>
-                        </div>
-                    </h:form>
-
-                    <h:panelGroup layout="block"
-                                  rendered="#{projectPlanBean.project != null and projectPriceCheckBean.hasPriceCheck}">
-                        <div class="planning-metrics">
-                            <div class="planning-metric">
-                                <span class="planning-metric-label">Plan Estimate</span>
-                                <strong>&#163;#{projectPriceCheckBean.priceCheck.staticTotalGbp()}</strong>
-                            </div>
-                            <div class="planning-metric">
-                                <span class="planning-metric-label">Live UK Estimate</span>
-                                <strong>&#163;#{projectPriceCheckBean.priceCheck.liveTotalGbp()}</strong>
-                            </div>
-                            <div class="planning-metric">
-                                <span class="planning-metric-label">Difference</span>
-                                <strong class="#{projectPriceCheckBean.differenceCssClass(projectPriceCheckBean.priceCheck.differenceGbp())}">
-                                    #{projectPriceCheckBean.formatSignedGbp(projectPriceCheckBean.priceCheck.differenceGbp())}
-                                </strong>
-                            </div>
-                            <div class="planning-metric">
-                                <span class="planning-metric-label">Model &amp; Region</span>
-                                <strong>#{projectPriceCheckBean.priceCheck.modelName()} (#{projectPriceCheckBean.priceCheck.region()})</strong>
-                            </div>
-                        </div>
-
-                        <p class="price-summary-note">#{projectPriceCheckBean.priceCheck.summary()}</p>
-
-                        <div class="table-scroll">
+                <h:panelGroup rendered="#{projectPlanBean.project != null}">
+                    <section class="card">
+                        <h2>Materials Required</h2>
+                        <h:panelGroup rendered="#{empty projectPlanBean.project.materials()}">
+                            <p class="empty-state">No materials listed for this project yet.</p>
+                        </h:panelGroup>
+                        <h:panelGroup rendered="#{not empty projectPlanBean.project.materials()}">
                             <table class="detail-table">
                                 <thead>
                                     <tr>
                                         <th>Material</th>
-                                        <th>Qty</th>
-                                        <th>Plan Est. (&#163;)</th>
-                                        <th>Live Unit (&#163;)</th>
-                                        <th>Live Total (&#163;)</th>
-                                        <th>Diff</th>
-                                        <th>Live Supplier &amp; Notes</th>
+                                        <th>Quantity</th>
+                                        <th>Unit</th>
+                                        <th>Est. Cost</th>
+                                        <th>Suggested Supplier</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <ui:repeat value="#{projectPriceCheckBean.priceCheck.items()}" var="priceItem">
+                                    <ui:repeat value="#{projectPlanBean.project.materials()}" var="mat">
                                         <tr>
-                                            <td><strong>#{priceItem.materialName()}</strong></td>
-                                            <td>#{priceItem.quantity()} #{priceItem.unit()}</td>
-                                            <td>&#163;#{priceItem.staticEstimatedCost()}</td>
-                                            <td>&#163;#{priceItem.liveUnitPrice()}</td>
-                                            <td>&#163;#{priceItem.liveTotalCost()}</td>
-                                            <td>
-                                                <span class="#{projectPriceCheckBean.differenceCssClass(priceItem.differenceGbp())}">
-                                                    #{projectPriceCheckBean.formatSignedGbp(priceItem.differenceGbp())}
-                                                </span>
-                                            </td>
-                                            <td>
-                                                <h:panelGroup rendered="#{projectPriceCheckBean.hasValidSourceUrl(priceItem.sourceUrl())}">
-                                                    <a href="#{priceItem.sourceUrl()}" target="_blank" rel="noopener noreferrer">
-                                                        #{priceItem.liveSupplier()}
-                                                    </a>
-                                                </h:panelGroup>
-                                                <h:panelGroup rendered="#{not projectPriceCheckBean.hasValidSourceUrl(priceItem.sourceUrl())}">
-                                                    <span>#{priceItem.liveSupplier()}</span>
-                                                </h:panelGroup>
-                                                <h:panelGroup rendered="#{not empty priceItem.notes()}">
-                                                    <div class="price-item-note">#{priceItem.notes()}</div>
-                                                </h:panelGroup>
-                                            </td>
+                                            <td>#{mat.name()}</td>
+                                            <td>#{mat.quantity()}</td>
+                                            <td>#{mat.unit()}</td>
+                                            <td>#{mat.estimatedCost()}</td>
+                                            <td>#{mat.suggestedSupplier()}</td>
+                                        </tr>
+                                    </ui:repeat>
+                                </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <td colspan="3"><strong>Total Estimated Cost</strong></td>
+                                        <td colspan="2"><strong>#{projectPlanBean.totalEstimatedCost}</strong></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </h:panelGroup>
+                    </section>
+                </h:panelGroup>
+
+                <h:panelGroup rendered="#{projectPlanBean.project != null or facesContext.postback}">
+                    <section class="card #{projectPlanBean.project != null and projectPriceCheckBean.hasPriceCheck ? '' : 'no-print'}">
+                        <div class="plan-header">
+                            <div>
+                                <h3>Live UK Material Price Check (Gemini + Google Search)</h3>
+                                <p class="welcome-subtitle no-print">
+                                    Compare this plan&#39;s static estimates against current UK retail prices from builders&#39; merchants and DIY suppliers using <code>gemini-helium</code> with Google Search grounding.
+                                </p>
+                            </div>
+                            <h:link outcome="/gemini-settings.xhtml" value="Manage API Key"
+                                    rendered="#{projectPlanBean.project != null and projectPriceCheckBean.geminiKeyConfigured}"
+                                    styleClass="btn btn-secondary no-print"/>
+                            <h:link outcome="/gemini-settings.xhtml" value="Add Gemini API Key"
+                                    rendered="#{projectPlanBean.project != null and not projectPriceCheckBean.geminiKeyConfigured}"
+                                    styleClass="btn btn-secondary no-print"/>
+                        </div>
+
+                        <h:panelGroup layout="block" styleClass="key-status-badge key-status-missing no-print"
+                                      rendered="#{projectPlanBean.project != null and not projectPriceCheckBean.geminiKeyConfigured}">
+                            <p style="margin: 0 0 0.75rem 0;">
+                                Live UK material price checks use <code>gemini-helium</code> with Google Search grounding and require your personal Gemini API key.
+                            </p>
+                            <h:link outcome="/gemini-settings.xhtml" value="Configure Gemini API Key"
+                                    styleClass="btn btn-primary"/>
+                        </h:panelGroup>
+
+                        <h:panelGroup layout="block"
+                                      rendered="#{(projectPlanBean.project != null and projectPriceCheckBean.geminiKeyConfigured) or facesContext.postback}">
+                            <h:form id="priceCheckForm" styleClass="form-grid no-print" style="margin-top: 0.75rem;">
+                                <h:inputHidden id="priceCheckProjectId" value="#{projectPriceCheckBean.projectId}"/>
+                                <div class="form-row-two">
+                                    <div class="field">
+                                        <h:outputLabel for="priceRegion" value="UK Region / City (Optional)"/>
+                                        <h:inputText id="priceRegion" value="#{projectPriceCheckBean.region}"
+                                                     maxlength="100"/>
+                                    </div>
+                                </div>
+                                <div class="form-actions">
+                                    <h:commandButton id="runPriceCheckBtn"
+                                                     value="#{projectPlanBean.project != null and projectPriceCheckBean.hasPriceCheck ? 'Refresh Live Prices' : 'Check Live UK Prices'}"
+                                                     action="#{projectPriceCheckBean.runPriceCheck}"
+                                                     styleClass="btn btn-primary"/>
+                                    <h:commandButton id="deletePriceCheckBtn"
+                                                     value="Clear Live Prices"
+                                                     action="#{projectPriceCheckBean.deletePriceCheck}"
+                                                     rendered="#{(projectPlanBean.project != null and projectPriceCheckBean.hasPriceCheck) or facesContext.postback}"
+                                                     styleClass="btn btn-danger"/>
+                                </div>
+                            </h:form>
+
+                            <h:panelGroup layout="block"
+                                          rendered="#{projectPlanBean.project != null and projectPriceCheckBean.hasPriceCheck}">
+                                <div class="planning-metrics">
+                                    <div class="planning-metric">
+                                        <span class="planning-metric-label">Plan Estimate</span>
+                                        <strong>&#163;#{projectPriceCheckBean.priceCheck.staticTotalGbp()}</strong>
+                                    </div>
+                                    <div class="planning-metric">
+                                        <span class="planning-metric-label">Live UK Estimate</span>
+                                        <strong>&#163;#{projectPriceCheckBean.priceCheck.liveTotalGbp()}</strong>
+                                    </div>
+                                    <div class="planning-metric">
+                                        <span class="planning-metric-label">Difference</span>
+                                        <strong class="#{projectPriceCheckBean.differenceCssClass(projectPriceCheckBean.priceCheck.differenceGbp())}">
+                                            #{projectPriceCheckBean.formatSignedGbp(projectPriceCheckBean.priceCheck.differenceGbp())}
+                                        </strong>
+                                    </div>
+                                    <div class="planning-metric">
+                                        <span class="planning-metric-label">Model &amp; Region</span>
+                                        <strong>#{projectPriceCheckBean.priceCheck.modelName()} (#{projectPriceCheckBean.priceCheck.region()})</strong>
+                                    </div>
+                                </div>
+
+                                <p class="price-summary-note">#{projectPriceCheckBean.priceCheck.summary()}</p>
+
+                                <div class="table-scroll">
+                                    <table class="detail-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Material</th>
+                                                <th>Qty</th>
+                                                <th>Plan Est. (&#163;)</th>
+                                                <th>Live Unit (&#163;)</th>
+                                                <th>Live Total (&#163;)</th>
+                                                <th>Diff</th>
+                                                <th>Live Supplier &amp; Notes</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <ui:repeat value="#{projectPriceCheckBean.priceCheck.items()}" var="priceItem">
+                                                <tr>
+                                                    <td><strong>#{priceItem.materialName()}</strong></td>
+                                                    <td>#{priceItem.quantity()} #{priceItem.unit()}</td>
+                                                    <td>&#163;#{priceItem.staticEstimatedCost()}</td>
+                                                    <td>&#163;#{priceItem.liveUnitPrice()}</td>
+                                                    <td>&#163;#{priceItem.liveTotalCost()}</td>
+                                                    <td>
+                                                        <span class="#{projectPriceCheckBean.differenceCssClass(priceItem.differenceGbp())}">
+                                                            #{projectPriceCheckBean.formatSignedGbp(priceItem.differenceGbp())}
+                                                        </span>
+                                                    </td>
+                                                    <td>
+                                                        <h:panelGroup rendered="#{projectPriceCheckBean.hasValidSourceUrl(priceItem.sourceUrl())}">
+                                                            <a href="#{priceItem.sourceUrl()}" target="_blank" rel="noopener noreferrer">
+                                                                #{priceItem.liveSupplier()}
+                                                            </a>
+                                                        </h:panelGroup>
+                                                        <h:panelGroup rendered="#{not projectPriceCheckBean.hasValidSourceUrl(priceItem.sourceUrl())}">
+                                                            <span>#{priceItem.liveSupplier()}</span>
+                                                        </h:panelGroup>
+                                                        <h:panelGroup rendered="#{not empty priceItem.notes()}">
+                                                            <div class="price-item-note">#{priceItem.notes()}</div>
+                                                        </h:panelGroup>
+                                                    </td>
+                                                </tr>
+                                            </ui:repeat>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <h:panelGroup layout="block" styleClass="price-sources-block no-print"
+                                              rendered="#{not empty projectPriceCheckBean.priceCheck.sources() or not empty projectPriceCheckBean.priceCheck.searchQueries()}">
+                                    <details class="price-sources-details">
+                                        <summary class="price-sources-summary">
+                                            <span>Sources &amp; Citations</span>
+                                            <h:panelGroup styleClass="price-sources-count"
+                                                          rendered="#{not empty projectPriceCheckBean.priceCheck.sources()}">
+                                                (#{projectPriceCheckBean.priceCheck.sources().size()})
+                                            </h:panelGroup>
+                                        </summary>
+                                        <div class="price-sources-body">
+                                            <h:panelGroup rendered="#{not empty projectPriceCheckBean.priceCheck.sources()}">
+                                                <ul class="price-sources-list">
+                                                    <ui:repeat value="#{projectPriceCheckBean.priceCheck.sources()}" var="src">
+                                                        <li>
+                                                            <a href="#{src.url()}" target="_blank" rel="noopener noreferrer">#{src.title()}</a>
+                                                        </li>
+                                                    </ui:repeat>
+                                                </ul>
+                                            </h:panelGroup>
+                                            <h:panelGroup rendered="#{not empty projectPriceCheckBean.priceCheck.searchQueries()}">
+                                                <div class="price-query-pills">
+                                                    <span class="planning-metric-label">Google Searches Executed:</span>
+                                                    <ui:repeat value="#{projectPriceCheckBean.priceCheck.searchQueries()}" var="q">
+                                                        <span class="price-query-pill">#{q}</span>
+                                                    </ui:repeat>
+                                                </div>
+                                            </h:panelGroup>
+                                        </div>
+                                    </details>
+                                </h:panelGroup>
+                            </h:panelGroup>
+                        </h:panelGroup>
+                    </section>
+                </h:panelGroup>
+            </section>
+
+            <!-- TAB 3: CUT LIST -->
+            <section id="panel-cutlist"
+                     class="plan-tab-panel"
+                     role="tabpanel"
+                     aria-labelledby="tab-cutlist"
+                     data-tab-panel="cutlist">
+
+                <h:panelGroup rendered="#{projectPlanBean.project != null}">
+                    <section class="card">
+                        <h2>Cut List</h2>
+                        <h:panelGroup rendered="#{empty projectPlanBean.project.cutList()}">
+                            <p class="empty-state">No cut list items generated for this project yet.</p>
+                        </h:panelGroup>
+                        <h:panelGroup rendered="#{not empty projectPlanBean.project.cutList()}">
+                            <div class="table-scroll">
+                                <table class="detail-table cut-list-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Stage</th>
+                                            <th>Component</th>
+                                            <th>Material</th>
+                                            <th>Qty</th>
+                                            <th>Cut Size</th>
+                                            <th>Stock / Source</th>
+                                            <th>Notes</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <ui:repeat value="#{projectPlanBean.project.cutList()}" var="cut">
+                                            <tr>
+                                                <td>#{cut.stage()}</td>
+                                                <td><strong>#{cut.component()}</strong></td>
+                                                <td>#{cut.material()}</td>
+                                                <td>#{cut.quantity()}</td>
+                                                <td>#{cut.cutDimensions()}</td>
+                                                <td>#{cut.stockSource()}</td>
+                                                <td>#{cut.notes()}</td>
+                                            </tr>
+                                        </ui:repeat>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </h:panelGroup>
+                    </section>
+                </h:panelGroup>
+            </section>
+
+            <!-- TAB 4: PLANNING & SAFETY -->
+            <section id="panel-planning"
+                     class="plan-tab-panel"
+                     role="tabpanel"
+                     aria-labelledby="tab-planning"
+                     data-tab-panel="planning">
+
+                <h:panelGroup rendered="#{projectPlanBean.project != null and projectPlanBean.ukPlanningAssessmentEnabled}">
+                    <section class="card">
+                        <h3>UK Planning Permission Assessment (Class E)</h3>
+                        <div class="planning-banner #{projectPlanBean.ukPlanningStatusCssClass}">
+                            <strong>#{projectPlanBean.project.ukPlanningAssessment().headline()}</strong>
+                            <p style="margin: 0.25rem 0 0 0;">#{projectPlanBean.project.ukPlanningAssessment().summary()}</p>
+                        </div>
+                        <div class="planning-metrics">
+                            <div class="planning-metric">
+                                <span class="planning-metric-label">Overall Height</span>
+                                <strong>#{projectPlanBean.project.ukPlanningAssessment().overallHeightMeters()}m</strong>
+                            </div>
+                            <div class="planning-metric">
+                                <span class="planning-metric-label">Eaves Height</span>
+                                <strong>#{projectPlanBean.project.ukPlanningAssessment().eavesHeightMeters()}m</strong>
+                            </div>
+                            <div class="planning-metric">
+                                <span class="planning-metric-label">Footprint Area</span>
+                                <strong>#{projectPlanBean.project.ukPlanningAssessment().floorAreaM2()} m&#178;</strong>
+                            </div>
+                        </div>
+                        <div class="table-scroll">
+                            <table class="detail-table">
+                                <thead>
+                                    <tr>
+                                        <th>Rule</th>
+                                        <th>Status</th>
+                                        <th>UK PD Requirement</th>
+                                        <th>Assessment</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <ui:repeat value="#{projectPlanBean.project.ukPlanningAssessment().checks()}" var="check">
+                                        <tr>
+                                            <td><strong>#{check.ruleName()}</strong></td>
+                                            <td><span class="#{check.status() eq 'PASS' ? 'status-badge status-pass' : (check.status() eq 'FAIL' ? 'status-badge status-fail' : 'status-badge status-advisory')}">#{check.status()}</span></td>
+                                            <td>#{check.requirement()}</td>
+                                            <td>#{check.assessment()}</td>
                                         </tr>
                                     </ui:repeat>
                                 </tbody>
                             </table>
                         </div>
-
-                        <h:panelGroup layout="block" styleClass="price-sources-block"
-                                      rendered="#{not empty projectPriceCheckBean.priceCheck.sources() or not empty projectPriceCheckBean.priceCheck.searchQueries()}">
-                            <h:panelGroup rendered="#{not empty projectPriceCheckBean.priceCheck.sources()}">
-                                <h4>Sources &amp; Citations</h4>
-                                <ul class="price-sources-list">
-                                    <ui:repeat value="#{projectPriceCheckBean.priceCheck.sources()}" var="src">
-                                        <li>
-                                            <a href="#{src.url()}" target="_blank" rel="noopener noreferrer">#{src.title()}</a>
-                                        </li>
-                                    </ui:repeat>
-                                </ul>
-                            </h:panelGroup>
-                            <h:panelGroup rendered="#{not empty projectPriceCheckBean.priceCheck.searchQueries()}">
-                                <div class="price-query-pills">
-                                    <span class="planning-metric-label">Google Searches Executed:</span>
-                                    <ui:repeat value="#{projectPriceCheckBean.priceCheck.searchQueries()}" var="q">
-                                        <span class="price-query-pill">#{q}</span>
-                                    </ui:repeat>
-                                </div>
-                            </h:panelGroup>
+                        <h:panelGroup rendered="#{not empty projectPlanBean.project.ukPlanningAssessment().advisoryNotes()}">
+                            <ul class="planning-notes-list">
+                                <ui:repeat value="#{projectPlanBean.project.ukPlanningAssessment().advisoryNotes()}" var="note">
+                                    <li>#{note}</li>
+                                </ui:repeat>
+                            </ul>
                         </h:panelGroup>
-                    </h:panelGroup>
+                    </section>
+                </h:panelGroup>
+
+                <h:panelGroup rendered="#{projectPlanBean.project != null and not projectPlanBean.ukPlanningAssessmentEnabled}">
+                    <section class="card no-print">
+                        <h3>UK Planning Permission Assessment (Class E)</h3>
+                        <p class="empty-state">
+                            UK Permitted Development checking is not enabled for this project yet.
+                        </p>
+                        <div style="margin-top: 0.75rem;">
+                            <h:link outcome="/new-project.xhtml"
+                                    value="Enable in Edit Design"
+                                    styleClass="btn btn-primary">
+                                <f:param name="editId" value="#{projectPlanBean.project.id()}"/>
+                            </h:link>
+                        </div>
+                    </section>
                 </h:panelGroup>
             </section>
-        </h:panelGroup>
 
-        <h:panelGroup rendered="#{projectPlanBean.project != null or facesContext.postback}">
-            <section class="card no-print">
-                <div class="plan-header">
-                    <div>
-                        <h3>AI Shed Build Coach (Gemini Stateful Interactions)</h3>
-                        <p class="welcome-subtitle no-print">
-                            Ask follow-up DIY questions grounded on this shed&#39;s exact dimensions, materials, and build stages using <code>gemini-helium</code> with server-side multi-turn state (<code>previous_interaction_id</code>).
-                        </p>
-                    </div>
-                    <h:link outcome="/gemini-settings.xhtml" value="Manage API Key"
-                            rendered="#{projectPlanBean.project != null and projectCoachBean.geminiKeyConfigured}"
-                            styleClass="btn btn-secondary no-print"/>
-                    <h:link outcome="/gemini-settings.xhtml" value="Add Gemini API Key"
-                            rendered="#{projectPlanBean.project != null and not projectCoachBean.geminiKeyConfigured}"
-                            styleClass="btn btn-secondary no-print"/>
-                </div>
+            <!-- TAB 5: BUILD GUIDE & COACH -->
+            <section id="panel-build"
+                     class="plan-tab-panel"
+                     role="tabpanel"
+                     aria-labelledby="tab-build"
+                     data-tab-panel="build">
 
-                <h:panelGroup layout="block" styleClass="key-status-badge key-status-missing no-print"
-                              rendered="#{projectPlanBean.project != null and not projectCoachBean.geminiKeyConfigured}">
-                    <p style="margin: 0 0 0.75rem 0;">
-                        The AI Shed Build Coach uses <code>gemini-helium</code> stateful conversations and requires your personal Gemini API key.
-                    </p>
-                    <h:link outcome="/gemini-settings.xhtml" value="Configure Gemini API Key"
-                            styleClass="btn btn-primary"/>
+                <h:panelGroup rendered="#{projectPlanBean.diyChecklistAvailable or facesContext.postback}">
+                    <section class="card">
+                        <h:form id="checklistForm">
+                            <div class="plan-header">
+                                <div>
+                                    <h2>DIY Build Checklist</h2>
+                                    <p class="welcome-subtitle no-print">
+                                        Tick items off as you go — progress saves automatically to your project.
+                                    </p>
+                                </div>
+                                <h:panelGroup id="checklistProgress"
+                                              layout="block"
+                                              styleClass="checklist-progress-pill"
+                                              rendered="#{not empty projectChecklistBean.progressSummary or facesContext.postback}">
+                                    #{projectChecklistBean.progressSummary}
+                                </h:panelGroup>
+                            </div>
+
+                            <h:inputHidden id="checklistProjectId" value="#{projectChecklistBean.projectId}"/>
+                            <h:inputHidden id="checklistItemKey" value="#{projectChecklistBean.itemKey}"/>
+                            <h:inputHidden id="checklistCompleted" value="#{projectChecklistBean.completed}"/>
+                            <h:commandButton id="toggleChecklistBtn"
+                                             value="Save"
+                                             action="#{projectChecklistBean.toggleItem}"
+                                             styleClass="sr-only">
+                                <f:ajax execute="@form" render="checklistProgress"/>
+                            </h:commandButton>
+
+                            <h:panelGroup rendered="#{projectPlanBean.diyChecklistAvailable}">
+                                <div class="checklist-grid">
+                                    <div class="checklist-panel">
+                                        <h3>Required Tools &amp; PPE</h3>
+                                        <ul class="checklist-items">
+                                            <ui:repeat value="#{projectPlanBean.project.diyChecklist().toolsAndPpe()}" var="item">
+                                                <li class="checklist-item #{item.completed() ? 'checklist-item-done' : ''}">
+                                                    <ui:fragment rendered="#{item.completed()}">
+                                                        <input type="checkbox" class="checklist-tick" checked="checked"
+                                                               data-item-key="#{item.itemKey()}"
+                                                               aria-label="Mark item complete"
+                                                               onchange="toggleChecklistItem(this)"/>
+                                                    </ui:fragment>
+                                                    <ui:fragment rendered="#{not item.completed()}">
+                                                        <input type="checkbox" class="checklist-tick"
+                                                               data-item-key="#{item.itemKey()}"
+                                                               aria-label="Mark item complete"
+                                                               onchange="toggleChecklistItem(this)"/>
+                                                    </ui:fragment>
+                                                    <div class="checklist-body">
+                                                        <div class="checklist-title-row">
+                                                            <strong class="checklist-item-title">#{item.title()}</strong>
+                                                            <span class="#{item.essential() ? 'checklist-badge-essential' : 'checklist-badge-optional'}">#{item.category()}</span>
+                                                        </div>
+                                                        <p class="checklist-detail">#{item.detail()}</p>
+                                                    </div>
+                                                </li>
+                                            </ui:repeat>
+                                        </ul>
+                                    </div>
+
+                                    <div class="checklist-panel">
+                                        <h3>Base &amp; Foundation Gotchas</h3>
+                                        <ul class="checklist-items">
+                                            <ui:repeat value="#{projectPlanBean.project.diyChecklist().baseGotchas()}" var="item">
+                                                <li class="checklist-item #{item.completed() ? 'checklist-item-done' : ''}">
+                                                    <ui:fragment rendered="#{item.completed()}">
+                                                        <input type="checkbox" class="checklist-tick" checked="checked"
+                                                               data-item-key="#{item.itemKey()}"
+                                                               aria-label="Mark item complete"
+                                                               onchange="toggleChecklistItem(this)"/>
+                                                    </ui:fragment>
+                                                    <ui:fragment rendered="#{not item.completed()}">
+                                                        <input type="checkbox" class="checklist-tick"
+                                                               data-item-key="#{item.itemKey()}"
+                                                               aria-label="Mark item complete"
+                                                               onchange="toggleChecklistItem(this)"/>
+                                                    </ui:fragment>
+                                                    <div class="checklist-body">
+                                                        <div class="checklist-title-row">
+                                                            <strong class="checklist-item-title">#{item.title()}</strong>
+                                                            <span class="#{item.essential() ? 'checklist-badge-essential' : 'checklist-badge-optional'}">#{item.category()}</span>
+                                                        </div>
+                                                        <p class="checklist-detail">#{item.detail()}</p>
+                                                    </div>
+                                                </li>
+                                            </ui:repeat>
+                                        </ul>
+                                    </div>
+
+                                    <div class="checklist-panel">
+                                        <h3>Roof &amp; Weatherproofing Gotchas</h3>
+                                        <ul class="checklist-items">
+                                            <ui:repeat value="#{projectPlanBean.project.diyChecklist().roofGotchas()}" var="item">
+                                                <li class="checklist-item #{item.completed() ? 'checklist-item-done' : ''}">
+                                                    <ui:fragment rendered="#{item.completed()}">
+                                                        <input type="checkbox" class="checklist-tick" checked="checked"
+                                                               data-item-key="#{item.itemKey()}"
+                                                               aria-label="Mark item complete"
+                                                               onchange="toggleChecklistItem(this)"/>
+                                                    </ui:fragment>
+                                                    <ui:fragment rendered="#{not item.completed()}">
+                                                        <input type="checkbox" class="checklist-tick"
+                                                               data-item-key="#{item.itemKey()}"
+                                                               aria-label="Mark item complete"
+                                                               onchange="toggleChecklistItem(this)"/>
+                                                    </ui:fragment>
+                                                    <div class="checklist-body">
+                                                        <div class="checklist-title-row">
+                                                            <strong class="checklist-item-title">#{item.title()}</strong>
+                                                            <span class="#{item.essential() ? 'checklist-badge-essential' : 'checklist-badge-optional'}">#{item.category()}</span>
+                                                        </div>
+                                                        <p class="checklist-detail">#{item.detail()}</p>
+                                                    </div>
+                                                </li>
+                                            </ui:repeat>
+                                        </ul>
+                                    </div>
+
+                                    <div class="checklist-panel">
+                                        <h3>Cost-Saving Tips</h3>
+                                        <ul class="checklist-items">
+                                            <ui:repeat value="#{projectPlanBean.project.diyChecklist().costTips()}" var="item">
+                                                <li class="checklist-item #{item.completed() ? 'checklist-item-done' : ''}">
+                                                    <ui:fragment rendered="#{item.completed()}">
+                                                        <input type="checkbox" class="checklist-tick" checked="checked"
+                                                               data-item-key="#{item.itemKey()}"
+                                                               aria-label="Mark item complete"
+                                                               onchange="toggleChecklistItem(this)"/>
+                                                    </ui:fragment>
+                                                    <ui:fragment rendered="#{not item.completed()}">
+                                                        <input type="checkbox" class="checklist-tick"
+                                                               data-item-key="#{item.itemKey()}"
+                                                               aria-label="Mark item complete"
+                                                               onchange="toggleChecklistItem(this)"/>
+                                                    </ui:fragment>
+                                                    <div class="checklist-body">
+                                                        <div class="checklist-title-row">
+                                                            <strong class="checklist-item-title">#{item.title()}</strong>
+                                                            <span class="#{item.essential() ? 'checklist-badge-essential' : 'checklist-badge-optional'}">#{item.category()}</span>
+                                                        </div>
+                                                        <p class="checklist-detail">#{item.detail()}</p>
+                                                    </div>
+                                                </li>
+                                            </ui:repeat>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </h:panelGroup>
+                        </h:form>
+                        <script type="text/javascript">
+                            //<![CDATA[
+                            function toggleChecklistItem(checkbox) {
+                                var row = checkbox.closest('.checklist-item');
+                                if (row) {
+                                    row.classList.toggle('checklist-item-done', checkbox.checked);
+                                }
+                                var keyInput = document.getElementById('checklistForm:checklistItemKey');
+                                var completedInput = document.getElementById('checklistForm:checklistCompleted');
+                                var saveBtn = document.getElementById('checklistForm:toggleChecklistBtn');
+                                if (keyInput && completedInput && saveBtn) {
+                                    keyInput.value = checkbox.getAttribute('data-item-key') || '';
+                                    completedInput.value = checkbox.checked ? 'true' : 'false';
+                                    saveBtn.click();
+                                }
+                            }
+                            //]]>
+                        </script>
+                    </section>
                 </h:panelGroup>
 
-                <h:panelGroup layout="block"
-                              rendered="#{(projectPlanBean.project != null and projectCoachBean.geminiKeyConfigured) or facesContext.postback}">
-                    <h:panelGroup layout="block" styleClass="coach-thread"
-                                  rendered="#{projectPlanBean.project != null and projectCoachBean.hasConversation}">
-                        <div class="coach-meta">
-                            <span>Model: #{projectCoachBean.conversation.modelName()}</span>
-                            <span>Messages: #{projectCoachBean.messages.size()}</span>
-                        </div>
-                        <ui:repeat value="#{projectCoachBean.messages}" var="msg">
-                            <div class="coach-msg #{msg.role() eq 'USER' ? 'coach-msg-user' : 'coach-msg-assistant'}">
-                                <span class="coach-msg-role">#{msg.role() eq 'USER' ? 'You' : 'Build Coach'}</span>
-                                <div class="coach-msg-content">#{msg.content()}</div>
+                <h:panelGroup rendered="#{projectPlanBean.project != null}">
+                    <section class="card">
+                        <h2>Build Stages</h2>
+                        <h:panelGroup rendered="#{empty projectPlanBean.project.stages()}">
+                            <p class="empty-state">No build stages listed for this project yet.</p>
+                        </h:panelGroup>
+                        <ui:repeat value="#{projectPlanBean.project.stages()}" var="stage">
+                            <div class="stage-card">
+                                <h3>Stage #{stage.stageOrder()}: #{stage.title()}</h3>
+                                <div class="stage-instructions">
+                                    <ui:repeat value="#{projectPlanBean.parseInstructions(stage.instructions())}" var="line">
+                                        <h:panelGroup rendered="#{line.type() eq 'HEADING'}">
+                                            <h4 class="instruction-heading">#{line.text()}</h4>
+                                        </h:panelGroup>
+                                        <h:panelGroup rendered="#{line.type() eq 'STEP'}">
+                                            <div class="instruction-step">#{line.text()}</div>
+                                        </h:panelGroup>
+                                        <h:panelGroup rendered="#{line.type() eq 'BULLET'}">
+                                            <div class="instruction-bullet">&#8226; #{line.text()}</div>
+                                        </h:panelGroup>
+                                        <h:panelGroup rendered="#{line.type() eq 'PARAGRAPH'}">
+                                            <p class="instruction-paragraph">#{line.text()}</p>
+                                        </h:panelGroup>
+                                    </ui:repeat>
+                                </div>
+
+                                <div class="stage-materials">
+                                    <h4>Materials Required for This Stage</h4>
+                                    <h:panelGroup rendered="#{empty stage.materials()}">
+                                        <p class="empty-state">No specific materials assigned to this stage.</p>
+                                    </h:panelGroup>
+                                    <h:panelGroup rendered="#{not empty stage.materials()}">
+                                        <ul class="stage-materials-list">
+                                            <ui:repeat value="#{stage.materials()}" var="stageMat">
+                                                <li>
+                                                    <strong>#{stageMat.name()}</strong>
+                                                    — #{stageMat.quantity()} #{stageMat.unit()}
+                                                </li>
+                                            </ui:repeat>
+                                        </ul>
+                                    </h:panelGroup>
+                                </div>
+
+                                <div class="#{stage.diagrams().size() gt 1 ? 'stage-diagrams-grid' : 'stage-diagrams-single'}">
+                                    <ui:repeat value="#{stage.diagrams()}" var="diagram">
+                                        <div class="diagram-box">
+                                            <strong>#{diagram.title()} (#{diagram.format()})</strong>
+                                            <h:panelGroup layout="block" rendered="#{projectPlanBean.isSvgDiagram(diagram)}">
+                                                <img src="#{projectPlanBean.toSvgDataUri(diagram)}"
+                                                     alt="#{diagram.title()}"
+                                                     class="diagram-svg"/>
+                                            </h:panelGroup>
+                                            <h:panelGroup layout="block" rendered="#{not projectPlanBean.isSvgDiagram(diagram)}">
+                                                <h:outputText value="#{diagram.contentRef()}" escape="true"/>
+                                            </h:panelGroup>
+                                        </div>
+                                    </ui:repeat>
+                                </div>
                             </div>
                         </ui:repeat>
-                    </h:panelGroup>
+                    </section>
+                </h:panelGroup>
 
-                    <div class="coach-prompts">
-                        <span class="planning-metric-label">Quick Questions:</span>
-                        <ui:repeat value="#{projectCoachBean.suggestedPrompts}" var="prompt">
-                            <button type="button" class="coach-prompt-chip"
-                                    data-prompt="#{prompt}"
-                                    onclick="selectCoachPrompt(this)">#{prompt}</button>
-                        </ui:repeat>
-                    </div>
+                <h:panelGroup rendered="#{projectPlanBean.project != null or facesContext.postback}">
+                    <section class="card no-print">
+                        <div class="plan-header">
+                            <div>
+                                <h3>AI Shed Build Coach (Gemini Stateful Interactions)</h3>
+                                <p class="welcome-subtitle no-print">
+                                    Ask follow-up DIY questions grounded on this shed&#39;s exact dimensions, materials, and build stages using <code>gemini-helium</code> with server-side multi-turn state (<code>previous_interaction_id</code>).
+                                </p>
+                            </div>
+                            <h:link outcome="/gemini-settings.xhtml" value="Manage API Key"
+                                    rendered="#{projectPlanBean.project != null and projectCoachBean.geminiKeyConfigured}"
+                                    styleClass="btn btn-secondary no-print"/>
+                            <h:link outcome="/gemini-settings.xhtml" value="Add Gemini API Key"
+                                    rendered="#{projectPlanBean.project != null and not projectCoachBean.geminiKeyConfigured}"
+                                    styleClass="btn btn-secondary no-print"/>
+                        </div>
 
-                    <h:form id="coachForm" styleClass="form-grid no-print" style="margin-top: 0.75rem;">
-                        <h:inputHidden id="coachProjectId" value="#{projectCoachBean.projectId}"/>
-                        <div class="field">
-                            <h:outputLabel for="coachQuestion" value="Ask the Build Coach"/>
-                            <h:inputTextarea id="coachQuestion" value="#{projectCoachBean.question}"
-                                             rows="3"/>
-                        </div>
-                        <div class="form-actions">
-                            <h:commandButton id="askCoachBtn"
-                                             value="Ask Build Coach"
-                                             action="#{projectCoachBean.askQuestion}"
-                                             styleClass="btn btn-primary"/>
-                            <h:commandButton id="clearCoachBtn"
-                                             value="Clear Conversation"
-                                             action="#{projectCoachBean.clearConversation}"
-                                             rendered="#{(projectPlanBean.project != null and projectCoachBean.hasConversation) or facesContext.postback}"
-                                             styleClass="btn btn-danger"/>
-                        </div>
-                    </h:form>
-                    <script type="text/javascript">
-                        //<![CDATA[
-                        function selectCoachPrompt(button) {
-                            var textarea = document.getElementById('coachForm:coachQuestion');
-                            if (textarea) {
-                                textarea.value = button.getAttribute('data-prompt') || '';
-                                textarea.focus();
+                        <h:panelGroup layout="block" styleClass="key-status-badge key-status-missing no-print"
+                                      rendered="#{projectPlanBean.project != null and not projectCoachBean.geminiKeyConfigured}">
+                            <p style="margin: 0 0 0.75rem 0;">
+                                The AI Shed Build Coach uses <code>gemini-helium</code> stateful conversations and requires your personal Gemini API key.
+                            </p>
+                            <h:link outcome="/gemini-settings.xhtml" value="Configure Gemini API Key"
+                                    styleClass="btn btn-primary"/>
+                        </h:panelGroup>
+
+                        <h:panelGroup layout="block"
+                                      rendered="#{(projectPlanBean.project != null and projectCoachBean.geminiKeyConfigured) or facesContext.postback}">
+                            <h:panelGroup layout="block" styleClass="coach-thread"
+                                          rendered="#{projectPlanBean.project != null and projectCoachBean.hasConversation}">
+                                <div class="coach-meta">
+                                    <span>Model: #{projectCoachBean.conversation.modelName()}</span>
+                                    <span>Messages: #{projectCoachBean.messages.size()}</span>
+                                </div>
+                                <ui:repeat value="#{projectCoachBean.messages}" var="msg">
+                                    <div class="coach-msg #{msg.role() eq 'USER' ? 'coach-msg-user' : 'coach-msg-assistant'}">
+                                        <span class="coach-msg-role">#{msg.role() eq 'USER' ? 'You' : 'Build Coach'}</span>
+                                        <div class="coach-msg-content">#{msg.content()}</div>
+                                    </div>
+                                </ui:repeat>
+                            </h:panelGroup>
+
+                            <div class="coach-prompts">
+                                <span class="planning-metric-label">Quick Questions:</span>
+                                <ui:repeat value="#{projectCoachBean.suggestedPrompts}" var="prompt">
+                                    <button type="button" class="coach-prompt-chip"
+                                            data-prompt="#{prompt}"
+                                            onclick="selectCoachPrompt(this)">#{prompt}</button>
+                                </ui:repeat>
+                            </div>
+
+                            <h:form id="coachForm" styleClass="form-grid no-print" style="margin-top: 0.75rem;">
+                                <h:inputHidden id="coachProjectId" value="#{projectCoachBean.projectId}"/>
+                                <div class="field">
+                                    <h:outputLabel for="coachQuestion" value="Ask the Build Coach"/>
+                                    <h:inputTextarea id="coachQuestion" value="#{projectCoachBean.question}"
+                                                     rows="3"/>
+                                </div>
+                                <div class="form-actions">
+                                    <h:commandButton id="askCoachBtn"
+                                                     value="Ask Build Coach"
+                                                     action="#{projectCoachBean.askQuestion}"
+                                                     styleClass="btn btn-primary"/>
+                                    <h:commandButton id="clearCoachBtn"
+                                                     value="Clear Conversation"
+                                                     action="#{projectCoachBean.clearConversation}"
+                                                     rendered="#{(projectPlanBean.project != null and projectCoachBean.hasConversation) or facesContext.postback}"
+                                                     styleClass="btn btn-danger"/>
+                                </div>
+                            </h:form>
+                            <script type="text/javascript">
+                                //<![CDATA[
+                                function selectCoachPrompt(button) {
+                                    var textarea = document.getElementById('coachForm:coachQuestion');
+                                    if (textarea) {
+                                        textarea.value = button.getAttribute('data-prompt') || '';
+                                        textarea.focus();
+                                    }
+                                }
+                                //]]>
+                            </script>
+                        </h:panelGroup>
+                    </section>
+                </h:panelGroup>
+            </section>
+        </div>
+
+        <script type="text/javascript">
+            //<![CDATA[
+            (function () {
+                var validTabs = ['design', 'materials', 'cutlist', 'planning', 'build'];
+                var dashboard = document.getElementById('planDashboard');
+                var projectId = dashboard ? (dashboard.getAttribute('data-project-id') || '') : '';
+                var storageKey = projectId ? 'shed-plan-tab:' + projectId : '';
+
+                function isValidTab(tabKey) {
+                    return validTabs.indexOf(tabKey) !== -1;
+                }
+
+                function saveTab(tabKey) {
+                    if (!storageKey || !isValidTab(tabKey)) {
+                        return;
+                    }
+                    try {
+                        window.sessionStorage.setItem(storageKey, tabKey);
+                    } catch (err) {
+                        // Ignore storage failures in restricted browsing modes.
+                    }
+                }
+
+                function readSavedTab() {
+                    if (!storageKey) {
+                        return null;
+                    }
+                    try {
+                        var saved = window.sessionStorage.getItem(storageKey);
+                        return isValidTab(saved) ? saved : null;
+                    } catch (err) {
+                        return null;
+                    }
+                }
+
+                function readQueryTab() {
+                    try {
+                        var params = new URLSearchParams(window.location.search);
+                        var candidate = params.get('tab');
+                        return isValidTab(candidate) ? candidate : null;
+                    } catch (err) {
+                        return null;
+                    }
+                }
+
+                function readHashTab() {
+                    var raw = (window.location.hash || '').replace(/^#/, '');
+                    return isValidTab(raw) ? raw : null;
+                }
+
+                window.activatePlanTab = function (tabKey, updateHistory) {
+                    var target = isValidTab(tabKey) ? tabKey : 'design';
+                    var buttons = document.querySelectorAll('.plan-tab[data-tab]');
+                    for (var i = 0; i < buttons.length; i++) {
+                        var btn = buttons[i];
+                        var isActive = btn.getAttribute('data-tab') === target;
+                        btn.classList.toggle('plan-tab-active', isActive);
+                        btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+                    }
+                    var panels = document.querySelectorAll('.plan-tab-panel[data-tab-panel]');
+                    for (var j = 0; j < panels.length; j++) {
+                        var panel = panels[j];
+                        var show = panel.getAttribute('data-tab-panel') === target;
+                        panel.classList.toggle('plan-tab-panel-active', show);
+                    }
+                    saveTab(target);
+                    if (updateHistory && window.history && window.history.replaceState) {
+                        window.history.replaceState(null, '', '#' + target);
+                    }
+                };
+
+                var initialTab = readQueryTab() || readHashTab() || readSavedTab() || 'design';
+                window.activatePlanTab(initialTab, false);
+
+                var panelForms = document.querySelectorAll('.plan-tab-panel[data-tab-panel] form');
+                for (var f = 0; f < panelForms.length; f++) {
+                    panelForms[f].addEventListener('submit', function () {
+                        var hostPanel = this.closest('.plan-tab-panel[data-tab-panel]');
+                        if (hostPanel) {
+                            saveTab(hostPanel.getAttribute('data-tab-panel'));
+                        }
+                    });
+                }
+
+                var tabList = document.querySelector('.plan-tabs');
+                if (tabList) {
+                    tabList.addEventListener('keydown', function (event) {
+                        var active = document.activeElement;
+                        if (!active || !active.classList.contains('plan-tab')) {
+                            return;
+                        }
+                        var idx = validTabs.indexOf(active.getAttribute('data-tab'));
+                        if (idx === -1) {
+                            return;
+                        }
+                        var nextIdx = -1;
+                        if (event.key === 'ArrowRight') {
+                            nextIdx = (idx + 1) % validTabs.length;
+                        } else if (event.key === 'ArrowLeft') {
+                            nextIdx = (idx - 1 + validTabs.length) % validTabs.length;
+                        } else if (event.key === 'Home') {
+                            nextIdx = 0;
+                        } else if (event.key === 'End') {
+                            nextIdx = validTabs.length - 1;
+                        }
+                        if (nextIdx !== -1) {
+                            event.preventDefault();
+                            var nextKey = validTabs[nextIdx];
+                            window.activatePlanTab(nextKey, true);
+                            var nextBtn = document.getElementById('tab-' + nextKey);
+                            if (nextBtn) {
+                                nextBtn.focus();
                             }
                         }
-                        //]]>
-                    </script>
-                </h:panelGroup>
-            </section>
-        </h:panelGroup>
+                    });
+                }
 
-        <h:panelGroup rendered="#{projectPlanBean.project != null}">
-            <h:panelGroup rendered="#{not empty projectPlanBean.project.cutList()}">
-                <section class="card">
-                    <h2>Cut List</h2>
-                    <div class="table-scroll">
-                        <table class="detail-table cut-list-table">
-                            <thead>
-                                <tr>
-                                    <th>Stage</th>
-                                    <th>Component</th>
-                                    <th>Material</th>
-                                    <th>Qty</th>
-                                    <th>Cut Size</th>
-                                    <th>Stock / Source</th>
-                                    <th>Notes</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <ui:repeat value="#{projectPlanBean.project.cutList()}" var="cut">
-                                    <tr>
-                                        <td>#{cut.stage()}</td>
-                                        <td><strong>#{cut.component()}</strong></td>
-                                        <td>#{cut.material()}</td>
-                                        <td>#{cut.quantity()}</td>
-                                        <td>#{cut.cutDimensions()}</td>
-                                        <td>#{cut.stockSource()}</td>
-                                        <td>#{cut.notes()}</td>
-                                    </tr>
-                                </ui:repeat>
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-            </h:panelGroup>
-        </h:panelGroup>
-
-        <h:panelGroup rendered="#{projectPlanBean.diyChecklistAvailable or facesContext.postback}">
-            <section class="card">
-                <h:form id="checklistForm">
-                    <div class="plan-header">
-                        <div>
-                            <h2>DIY Build Checklist</h2>
-                            <p class="welcome-subtitle no-print">
-                                Tick items off as you go — progress saves automatically to your project.
-                            </p>
-                        </div>
-                        <h:panelGroup id="checklistProgress"
-                                      layout="block"
-                                      styleClass="checklist-progress-pill"
-                                      rendered="#{not empty projectChecklistBean.progressSummary or facesContext.postback}">
-                            #{projectChecklistBean.progressSummary}
-                        </h:panelGroup>
-                    </div>
-
-                    <h:inputHidden id="checklistProjectId" value="#{projectChecklistBean.projectId}"/>
-                    <h:inputHidden id="checklistItemKey" value="#{projectChecklistBean.itemKey}"/>
-                    <h:inputHidden id="checklistCompleted" value="#{projectChecklistBean.completed}"/>
-                    <h:commandButton id="toggleChecklistBtn"
-                                     value="Save"
-                                     action="#{projectChecklistBean.toggleItem}"
-                                     styleClass="sr-only">
-                        <f:ajax execute="@form" render="checklistProgress"/>
-                    </h:commandButton>
-
-                    <h:panelGroup rendered="#{projectPlanBean.diyChecklistAvailable}">
-                        <div class="checklist-grid">
-                            <div class="checklist-panel">
-                                <h3>Required Tools &amp; PPE</h3>
-                                <ul class="checklist-items">
-                                    <ui:repeat value="#{projectPlanBean.project.diyChecklist().toolsAndPpe()}" var="item">
-                                        <li class="checklist-item #{item.completed() ? 'checklist-item-done' : ''}">
-                                            <ui:fragment rendered="#{item.completed()}">
-                                                <input type="checkbox" class="checklist-tick" checked="checked"
-                                                       data-item-key="#{item.itemKey()}"
-                                                       aria-label="Mark item complete"
-                                                       onchange="toggleChecklistItem(this)"/>
-                                            </ui:fragment>
-                                            <ui:fragment rendered="#{not item.completed()}">
-                                                <input type="checkbox" class="checklist-tick"
-                                                       data-item-key="#{item.itemKey()}"
-                                                       aria-label="Mark item complete"
-                                                       onchange="toggleChecklistItem(this)"/>
-                                            </ui:fragment>
-                                            <div class="checklist-body">
-                                                <div class="checklist-title-row">
-                                                    <strong class="checklist-item-title">#{item.title()}</strong>
-                                                    <span class="#{item.essential() ? 'checklist-badge-essential' : 'checklist-badge-optional'}">#{item.category()}</span>
-                                                </div>
-                                                <p class="checklist-detail">#{item.detail()}</p>
-                                            </div>
-                                        </li>
-                                    </ui:repeat>
-                                </ul>
-                            </div>
-
-                            <div class="checklist-panel">
-                                <h3>Base &amp; Foundation Gotchas</h3>
-                                <ul class="checklist-items">
-                                    <ui:repeat value="#{projectPlanBean.project.diyChecklist().baseGotchas()}" var="item">
-                                        <li class="checklist-item #{item.completed() ? 'checklist-item-done' : ''}">
-                                            <ui:fragment rendered="#{item.completed()}">
-                                                <input type="checkbox" class="checklist-tick" checked="checked"
-                                                       data-item-key="#{item.itemKey()}"
-                                                       aria-label="Mark item complete"
-                                                       onchange="toggleChecklistItem(this)"/>
-                                            </ui:fragment>
-                                            <ui:fragment rendered="#{not item.completed()}">
-                                                <input type="checkbox" class="checklist-tick"
-                                                       data-item-key="#{item.itemKey()}"
-                                                       aria-label="Mark item complete"
-                                                       onchange="toggleChecklistItem(this)"/>
-                                            </ui:fragment>
-                                            <div class="checklist-body">
-                                                <div class="checklist-title-row">
-                                                    <strong class="checklist-item-title">#{item.title()}</strong>
-                                                    <span class="#{item.essential() ? 'checklist-badge-essential' : 'checklist-badge-optional'}">#{item.category()}</span>
-                                                </div>
-                                                <p class="checklist-detail">#{item.detail()}</p>
-                                            </div>
-                                        </li>
-                                    </ui:repeat>
-                                </ul>
-                            </div>
-
-                            <div class="checklist-panel">
-                                <h3>Roof &amp; Weatherproofing Gotchas</h3>
-                                <ul class="checklist-items">
-                                    <ui:repeat value="#{projectPlanBean.project.diyChecklist().roofGotchas()}" var="item">
-                                        <li class="checklist-item #{item.completed() ? 'checklist-item-done' : ''}">
-                                            <ui:fragment rendered="#{item.completed()}">
-                                                <input type="checkbox" class="checklist-tick" checked="checked"
-                                                       data-item-key="#{item.itemKey()}"
-                                                       aria-label="Mark item complete"
-                                                       onchange="toggleChecklistItem(this)"/>
-                                            </ui:fragment>
-                                            <ui:fragment rendered="#{not item.completed()}">
-                                                <input type="checkbox" class="checklist-tick"
-                                                       data-item-key="#{item.itemKey()}"
-                                                       aria-label="Mark item complete"
-                                                       onchange="toggleChecklistItem(this)"/>
-                                            </ui:fragment>
-                                            <div class="checklist-body">
-                                                <div class="checklist-title-row">
-                                                    <strong class="checklist-item-title">#{item.title()}</strong>
-                                                    <span class="#{item.essential() ? 'checklist-badge-essential' : 'checklist-badge-optional'}">#{item.category()}</span>
-                                                </div>
-                                                <p class="checklist-detail">#{item.detail()}</p>
-                                            </div>
-                                        </li>
-                                    </ui:repeat>
-                                </ul>
-                            </div>
-
-                            <div class="checklist-panel">
-                                <h3>Cost-Saving Tips</h3>
-                                <ul class="checklist-items">
-                                    <ui:repeat value="#{projectPlanBean.project.diyChecklist().costTips()}" var="item">
-                                        <li class="checklist-item #{item.completed() ? 'checklist-item-done' : ''}">
-                                            <ui:fragment rendered="#{item.completed()}">
-                                                <input type="checkbox" class="checklist-tick" checked="checked"
-                                                       data-item-key="#{item.itemKey()}"
-                                                       aria-label="Mark item complete"
-                                                       onchange="toggleChecklistItem(this)"/>
-                                            </ui:fragment>
-                                            <ui:fragment rendered="#{not item.completed()}">
-                                                <input type="checkbox" class="checklist-tick"
-                                                       data-item-key="#{item.itemKey()}"
-                                                       aria-label="Mark item complete"
-                                                       onchange="toggleChecklistItem(this)"/>
-                                            </ui:fragment>
-                                            <div class="checklist-body">
-                                                <div class="checklist-title-row">
-                                                    <strong class="checklist-item-title">#{item.title()}</strong>
-                                                    <span class="#{item.essential() ? 'checklist-badge-essential' : 'checklist-badge-optional'}">#{item.category()}</span>
-                                                </div>
-                                                <p class="checklist-detail">#{item.detail()}</p>
-                                            </div>
-                                        </li>
-                                    </ui:repeat>
-                                </ul>
-                            </div>
-                        </div>
-                    </h:panelGroup>
-                </h:form>
-                <script type="text/javascript">
-                    //<![CDATA[
-                    function toggleChecklistItem(checkbox) {
-                        var row = checkbox.closest('.checklist-item');
-                        if (row) {
-                            row.classList.toggle('checklist-item-done', checkbox.checked);
-                        }
-                        var keyInput = document.getElementById('checklistForm:checklistItemKey');
-                        var completedInput = document.getElementById('checklistForm:checklistCompleted');
-                        var saveBtn = document.getElementById('checklistForm:toggleChecklistBtn');
-                        if (keyInput && completedInput && saveBtn) {
-                            keyInput.value = checkbox.getAttribute('data-item-key') || '';
-                            completedInput.value = checkbox.checked ? 'true' : 'false';
-                            saveBtn.click();
-                        }
+                window.addEventListener('hashchange', function () {
+                    var hashTab = readHashTab();
+                    if (hashTab) {
+                        window.activatePlanTab(hashTab, false);
                     }
-                    //]]>
-                </script>
-            </section>
-        </h:panelGroup>
-
-        <h:panelGroup rendered="#{projectPlanBean.project != null}">
-            <section class="card">
-                <h2>Build Stages</h2>
-                <h:panelGroup rendered="#{empty projectPlanBean.project.stages()}">
-                    <p class="empty-state">No build stages listed for this project yet.</p>
-                </h:panelGroup>
-                <ui:repeat value="#{projectPlanBean.project.stages()}" var="stage">
-                    <div class="stage-card">
-                        <h3>Stage #{stage.stageOrder()}: #{stage.title()}</h3>
-                        <div class="stage-instructions">
-                            <ui:repeat value="#{projectPlanBean.parseInstructions(stage.instructions())}" var="line">
-                                <h:panelGroup rendered="#{line.type() eq 'HEADING'}">
-                                    <h4 class="instruction-heading">#{line.text()}</h4>
-                                </h:panelGroup>
-                                <h:panelGroup rendered="#{line.type() eq 'STEP'}">
-                                    <div class="instruction-step">#{line.text()}</div>
-                                </h:panelGroup>
-                                <h:panelGroup rendered="#{line.type() eq 'BULLET'}">
-                                    <div class="instruction-bullet">&#8226; #{line.text()}</div>
-                                </h:panelGroup>
-                                <h:panelGroup rendered="#{line.type() eq 'PARAGRAPH'}">
-                                    <p class="instruction-paragraph">#{line.text()}</p>
-                                </h:panelGroup>
-                            </ui:repeat>
-                        </div>
-
-                        <div class="stage-materials">
-                            <h4>Materials Required for This Stage</h4>
-                            <h:panelGroup rendered="#{empty stage.materials()}">
-                                <p class="empty-state">No specific materials assigned to this stage.</p>
-                            </h:panelGroup>
-                            <h:panelGroup rendered="#{not empty stage.materials()}">
-                                <ul class="stage-materials-list">
-                                    <ui:repeat value="#{stage.materials()}" var="stageMat">
-                                        <li>
-                                            <strong>#{stageMat.name()}</strong>
-                                            — #{stageMat.quantity()} #{stageMat.unit()}
-                                        </li>
-                                    </ui:repeat>
-                                </ul>
-                            </h:panelGroup>
-                        </div>
-
-                        <div class="#{stage.diagrams().size() gt 1 ? 'stage-diagrams-grid' : 'stage-diagrams-single'}">
-                            <ui:repeat value="#{stage.diagrams()}" var="diagram">
-                                <div class="diagram-box">
-                                    <strong>#{diagram.title()} (#{diagram.format()})</strong>
-                                    <h:panelGroup layout="block" rendered="#{projectPlanBean.isSvgDiagram(diagram)}">
-                                        <img src="#{projectPlanBean.toSvgDataUri(diagram)}"
-                                             alt="#{diagram.title()}"
-                                             class="diagram-svg"/>
-                                    </h:panelGroup>
-                                    <h:panelGroup layout="block" rendered="#{not projectPlanBean.isSvgDiagram(diagram)}">
-                                        <h:outputText value="#{diagram.contentRef()}" escape="true"/>
-                                    </h:panelGroup>
-                                </div>
-                            </ui:repeat>
-                        </div>
-                    </div>
-                </ui:repeat>
-            </section>
-        </h:panelGroup>
+                });
+            })();
+            //]]>
+        </script>
     </ui:define>
 </ui:composition>
 </html>

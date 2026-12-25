@@ -77,6 +77,23 @@ public class PlannerServiceClient {
     }
   }
 
+  public ProjectDetailDto updateProject(String token, UUID id, CreateProjectRequest request) {
+    try {
+      return plannerRestClient
+          .put()
+          .uri("/api/projects/{id}", id)
+          .header(HttpHeaders.AUTHORIZATION, BEARER_PREFIX + token)
+          .contentType(MediaType.APPLICATION_JSON)
+          .body(request)
+          .retrieve()
+          .body(ProjectDetailDto.class);
+    } catch (RestClientResponseException ex) {
+      throw new RemoteServiceException(ex.getStatusCode().value(), "Unable to update project", ex);
+    } catch (RestClientException ex) {
+      throw new RemoteServiceException(503, SERVICE_UNAVAILABLE, ex);
+    }
+  }
+
   public DiyChecklistDto updateChecklistItem(
       String token, UUID id, UpdateChecklistItemRequest request) {
     try {

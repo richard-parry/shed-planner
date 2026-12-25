@@ -226,6 +226,57 @@ public abstract class BaseContractTest {
                     "<svg/>")));
     when(projectService.createProject(eq(USER_ID), any(CreateProjectRequest.class)))
         .thenReturn(detail);
+    ProjectDetailDto updatedDetail =
+        new ProjectDetailDto(
+            PROJECT_ID,
+            USER_ID,
+            "Updated Garden Tool Shed",
+            "Expanded 3m by 4m timber shed",
+            CREATED_AT,
+            "<svg/>",
+            "<svg/>",
+            List.of(
+                new ProjectParameterDto("width", "3.0", "m"),
+                new ProjectParameterDto("length", "4.0", "m")),
+            List.of(
+                new MaterialItemDto(
+                    "Pressure-Treated Timber Frame",
+                    new BigDecimal("32"),
+                    "lengths",
+                    new BigDecimal("256.00"),
+                    "TimberCraft Supplies")),
+            List.of(
+                new BuildStageDto(
+                    1,
+                    "Foundation & Base",
+                    "Clear and level the site, lay compacted gravel, and position concrete blocks.",
+                    List.of(
+                        new StageMaterialDto(
+                            "Concrete Foundation Blocks", new BigDecimal("16"), "blocks")),
+                    List.of(new StageDiagramDto("Foundation Layout", "SVG", "<svg/>")))),
+            List.of(
+                new CutListItemDto(
+                    "Stage 2: Floor",
+                    "Internal Floor Joists",
+                    "47x100mm (2x4) C24",
+                    11,
+                    "2906mm",
+                    "Standard stock lengths",
+                    "Fix flush on joist hangers.")),
+            new UkPlanningAssessmentDto(
+                false,
+                "NOT_CHECKED",
+                "UK Planning Permission Check Not Enabled",
+                "Enable the UK Permitted Development check when creating a project to evaluate Class"
+                    + " E rules.",
+                2.75,
+                2.2,
+                12.0,
+                List.of(),
+                List.of()),
+            updatedChecklist);
+    when(projectService.updateProject(eq(PROJECT_ID), eq(USER_ID), any(CreateProjectRequest.class)))
+        .thenReturn(updatedDetail);
     when(projectService.getProjectForUser(PROJECT_ID, USER_ID)).thenReturn(detail);
     when(projectService.updateChecklistItem(
             eq(PROJECT_ID), eq(USER_ID), eq(new UpdateChecklistItemRequest("ppe_eyes_ears", true))))

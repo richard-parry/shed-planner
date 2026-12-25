@@ -410,4 +410,118 @@ class CreateProjectBeanTest {
             new ProjectParameterDto("uk_planning_land_designation", "none", ""))
         .noneMatch(p -> "uk_planning_garden_area".equals(p.key()));
   }
+
+  @Test
+  void editModeLoadsExistingProjectAndUpdatesInPlace() {
+    session.login(new AuthResponse("tok", "u1", "alice"));
+    assertThat(bean.isEditMode()).isFalse();
+
+    bean.setEditId("invalid-uuid");
+    assertThat(bean.isEditMode()).isTrue();
+    assertThat(bean.init()).isEqualTo("/projects.xhtml?faces-redirect=true");
+    verify(notifier).addError("Invalid project identifier");
+
+    bean.setEditId(" " + PROJECT_ID + " ");
+    ProjectDetailDto existing =
+        new ProjectDetailDto(
+            PROJECT_ID,
+            "u1",
+            "Existing Shed",
+            "Original desc",
+            Instant.now(),
+            "<svg/>",
+            "<svg/>",
+            List.of(
+                new ProjectParameterDto("width", "2.4", "m"),
+                new ProjectParameterDto("length", "3.0", "m"),
+                new ProjectParameterDto("roof_type", "Apex Roof", ""),
+                new ProjectParameterDto("uk_planning_check", "true", "")),
+            List.of(),
+            List.of(),
+            List.of(),
+            null,
+            null);
+    when(client.getProject("tok", PROJECT_ID))
+        .thenThrow(new RemoteServiceException(404, "Project not found", null))
+        .thenReturn(existing);
+    assertThat(bean.init()).isEqualTo("/projects.xhtml?faces-redirect=true");
+    verify(notifier).addError("Project not found");
+
+    assertThat(bean.init()).isNull();
+    assertThat(bean.getName()).isEqualTo("Existing Shed");
+    assertThat(bean.getDescription()).isEqualTo("Original desc");
+    assertThat(bean.getWidthMeters()).isEqualTo("2.4");
+    assertThat(bean.getLengthMeters()).isEqualTo("3.0");
+    assertThat(bean.getRoofType()).isEqualTo("Apex Roof");
+    assertThat(bean.isCheckUkPlanningPermission()).isTrue();
+
+    UkPlanningAssessmentDto assessment =
+        new UkPlanningAssessmentDto(
+            true,
+            "LIKELY_PERMITTED_DEVELOPMENT",
+            "Likely Permitted Development",
+            "All passed",
+            2.65,
+            2.2,
+            12.0,
+            List.of(),
+            List.of());
+    ProjectDetailDto updated =
+        new ProjectDetailDto(
+            PROJECT_ID,
+            "u1",
+            "Updated Shed",
+            "Updated desc",
+            Instant.now(),
+            "<svg/>",
+            "<svg/>",
+            List.of(),
+            List.of(),
+            List.of(),
+            List.of(),
+            assessment,
+            null);
+    bean.setName("Updated Shed");
+    bean.setDescription("Updated desc");
+    bean.setWidthMeters("3.0");
+    bean.setLengthMeters("4.0");
+    when(client.updateProject(eq("tok"), eq(PROJECT_ID), any(CreateProjectRequest.class)))
+        .thenReturn(updated);
+
+    assertThat(bean.createProject())
+        .isEqualTo("/project-plan.xhtml?id=" + PROJECT_ID + "&faces-redirect=true");
+    verify(notifier).addInfo("Project updated: Updated Shed");
+    verify(notifier).addInfo("UK Planning Check: Likely Permitted Development");
+
+    ArgumentCaptor<CreateProjectRequest> captor =
+        ArgumentCaptor.forClass(CreateProjectRequest.class);
+    verify(client).updateProject(eq("tok"), eq(PROJECT_ID), captor.capture());
+    assertThat(captor.getValue().name()).isEqualTo("Updated Shed");
+    assertThat(captor.getValue().parameters())
+        .contains(
+            new ProjectParameterDto("width", "3.0", "m"),
+            new ProjectParameterDto("length", "4.0", "m"));
+  }
+
+  @Test
+  void editModeHandlesLoggedOutInvalidIdAndRemoteErrorOnSave() {
+    bean.setEditId(PROJECT_ID.toString());
+    assertThat(bean.createProject()).isEqualTo("/login.xhtml?faces-redirect=true");
+    verify(notifier).addError("Please log in to update a project");
+
+    session.login(new AuthResponse("tok", "u1", "alice"));
+    bean.setEditId("bad-uuid");
+    assertThat(bean.createProject()).isEqualTo("/projects.xhtml?faces-redirect=true");
+
+    bean.setEditId("   ");
+    assertThat(bean.isEditMode()).isFalse();
+
+    bean.setEditId(PROJECT_ID.toString());
+    bean.setName("Shed");
+    bean.setDescription("Desc");
+    when(client.updateProject(eq("tok"), eq(PROJECT_ID), any(CreateProjectRequest.class)))
+        .thenThrow(new RemoteServiceException(500, "Update failed", null));
+    assertThat(bean.createProject()).isNull();
+    verify(notifier).addError("Update failed");
+  }
 }

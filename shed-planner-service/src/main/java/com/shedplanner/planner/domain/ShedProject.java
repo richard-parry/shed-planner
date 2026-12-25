@@ -95,4 +95,14 @@ public class ShedProject {
     stage.setProject(this);
     this.stages.add(stage);
   }
+
+  /**
+   * Clears managed design collections in place so Hibernate orphan removal deletes stale rows
+   * without replacing the PersistentBag references.
+   */
+  public void clearDesignData() {
+    this.parameters.clear();
+    this.materials.clear();
+    this.stages.clear();
+  }
 }

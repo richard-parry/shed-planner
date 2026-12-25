@@ -58,6 +58,18 @@ class PlannerServiceClientTest {
                 {"id":"22222222-2222-2222-2222-222222222222","ownerId":"u1","name":"Shed","description":"Desc","createdAt":"2026-01-01T00:00:00Z","frontViewSvg":"<svg/>","sideViewSvg":"<svg/>","parameters":[],"materials":[],"stages":[],"cutList":[],"ukPlanningAssessment":{"enabled":false,"status":"NOT_CHECKED","headline":"Not Checked","summary":"","overallHeightMeters":2.5,"eavesHeightMeters":2.2,"floorAreaM2":6.0,"checks":[],"advisoryNotes":[]},"diyChecklist":{"toolsAndPpe":[],"baseGotchas":[],"roofGotchas":[],"costTips":[]}}
                 """,
                 MediaType.APPLICATION_JSON));
+    server
+        .expect(requestTo("http://planner.local/api/projects/" + PROJECT_ID))
+        .andExpect(
+            org.springframework.test.web.client.match.MockRestRequestMatchers.method(
+                org.springframework.http.HttpMethod.PUT))
+        .andExpect(header(HttpHeaders.AUTHORIZATION, "Bearer tok"))
+        .andRespond(
+            withSuccess(
+                """
+                {"id":"22222222-2222-2222-2222-222222222222","ownerId":"u1","name":"Updated Shed","description":"Updated Desc","createdAt":"2026-01-01T00:00:00Z","frontViewSvg":"<svg/>","sideViewSvg":"<svg/>","parameters":[],"materials":[],"stages":[],"cutList":[],"ukPlanningAssessment":{"enabled":false,"status":"NOT_CHECKED","headline":"Not Checked","summary":"","overallHeightMeters":2.5,"eavesHeightMeters":2.2,"floorAreaM2":6.0,"checks":[],"advisoryNotes":[]},"diyChecklist":{"toolsAndPpe":[],"baseGotchas":[],"roofGotchas":[],"costTips":[]}}
+                """,
+                MediaType.APPLICATION_JSON));
 
     server
         .expect(requestTo("http://planner.local/api/projects/" + PROJECT_ID + "/checklist"))
@@ -82,6 +94,12 @@ class PlannerServiceClientTest {
     assertThat(detail.name()).isEqualTo("Shed");
     assertThat(detail.ukPlanningAssessment().enabled()).isFalse();
     assertThat(detail.diyChecklist()).isNotNull();
+
+    ProjectDetailDto updatedProject =
+        client.updateProject(
+            "tok", PROJECT_ID, new CreateProjectRequest("Updated Shed", "Updated Desc", List.of()));
+    assertThat(updatedProject.id()).isEqualTo(PROJECT_ID);
+    assertThat(updatedProject.name()).isEqualTo("Updated Shed");
 
     DiyChecklistDto updated =
         client.updateChecklistItem(
@@ -111,6 +129,15 @@ class PlannerServiceClientTest {
         .expect(requestTo("http://planner.local/api/projects/" + PROJECT_ID))
         .andRespond(withUnauthorizedRequest());
     server
+        .expect(requestTo("http://planner.local/api/projects/" + PROJECT_ID))
+        .andRespond(withUnauthorizedRequest());
+    server
+        .expect(requestTo("http://planner.local/api/projects/" + PROJECT_ID))
+        .andRespond(
+            req -> {
+              throw new ResourceAccessException("down");
+            });
+    server
         .expect(requestTo("http://planner.local/api/projects/" + PROJECT_ID + "/checklist"))
         .andRespond(withUnauthorizedRequest());
     server
@@ -130,6 +157,18 @@ class PlannerServiceClientTest {
     assertThatThrownBy(() -> client.getProject("tok", PROJECT_ID))
         .isInstanceOf(RemoteServiceException.class)
         .satisfies(ex -> assertThat(((RemoteServiceException) ex).getStatusCode()).isEqualTo(401));
+    assertThatThrownBy(
+            () ->
+                client.updateProject(
+                    "tok", PROJECT_ID, new CreateProjectRequest("U", "D", List.of())))
+        .isInstanceOf(RemoteServiceException.class)
+        .satisfies(ex -> assertThat(((RemoteServiceException) ex).getStatusCode()).isEqualTo(401));
+    assertThatThrownBy(
+            () ->
+                client.updateProject(
+                    "tok", PROJECT_ID, new CreateProjectRequest("U", "D", List.of())))
+        .isInstanceOf(RemoteServiceException.class)
+        .satisfies(ex -> assertThat(((RemoteServiceException) ex).getStatusCode()).isEqualTo(503));
     assertThatThrownBy(
             () ->
                 client.updateChecklistItem(

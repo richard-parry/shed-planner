@@ -27,6 +27,7 @@
             <Class name="com.shedplanner.planner.controller.AdminCatalogController"/>
             <Class name="com.shedplanner.planner.controller.GeminiSettingsController"/>
             <Class name="com.shedplanner.planner.controller.ProjectCoachController"/>
+            <Class name="com.shedplanner.planner.controller.ProjectController"/>
             <Class name="com.shedplanner.planner.controller.ProjectPriceCheckController"/>
             <Class name="com.shedplanner.planner.controller.ProjectVisualController"/>
             <Class name="com.shedplanner.planner.security.AuthClient"/>

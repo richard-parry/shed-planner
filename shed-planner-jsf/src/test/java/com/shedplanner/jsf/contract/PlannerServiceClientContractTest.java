@@ -84,6 +84,20 @@ class PlannerServiceClientContractTest {
     assertThat(fetched.diyChecklist().toolsAndPpe().get(0).itemKey()).isEqualTo("ppe_eyes_ears");
     assertThat(fetched.diyChecklist().toolsAndPpe().get(0).completed()).isFalse();
 
+    CreateProjectRequest updateRequest =
+        new CreateProjectRequest(
+            "Updated Garden Tool Shed",
+            "Expanded 3m by 4m timber shed",
+            List.of(
+                new ProjectParameterDto("width", "3.0", "m"),
+                new ProjectParameterDto("length", "4.0", "m")));
+    ProjectDetailDto updated = client.updateProject("valid-token", PROJECT_ID, updateRequest);
+    assertThat(updated.id()).isEqualTo(PROJECT_ID);
+    assertThat(updated.name()).isEqualTo("Updated Garden Tool Shed");
+    assertThat(updated.description()).isEqualTo("Expanded 3m by 4m timber shed");
+    assertThat(updated.ukPlanningAssessment().floorAreaM2()).isEqualTo(12.0);
+    assertThat(updated.diyChecklist().toolsAndPpe().get(0).completed()).isTrue();
+
     DiyChecklistDto updatedChecklist =
         client.updateChecklistItem(
             "valid-token", PROJECT_ID, new UpdateChecklistItemRequest("ppe_eyes_ears", true));

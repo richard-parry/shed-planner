@@ -1,6 +1,7 @@
 package com.shedplanner.jsf.web;
 
 import com.shedplanner.jsf.client.PlannerServiceClient;
+import com.shedplanner.jsf.dto.ProjectDetailDto;
 import com.shedplanner.jsf.dto.ProjectParameterDto;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,10 +17,10 @@ import org.springframework.web.context.annotation.RequestScope;
 @RequiredArgsConstructor
 public class CreateProjectBean {
 
-  public static final String DEFAULT_BASE_MATERIAL = "Paving Slabs";
-  public static final String DEFAULT_FLAT_ROOF_FALL_DIRECTION = "Width";
-  public static final String DEFAULT_UK_PLANNING_BOUNDARY = "over_2m";
-  public static final String DEFAULT_UK_PLANNING_LAND = "none";
+  static final String DEFAULT_BASE_MATERIAL = "Paving Slabs";
+  static final String DEFAULT_FLAT_ROOF_FALL_DIRECTION = "Width";
+  static final String DEFAULT_UK_PLANNING_BOUNDARY = "over_2m";
+  static final String DEFAULT_UK_PLANNING_LAND = "none";
 
   private static final String FLAT_ROOF_OPTION_NAME = "Flat Roof";
   private static final String KEY_UK_PLANNING_CHECK = "uk_planning_check";
@@ -35,6 +36,7 @@ public class CreateProjectBean {
   private final FacesNotifier notifier;
   private final OpeningsAndRoofForm openingsAndRoof;
 
+  @Getter @Setter private String editId;
   @Getter @Setter private String name;
   @Getter @Setter private String description;
   @Getter @Setter private String baseMaterial = DEFAULT_BASE_MATERIAL;
@@ -188,10 +190,6 @@ public class CreateProjectBean {
     return ShedFormOptions.options().roofingMaterials();
   }
 
-  public List<String> getStudSpacingOptions() {
-    return ShedFormOptions.options().studSpacings();
-  }
-
   public List<String> getFloorDeckingOptions() {
     return ShedFormOptions.options().floorDeckings();
   }
@@ -208,11 +206,13 @@ public class CreateProjectBean {
     return ShedFormOptions.findOption(ShedFormOptions.options().roofTypes(), roofType);
   }
 
+  public boolean isEditMode() {
+    return ProjectEditSupport.hasEditId(editId);
+  }
+
   public String init() {
-    if (!userSession.isLoggedIn()) {
-      return "/login.xhtml?faces-redirect=true";
-    }
-    return null;
+    return ProjectEditSupport.initPage(
+        plannerServiceClient, userSession, notifier, editId, this::applyProject);
   }
 
   public String createProject() {
@@ -228,8 +228,14 @@ public class CreateProjectBean {
     ShedFormOptions.addParameterIfPresent(
         parameters, "floor_support_strategy", floorSupportStrategy, "");
     ukPlanning.appendIfEnabled(parameters);
-    return ShedFormOptions.submitProject(
-        plannerServiceClient, userSession, notifier, name, description, parameters);
+    return ProjectEditSupport.saveProject(
+        plannerServiceClient, userSession, notifier, editId, name, description, parameters);
+  }
+
+  private void applyProject(ProjectDetailDto project) {
+    name = project.name();
+    description = project.description();
+    applyParameters(project.parameters());
   }
 
   public void resetParametersToDefaults() {

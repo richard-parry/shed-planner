@@ -4,17 +4,23 @@
       xmlns:f="jakarta.faces.core"
       xmlns:ui="jakarta.faces.facelets">
 <f:metadata>
+    <f:viewParam name="editId" value="#{createProjectBean.editId}"/>
     <f:viewAction action="#{createProjectBean.init}"/>
 </f:metadata>
 <ui:composition template="/templates/layout.xhtml">
-    <ui:define name="title">New Project - Shed Planner</ui:define>
+    <ui:define name="title">#{createProjectBean.editMode ? 'Edit Shed Design' : 'New Project'} - Shed Planner</ui:define>
     <ui:define name="content">
         <section class="card">
-            <h2>Create New Project</h2>
-            <p class="welcome-subtitle">Enter your shed details below. Dimensions and build options are optional.</p>
+            <h2>#{createProjectBean.editMode ? 'Edit Shed Design' : 'Create New Project'}</h2>
+            <p class="welcome-subtitle">
+                #{createProjectBean.editMode
+                    ? 'Update your shed details below. Saving recalculates materials, build stages, diagrams, cut list, and UK planning assessment. Cached AI visuals and live price checks are cleared when physical design parameters change.'
+                    : 'Enter your shed details below. Dimensions and build options are optional.'}
+            </p>
             <h:form id="createProjectForm" styleClass="form-grid">
+                <h:inputHidden id="editId" value="#{createProjectBean.editId}"/>
                 <h:panelGroup layout="block" styleClass="field"
-                              rendered="#{not empty projectTemplateBean.existingProjects}">
+                              rendered="#{not createProjectBean.editMode and not empty projectTemplateBean.existingProjects}">
                     <h:outputLabel for="templateProject" value="Base Off Existing Project (Optional)"/>
                     <h:selectOneMenu id="templateProject" value="#{projectTemplateBean.sourceProjectId}">
                         <f:selectItem itemLabel="-- Start from scratch --" itemValue=""/>
@@ -330,9 +336,18 @@
                 </h:panelGroup>
 
                 <div class="form-actions">
-                    <h:commandButton value="Create Project" action="#{createProjectBean.createProject}"
+                    <h:commandButton id="submitProjectBtn"
+                                     value="#{createProjectBean.editMode ? 'Save Changes' : 'Create Project'}"
+                                     action="#{createProjectBean.createProject}"
                                      styleClass="btn btn-primary"/>
-                    <h:link outcome="/projects.xhtml" value="Cancel" styleClass="btn btn-secondary btn-link"/>
+                    <h:link outcome="/project-plan.xhtml" value="Cancel"
+                            styleClass="btn btn-secondary btn-link"
+                            rendered="#{createProjectBean.editMode}">
+                        <f:param name="id" value="#{createProjectBean.editId}"/>
+                    </h:link>
+                    <h:link outcome="/projects.xhtml" value="Cancel"
+                            styleClass="btn btn-secondary btn-link"
+                            rendered="#{not createProjectBean.editMode}"/>
                 </div>
             </h:form>
         </section>

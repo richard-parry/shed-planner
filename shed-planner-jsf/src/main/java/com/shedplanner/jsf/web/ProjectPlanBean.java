@@ -54,6 +54,33 @@ public class ProjectPlanBean {
     return PlanInstructionParser.totalEstimatedCost(project);
   }
 
+  public String getFormattedEstimatedCost() {
+    return PlanSummaryFormatter.formatEstimatedCostGbp(project);
+  }
+
+  public String getDimensionsSummary() {
+    return PlanSummaryFormatter.dimensionsSummary(project);
+  }
+
+  public String getRoofTypeSummary() {
+    return PlanSummaryFormatter.findParameterValue(project, "roof_type");
+  }
+
+  public String getUkPlanningStatusPillLabel() {
+    return PlanSummaryFormatter.ukPlanningPillLabel(
+        project == null ? null : project.ukPlanningAssessment());
+  }
+
+  public String getUkPlanningStatusPillCssClass() {
+    return PlanSummaryFormatter.ukPlanningPillCssClass(
+        project == null ? null : project.ukPlanningAssessment());
+  }
+
+  public String getPlanningTabIndicatorState() {
+    return PlanSummaryFormatter.planningTabIndicatorState(
+        project == null ? null : project.ukPlanningAssessment());
+  }
+
   public boolean hasSvg(String svg) {
     return SvgDataUriHelper.isSvgContent(svg);
   }
