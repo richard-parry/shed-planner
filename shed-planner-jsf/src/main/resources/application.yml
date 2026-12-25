@@ -8,6 +8,9 @@ shed:
     form-options: ${SHED_LOOKUP_FORM_OPTIONS:classpath:lookups/shed-form-options.yml}
   h2:
     cookie-secure: ${SHED_H2_COOKIE_SECURE:false}
+    auth-console-base-url: ${SHED_H2_AUTH_BASE_URL:${shed.services.auth-base-url}}
+    planner-console-base-url: ${SHED_H2_PLANNER_BASE_URL:${shed.services.planner-base-url}}
+    data-dir: ${SHED_DATA_DIR:./data}
   services:
     auth-base-url: ${SHED_AUTH_BASE_URL:http://localhost:8081}
     planner-base-url: ${SHED_PLANNER_BASE_URL:http://localhost:8082}

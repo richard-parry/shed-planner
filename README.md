@@ -22,9 +22,9 @@ Multi-module Spring Boot application for creating, storing, and viewing step-by-
 
 | Module | Port | Purpose | Documentation |
 | :--- | :--- | :--- | :--- |
-| `shed-planner-auth` | `8081` | User registration, login, and JWT validation | [README](shed-planner-auth/README.md) · [DEV_GUIDE](shed-planner-auth/DEV_GUIDE.md) |
-| `shed-planner-service` | `8082` | Authenticated shed project planning API | [README](shed-planner-service/README.md) · [DEV_GUIDE](shed-planner-service/DEV_GUIDE.md) |
-| `shed-planner-jsf` | `8080` | Jakarta Faces 4.0 (JoinFaces) web front end | [README](shed-planner-jsf/README.md) · [DEV_GUIDE](shed-planner-jsf/DEV_GUIDE.md) |
+| `shed-planner-auth` | `8081` | User registration, login, and JWT validation | [README](shed-planner-auth/README.md) · [DEV_GUIDE](shed-planner-auth/DEV_GUIDE.md) · [DETAILED_DEV_GUIDE](shed-planner-auth/DETAILED_DEV_GUIDE.md) |
+| `shed-planner-service` | `8082` | Authenticated shed project planning API | [README](shed-planner-service/README.md) · [DEV_GUIDE](shed-planner-service/DEV_GUIDE.md) · [DETAILED_DEV_GUIDE](shed-planner-service/DETAILED_DEV_GUIDE.md) |
+| `shed-planner-jsf` | `8080` | Jakarta Faces 4.0 (JoinFaces) web front end | [README](shed-planner-jsf/README.md) · [DEV_GUIDE](shed-planner-jsf/DEV_GUIDE.md) · [DETAILED_DEV_GUIDE](shed-planner-jsf/DETAILED_DEV_GUIDE.md) |
 
 ## Prerequisites
 
@@ -153,4 +153,7 @@ To inspect either H2 database from the browser:
 2. Sign in as `admin`, open the left-hand hamburger menu, and choose **H2 Databases**.
 3. Click **Open Auth H2 Console** (`8081`) or **Open Service H2 Console** (`8082`).
 
-Both consoles remain bound to localhost (`web-allow-others: false`), validate the signed JWT on every `/h2-console/**` request, return `401` when unauthenticated or `403` for non-admin users, and revoke the browser cookie on logout.
+Both consoles validate the signed JWT on every `/h2-console/**` request, return `401` when unauthenticated or `403` for non-admin users, and revoke the `SHED_H2_TOKEN` cookie on logout.
+
+- **Local runs:** `spring.h2.console.settings.web-allow-others` defaults to `false` (loopback only), and JDBC URLs resolve under `./data/` (`jdbc:h2:file:./data/shed-planner-*-db;AUTO_SERVER=TRUE`).
+- **Docker runs:** `docker-compose.yml` publishes both backend ports bound to host loopback (`127.0.0.1:8081` and `127.0.0.1:8082`, overridable via `AUTH_PORT` and `SERVICE_PORT`), sets `SHED_H2_WEB_ALLOW_OTHERS=true` so Docker bridge traffic reaches H2's `WebServlet`, and configures `SHED_H2_AUTH_BASE_URL` / `SHED_H2_PLANNER_BASE_URL` so the browser form targets `http://localhost:8081` and `http://localhost:8082` instead of internal container hostnames. Because the H2 console executes inside each backend container, the displayed JDBC URL uses `SHED_DATA_DIR=/app/data` (the mounted Docker volume path inside the container).

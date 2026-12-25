@@ -1,61 +1,84 @@
 # Developer Guide: `shed-planner-jsf`
 
-This guide explains how `shed-planner-jsf` works for developers with little or no experience in Jakarta Faces (JSF), JoinFaces, or the contract/quality tools used in this repository.
+This guide gives a high-level overview of `shed-planner-jsf` (port `8080`), the Jakarta Faces 4.0 (JoinFaces) web front end for **Shed Planner**. For a class-by-class walkthrough of every page, backing bean, client, and PDF rendering pipeline, see [DETAILED_DEV_GUIDE.md](DETAILED_DEV_GUIDE.md).
 
 ## 1. How the Module Is Organized
 
 ```text
 src/main/java/com/shedplanner/jsf/
-  config/   RestClient beans, typed properties, and "/" → "/login.xhtml" redirect
-  dto/      Immutable Java record DTOs matching the backend REST APIs
-  client/   AuthServiceClient & PlannerServiceClient (using Spring RestClient)
-  web/      JSF backing beans (UserSessionBean, AuthBean, ProjectsBean, CreateProjectBean, ProjectPlanBean, AdminDbBean, ShedOptionInfo) and FacesNotifier
+  JsfApplication.java
+  config/   ServiceClientProperties, H2ConsoleProperties, JsfLookupProperties,
+            RestClientConfig, ViewRedirectController, YamlLookupLoader
+  dto/      26 immutable Java record DTOs matching backend REST APIs
+  client/   AuthServiceClient, PlannerServiceClient, GeminiServiceClient,
+            AdminCatalogClient, RemoteServiceException
+  web/      Session & auth (UserSessionBean, AuthBean, FacesNotifier, JsfFacesNotifier)
+            Options & creation (FormOptionsStartupLoader, FormOptionsData, ShedFormOptions,
+              ShedOptionInfo, OpeningsAndRoofForm, CreateProjectBean, ProjectTemplateBean)
+            Projects & plan (ProjectsBean, ProjectPlanBean, PlanInstructionParser,
+              SvgDataUriHelper, ProjectChecklistBean)
+            Visuals & Gemini (ProjectVisualBean, VisualGallerySupport, GeminiSettingsBean)
+            PDF export (ProjectPlanPdfController, ProjectPlanPdfRenderer,
+              ProjectPlanPdfHtmlBuilder, PdfHtmlSupport, PdfVisualCollector,
+              PdfVisualAndPlanningRenderer, PdfPlanningSectionRenderer,
+              PdfStagesSectionRenderer, PdfGenerationException)
+            Admin (AdminCatalogBean, AdminMaterialBean, AdminDbBean)
 
-src/main/resources/META-INF/resources/
-  templates/layout.xhtml    Shared page shell (hamburger menu, clickable Shed Planner title, logout button, messages)
-  resources/css/styles.css  Tile grid (CSS Grid), hamburger dropdown, tooltip popovers, form, and card styling
-  login.xhtml               Sign-in page
-  register.xhtml            New-user registration page
-  projects.xhtml            Welcome screen with project tiles
-  new-project.xhtml         Dedicated create-project screen with optional shed parameters and tooltips
-  project-plan.xhtml        Dedicated build plan screen (materials total + stage instructions and per-stage materials)
-  admin-db.xhtml            Admin-only H2 database console launcher
+src/main/resources/
+  application.yml
+  lookups/shed-form-options.yml    Externalized form dropdowns, tooltips & defaults
+  pdf/plan-pdf.css                 A4 print stylesheet for OpenHTMLtoPDF
+  META-INF/resources/
+    templates/layout.xhtml         Shared page shell (hamburger menu, header, logout, messages)
+    resources/css/styles.css       Responsive UI & browser print styles
+    login.xhtml                    Sign-in page
+    register.xhtml                 Registration page
+    projects.xhtml                 Project cards dashboard with SVG elevations
+    new-project.xhtml              Create-project wizard with tooltips, template cloning & UK planning
+    project-plan.xhtml             Full plan view (elevations, planning, visuals, BOM, cut list, checklist, stages)
+    gemini-settings.xhtml          Per-user Gemini API key settings & LocalAI fallback status
+    admin-suppliers.xhtml          Admin-only suppliers & materials catalog CRUD
+    admin-db.xhtml                 Admin-only H2 database console launcher
 ```
 
 ## 2. Jakarta Faces (JSF) & JoinFaces Basics
 
-- **What is JoinFaces?** Traditional JSF apps had to be packaged as `.war` files and deployed to an external application server. JoinFaces lets JSF (Jakarta Faces 4.0) run seamlessly inside a normal Spring Boot JAR with embedded Tomcat.
-- **Facelets (`.xhtml`)**: Pages are XML-based HTML templates that reuse `/templates/layout.xhtml` via `<ui:composition>` and `<ui:define>`.
-- **Expression Language (`#{...}`)**: Connects UI components directly to Spring beans. For example, `<h:inputText value="#{authBean.username}"/>` binds the text input to `AuthBean.getUsername()` / `setUsername()`, and `<h:commandButton action="#{authBean.login}"/>` calls `AuthBean.login()` when clicked.
-- **Bean Scopes**:
-  - **`@SessionScope` (`UserSessionBean`)**: Lives for the duration of a user's browser session and stores only serializable strings (`token`, `userId`, `username`).
-  - **`@RequestScope` (`AuthBean`, `ProjectsBean`)**: Created fresh for every HTTP request, keeping form state isolated and clean.
-- **Page Protection (`<f:viewAction>`)**: `projects.xhtml` runs `#{projectsBean.init}` before rendering. If `userSession.isLoggedIn()` is `false`, it redirects straight to `/login.xhtml?faces-redirect=true`.
-- **Why `FacesNotifier`?** Wrapping `FacesContext.getCurrentInstance()` behind an interface allows `AuthBean` and `ProjectsBean` to be unit-tested cleanly with Mockito without mocking static methods.
-- **Safe diagram rendering**: On this initial pass, `projects.xhtml` displays diagram `contentRef` values with `escape="true"` so untrusted markup can never introduce XSS vulnerabilities.
+- **JoinFaces**: Runs Jakarta Faces 4.0 inside a standard Spring Boot JAR with embedded Tomcat (no external application server or `.war` required).
+- **Facelets (`.xhtml`) & EL (`#{...}`)**: Pages compose `/templates/layout.xhtml` via `<ui:composition>` and bind inputs/actions directly to Spring beans.
+- **Scopes**:
+  - `@SessionScope` (`UserSessionBean`): Holds only serializable strings (`token`, `userId`, `username`).
+  - `@RequestScope` (all other backing beans): Created fresh per HTTP request.
+- **Page Protection (`<f:viewAction>`)**: Protected views verify `userSession.isLoggedIn()` (and `userSession.isAdmin()` on admin pages) before rendering, redirecting unauthenticated users to `/login.xhtml` and non-admins to `/projects.xhtml`.
+- **Ajax & Postback Resilience**: Interactive sections (`new-project.xhtml` flat-roof slope preview, template cloning, UK planning toggle; `project-plan.xhtml` DIY checklist) use `<f:ajax>`. Because JSF posts back to `/project-plan.xhtml` without `?id=...`, `visualForm` and `checklistForm` preserve `projectId` in hidden inputs and keep postback-critical sections rendered when `facesContext.postback` is true.
+- **Safe SVG & Image Rendering**: SVG diagrams are Base64-encoded by `SvgDataUriHelper` into `data:image/svg+xml;base64,...` `<img>` tags so embedded markup cannot execute scripts in the browser; non-SVG diagram references remain escaped text (`escape="true"`). AI concept renders are restricted to `image/png`, `image/jpeg`, and `image/webp` by `VisualGallerySupport`.
+- **Why `FacesNotifier`?**: Abstracting `FacesContext` behind `FacesNotifier` (`JsfFacesNotifier` in production) keeps backing beans unit-testable with Mockito without static mocking.
+- **Externalized Form Options**: `FormOptionsStartupLoader` loads `shed-form-options.yml` (overridable via `SHED_LOOKUP_FORM_OPTIONS`) into `ShedFormOptions` at startup.
+- **PDF Export**: `GET /projects/{projectId}/pdf` (`ProjectPlanPdfController`) renders XHTML + inlined `plan-pdf.css` through OpenHTMLtoPDF with `BatikSVGDrawer`. A custom URI resolver (`resolveDataUriOnly`) permits only `data:` URIs to block SSRF/file reads, and `PdfVisualCollector` skips WebP images (unsupported by PDFBox) with an explanatory note.
+- **Docker vs Local H2 Console URLs**: `H2ConsoleProperties` (`shed.h2.*`) separates internal service-to-service URLs (`shed.services.*`) from browser-facing H2 console links (`SHED_H2_AUTH_BASE_URL` / `SHED_H2_PLANNER_BASE_URL`) and reflects `SHED_DATA_DIR` (`./data` locally vs `/app/data` in Docker) in the displayed JDBC URLs.
 
 ## 3. Talking to Backend Services
 
-`AuthServiceClient` and `PlannerServiceClient` use Spring's `RestClient` configured in `RestClientConfig` with URLs from `application.yml`. Any HTTP error (4xx/5xx) or connection error is wrapped in `RemoteServiceException` with a user-friendly message shown via `<h:messages>`.
+`RestClientConfig` creates two Spring `RestClient` beans from `ServiceClientProperties`:
+- `authRestClient` → used by `AuthServiceClient` (`/api/auth/login`, `/api/auth/register`).
+- `plannerRestClient` (`15s` connect timeout, `shed.services.planner-read-timeout-seconds` default `300s` read timeout for AI image generation) → used by:
+  - `PlannerServiceClient` (`/api/projects`, `/api/projects/{id}`, `/api/projects/{id}/checklist`)
+  - `GeminiServiceClient` (`/api/gemini-settings`, `/api/projects/{id}/visual`)
+  - `AdminCatalogClient` (`/api/admin/suppliers`, `/api/admin/materials`)
 
-## 4. Spring Cloud Contract (Consumer Side)
+HTTP and transport errors are converted to `RemoteServiceException` and displayed cleanly via `<h:messages>`.
 
-Both client classes are verified against real WireMock stubs produced by the backend modules:
-- `AuthServiceClientContractTest` starts `com.shedplanner:shed-planner-auth:+:stubs` and tests `register` and `login`.
-- `PlannerServiceClientContractTest` starts `com.shedplanner:shed-planner-service:+:stubs` and tests `listProjects`, `createProject`, `getProject`, and `401 Unauthorized` handling.
+## 4. Spring Cloud Contract (Consumer Side) & Tests
 
-If a backend module changes a URL, header, or JSON field, these tests fail immediately during `mvn install`.
+All 3 backend client groups are verified against published WireMock stubs from `~/.m2`:
+- `AuthServiceClientContractTest` (`com.shedplanner:shed-planner-auth:+:stubs`)
+- `PlannerServiceClientContractTest` (`com.shedplanner:shed-planner-service:+:stubs` — projects, checklist, and admin catalog)
+- `GeminiServiceClientContractTest` (`com.shedplanner:shed-planner-service:+:stubs` — Gemini settings and project visuals)
 
-## 5. Testing & Static Analysis Tools
+Integration tests boot the real JoinFaces + Spring Boot server:
+- `JsfSmokeIntegrationTest`: Verifies `/login.xhtml` and `/register.xhtml` render HTTP 200.
+- `ProjectPlanPdfIntegrationTest`: Verifies end-to-end PDF byte generation.
+- `ProjectVisualPostbackIntegrationTest`: Verifies JSF postback behavior on `project-plan.xhtml`.
 
-| Tool | Role in This Module |
-| :--- | :--- |
-| **JUnit 5 + Mockito + MockRestServiceServer** | Unit tests for beans, clients, and redirect controller |
-| **JsfSmokeIntegrationTest** | Boots the real Spring Boot + JoinFaces server on a random port and verifies `/login.xhtml` and `/register.xhtml` render HTTP 200 |
-| **ArchUnit** | Enforces `Web` → `Client` → `Dto` layering, no field injection, no generic exceptions, no package cycles |
-| **Spotless** | Enforces Google Java Format (`mvn spotless:apply`) |
-| **SpotBugs + FindSecBugs** | Bytecode bug and security analysis |
-| **PMD** | Style and code-smell analysis (`config/pmd-ruleset.xml`) |
-| **JaCoCo** | Enforces >= 80% line coverage (ignores Lombok `@Generated` code) |
-| **PITest** | Mutation testing against unit tests (`mvn verify`; skip with `-Dpitest.skip=true`) |
-| **OWASP Dependency-Check** | CVE vulnerability scanning (`mvn verify -Powasp`) |
+## 5. Quality Gates
+
+All 8 checks are inherited from the root `pom.xml`: Spring Cloud Contract, Spotless (`mvn spotless:apply`), SpotBugs + FindSecBugs, PMD (`config/pmd-ruleset.xml`), ArchUnit (`Web` → `Client` → `Dto`), JaCoCo (>= 80% line coverage), PITest (>= 65% mutation threshold; skip with `-Dpitest.skip=true`), and OWASP Dependency-Check (`-Powasp`).

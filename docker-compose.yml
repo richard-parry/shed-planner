@@ -5,10 +5,13 @@ services:
       dockerfile: Dockerfile
       args:
         MODULE: shed-planner-auth
+    ports:
+      - "127.0.0.1:${AUTH_PORT:-8081}:8081"
     environment:
       - SHED_DATA_DIR=/app/data
       - SHED_ADMIN_USERNAME=${SHED_ADMIN_USERNAME:-admin}
       - SHED_H2_COOKIE_SECURE=${SHED_H2_COOKIE_SECURE:-false}
+      - SHED_H2_WEB_ALLOW_OTHERS=${SHED_H2_WEB_ALLOW_OTHERS:-true}
       - SHED_JWT_SECRET=${SHED_JWT_SECRET:-c2hlZC1wbGFubmVyLWRldi1qd3Qtc2VjcmV0LWtleS1jaGFuZ2UtaW4tcHJvZHVjdGlvbi0yMDI2}
     volumes:
       - shed-auth-data:/app/data
@@ -31,10 +34,13 @@ services:
     depends_on:
       shed-planner-auth:
         condition: service_healthy
+    ports:
+      - "127.0.0.1:${SERVICE_PORT:-8082}:8082"
     environment:
       - SHED_DATA_DIR=/app/data
       - SHED_ADMIN_USERNAME=${SHED_ADMIN_USERNAME:-admin}
       - SHED_H2_COOKIE_SECURE=${SHED_H2_COOKIE_SECURE:-false}
+      - SHED_H2_WEB_ALLOW_OTHERS=${SHED_H2_WEB_ALLOW_OTHERS:-true}
       - SHED_AUTH_BASE_URL=http://shed-planner-auth:8081
       - SHED_GEMINI_ENCRYPTION_SECRET=${SHED_GEMINI_ENCRYPTION_SECRET:-c2hlZC1wbGFubmVyLWRldi1nZW1pbmkta2V5LWVuY3J5cHRpb24tc2VjcmV0LTIwMjY=}
       - SHED_LOCALAI_ENABLED=${SHED_LOCALAI_ENABLED:-true}
@@ -68,8 +74,11 @@ services:
     ports:
       - "${JSF_PORT:-8080}:8080"
     environment:
+      - SHED_DATA_DIR=/app/data
       - SHED_ADMIN_USERNAME=${SHED_ADMIN_USERNAME:-admin}
       - SHED_H2_COOKIE_SECURE=${SHED_H2_COOKIE_SECURE:-false}
+      - SHED_H2_AUTH_BASE_URL=http://localhost:${AUTH_PORT:-8081}
+      - SHED_H2_PLANNER_BASE_URL=http://localhost:${SERVICE_PORT:-8082}
       - SHED_AUTH_BASE_URL=http://shed-planner-auth:8081
       - SHED_PLANNER_BASE_URL=http://shed-planner-service:8082
       - SHED_PLANNER_READ_TIMEOUT_SECONDS=${SHED_PLANNER_READ_TIMEOUT_SECONDS:-300}
