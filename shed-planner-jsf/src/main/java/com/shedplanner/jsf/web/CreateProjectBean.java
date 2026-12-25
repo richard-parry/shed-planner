@@ -9,11 +9,12 @@ import java.util.Map;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
+import org.springframework.context.annotation.Scope;
+import org.springframework.context.annotation.ScopedProxyMode;
 import org.springframework.stereotype.Component;
-import org.springframework.web.context.annotation.RequestScope;
 
 @Component("createProjectBean")
-@RequestScope
+@Scope(value = "view", proxyMode = ScopedProxyMode.TARGET_CLASS)
 @RequiredArgsConstructor
 public class CreateProjectBean {
 
@@ -74,27 +75,27 @@ public class CreateProjectBean {
   }
 
   public String getFlatRoofFallDirection() {
-    return openingsAndRoof.flatRoofFallDirection;
+    return openingsAndRoof.getFlatRoofFallDirection();
   }
 
   public void setFlatRoofFallDirection(String flatRoofFallDirection) {
-    openingsAndRoof.flatRoofFallDirection = flatRoofFallDirection;
+    openingsAndRoof.setFlatRoofFallDirection(flatRoofFallDirection);
   }
 
   public String getDoorPlacement() {
-    return openingsAndRoof.doorPlacement;
+    return openingsAndRoof.getDoorPlacement();
   }
 
   public void setDoorPlacement(String doorPlacement) {
-    openingsAndRoof.doorPlacement = doorPlacement;
+    openingsAndRoof.setDoorPlacement(doorPlacement);
   }
 
   public String getIncludeWindows() {
-    return openingsAndRoof.includeWindows;
+    return openingsAndRoof.getIncludeWindows();
   }
 
   public void setIncludeWindows(String includeWindows) {
-    openingsAndRoof.includeWindows = includeWindows;
+    openingsAndRoof.setIncludeWindows(includeWindows);
   }
 
   public boolean isFlatRoofSelected() {
@@ -103,7 +104,9 @@ public class CreateProjectBean {
 
   public String getCalculatedFlatRoofSummary() {
     return ShedFormOptions.formatFlatRoofSummary(
-        dimensions.widthMeters, dimensions.lengthMeters, openingsAndRoof.flatRoofFallDirection);
+        dimensions.widthMeters,
+        dimensions.lengthMeters,
+        openingsAndRoof.getFlatRoofFallDirection());
   }
 
   public boolean isCheckUkPlanningPermission() {
@@ -215,12 +218,13 @@ public class CreateProjectBean {
         plannerServiceClient, userSession, notifier, editId, this::applyProject);
   }
 
-  public String createProject() {
+  List<ProjectParameterDto> buildParameters() {
     List<ProjectParameterDto> parameters = new ArrayList<>();
     dimensions.appendTo(parameters);
     ShedFormOptions.addParameterIfPresent(parameters, "base_material", baseMaterial, "");
     ShedFormOptions.addParameterIfPresent(parameters, "roof_type", roofType, "");
-    openingsAndRoof.appendTo(parameters, isFlatRoofSelected());
+    openingsAndRoof.appendTo(
+        parameters, isFlatRoofSelected(), dimensions.widthMeters, dimensions.lengthMeters);
     ShedFormOptions.addParameterIfPresent(parameters, "cladding", cladding, "");
     ShedFormOptions.addParameterIfPresent(parameters, "roofing_material", roofingMaterial, "");
     ShedFormOptions.addParameterIfPresent(parameters, "stud_spacing", studSpacing, "mm");
@@ -228,8 +232,12 @@ public class CreateProjectBean {
     ShedFormOptions.addParameterIfPresent(
         parameters, "floor_support_strategy", floorSupportStrategy, "");
     ukPlanning.appendIfEnabled(parameters);
+    return List.copyOf(parameters);
+  }
+
+  public String createProject() {
     return ProjectEditSupport.saveProject(
-        plannerServiceClient, userSession, notifier, editId, name, description, parameters);
+        plannerServiceClient, userSession, notifier, editId, name, description, buildParameters());
   }
 
   private void applyProject(ProjectDetailDto project) {

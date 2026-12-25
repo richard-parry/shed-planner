@@ -25,10 +25,14 @@ import com.shedplanner.planner.dto.GeminiKeyStatusDto;
 import com.shedplanner.planner.dto.GenerateVisualRequest;
 import com.shedplanner.planner.dto.MaterialItemDto;
 import com.shedplanner.planner.dto.MaterialPriceComparisonDto;
+import com.shedplanner.planner.dto.PreviewCostCategoryDto;
+import com.shedplanner.planner.dto.PreviewPlanningStatusDto;
 import com.shedplanner.planner.dto.PriceCitationDto;
 import com.shedplanner.planner.dto.ProjectCoachConversationDto;
 import com.shedplanner.planner.dto.ProjectDetailDto;
 import com.shedplanner.planner.dto.ProjectParameterDto;
+import com.shedplanner.planner.dto.ProjectPreviewDto;
+import com.shedplanner.planner.dto.ProjectPreviewRequest;
 import com.shedplanner.planner.dto.ProjectPriceCheckDto;
 import com.shedplanner.planner.dto.ProjectSummaryDto;
 import com.shedplanner.planner.dto.ProjectVisualDto;
@@ -226,6 +230,31 @@ public abstract class BaseContractTest {
                     "<svg/>")));
     when(projectService.createProject(eq(USER_ID), any(CreateProjectRequest.class)))
         .thenReturn(detail);
+    ProjectPreviewDto previewDto =
+        new ProjectPreviewDto(
+            "<svg/>",
+            "<svg/>",
+            "<svg/>",
+            2.4,
+            3.0,
+            7.2,
+            2.2,
+            2.69,
+            22.0,
+            "Apex Roof · 22.0° dual pitch",
+            new BigDecimal("1120.50"),
+            List.of(
+                new PreviewCostCategoryDto("Foundation & Base", new BigDecimal("220.00")),
+                new PreviewCostCategoryDto("Floor & Decking", new BigDecimal("185.00")),
+                new PreviewCostCategoryDto("Walls & Openings", new BigDecimal("295.00")),
+                new PreviewCostCategoryDto("Roof & Weatherproofing", new BigDecimal("260.50")),
+                new PreviewCostCategoryDto("Cladding & Fixings", new BigDecimal("160.00"))),
+            new PreviewPlanningStatusDto(
+                true,
+                "PASS",
+                "LIKELY_PERMITTED_DEVELOPMENT",
+                "Likely Permitted Development (No Planning Permission Needed)"));
+    when(projectService.previewProject(any(ProjectPreviewRequest.class))).thenReturn(previewDto);
     ProjectDetailDto updatedDetail =
         new ProjectDetailDto(
             PROJECT_ID,

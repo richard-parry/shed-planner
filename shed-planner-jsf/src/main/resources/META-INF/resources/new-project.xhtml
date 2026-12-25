@@ -2,355 +2,919 @@
 <html xmlns="http://www.w3.org/1999/xhtml"
       xmlns:h="jakarta.faces.html"
       xmlns:f="jakarta.faces.core"
-      xmlns:ui="jakarta.faces.facelets">
+      xmlns:ui="jakarta.faces.facelets"
+      xmlns:pt="jakarta.faces.passthrough">
 <f:metadata>
     <f:viewParam name="editId" value="#{createProjectBean.editId}"/>
-    <f:viewAction action="#{createProjectBean.init}"/>
+    <f:viewAction action="#{projectWizardBean.init}"/>
 </f:metadata>
 <ui:composition template="/templates/layout.xhtml">
     <ui:define name="title">#{createProjectBean.editMode ? 'Edit Shed Design' : 'New Project'} - Shed Planner</ui:define>
     <ui:define name="content">
-        <section class="card">
-            <h2>#{createProjectBean.editMode ? 'Edit Shed Design' : 'Create New Project'}</h2>
-            <p class="welcome-subtitle">
-                #{createProjectBean.editMode
-                    ? 'Update your shed details below. Saving recalculates materials, build stages, diagrams, cut list, and UK planning assessment. Cached AI visuals and live price checks are cleared when physical design parameters change.'
-                    : 'Enter your shed details below. Dimensions and build options are optional.'}
-            </p>
-            <h:form id="createProjectForm" styleClass="form-grid">
+        <div class="wizard-page">
+            <h:form id="createProjectForm" styleClass="wizard-form">
                 <h:inputHidden id="editId" value="#{createProjectBean.editId}"/>
-                <h:panelGroup layout="block" styleClass="field"
-                              rendered="#{not createProjectBean.editMode and not empty projectTemplateBean.existingProjects}">
-                    <h:outputLabel for="templateProject" value="Base Off Existing Project (Optional)"/>
-                    <h:selectOneMenu id="templateProject" value="#{projectTemplateBean.sourceProjectId}">
-                        <f:selectItem itemLabel="-- Start from scratch --" itemValue=""/>
-                        <f:selectItems value="#{projectTemplateBean.existingProjects}" var="existingProj"
-                                       itemLabel="#{existingProj.name()}" itemValue="#{existingProj.id().toString()}"/>
-                        <f:ajax event="change" execute="@this"
-                                listener="#{projectTemplateBean.loadFromExistingProject}"
-                                render="projectParametersPanel"/>
-                    </h:selectOneMenu>
-                </h:panelGroup>
 
-                <div class="field">
-                    <h:outputLabel for="name" value="Project Name"/>
-                    <h:inputText id="name" value="#{createProjectBean.name}" required="true"
-                                 requiredMessage="Project name is required"/>
-                    <h:message for="name" styleClass="msg-error"/>
-                </div>
-                <div class="field">
-                    <h:outputLabel for="description" value="Description"/>
-                    <h:inputTextarea id="description" value="#{createProjectBean.description}" rows="3"
-                                     required="true" requiredMessage="Project description is required"/>
-                    <h:message for="description" styleClass="msg-error"/>
-                </div>
+                <!-- Header & 4-Step Wizard Bar -->
+                <section class="card wizard-header-card">
+                    <div class="wizard-header-top">
+                        <div>
+                            <h2>#{createProjectBean.editMode ? 'Edit Shed Design' : 'Design Your Shed'}</h2>
+                            <p class="welcome-subtitle">
+                                #{createProjectBean.editMode
+                                    ? 'Update any step below. Live preview recalculates instantly; saving updates materials, build stages, diagrams, cut list, and UK planning assessment.'
+                                    : 'Configure your shed across 4 quick steps with instant live preview, cost estimate, and UK planning checks.'}
+                            </p>
+                        </div>
+                        <h:link outcome="/project-plan.xhtml" value="Back to Plan"
+                                styleClass="btn btn-secondary btn-compact"
+                                rendered="#{createProjectBean.editMode}">
+                            <f:param name="id" value="#{createProjectBean.editId}"/>
+                        </h:link>
+                    </div>
 
-                <h:panelGroup id="projectParametersPanel" layout="block" styleClass="form-grid">
-                <div class="form-row-three">
-                    <div class="field">
-                        <h:outputLabel for="width" value="Width (m)"/>
-                        <h:inputText id="width" value="#{createProjectBean.widthMeters}">
-                            <f:ajax event="change" render="flatRoofOptionsPanel"/>
-                        </h:inputText>
-                    </div>
-                    <div class="field">
-                        <h:outputLabel for="length" value="Length (m)"/>
-                        <h:inputText id="length" value="#{createProjectBean.lengthMeters}">
-                            <f:ajax event="change" render="flatRoofOptionsPanel"/>
-                        </h:inputText>
-                    </div>
-                    <div class="field">
-                        <h:outputLabel for="height" value="Height (m)"/>
-                        <h:inputText id="height" value="#{createProjectBean.heightMeters}"/>
-                    </div>
-                </div>
-
-                <div class="field">
-                    <div class="field-label-row">
-                        <h:outputLabel for="baseMaterial" value="Base Material"/>
-                        <span class="tooltip-wrapper">
-                            <span class="tooltip-trigger" tabindex="0" aria-label="Base material comparison guide">?</span>
-                            <span class="tooltip-popover" role="tooltip">
-                                <strong class="tooltip-title">Base Type Guide</strong>
-                                <table class="tooltip-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Base Type</th>
-                                            <th>Best For</th>
-                                            <th>Drainage</th>
-                                            <th>DIY Difficulty</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <ui:repeat value="#{createProjectBean.baseMaterialOptions}" var="baseOpt">
-                                            <tr>
-                                                <td><strong>#{baseOpt.name()}</strong></td>
-                                                <td>#{baseOpt.primaryDetail()}</td>
-                                                <td>#{baseOpt.secondaryDetail()}</td>
-                                                <td>#{baseOpt.tertiaryDetail()}</td>
-                                            </tr>
-                                        </ui:repeat>
-                                    </tbody>
-                                </table>
-                            </span>
-                        </span>
-                    </div>
-                    <h:selectOneMenu id="baseMaterial" value="#{createProjectBean.baseMaterial}">
-                        <f:selectItem itemLabel="-- Not specified --" itemValue=""/>
-                        <f:selectItems value="#{createProjectBean.baseMaterialOptions}" var="opt"
-                                       itemLabel="#{opt.name()}" itemValue="#{opt.name()}"
-                                       itemDescription="#{opt.toTooltipText('Best for', 'Drainage', 'DIY difficulty')}"/>
-                        <f:ajax event="change" render="baseMaterialTip"/>
-                    </h:selectOneMenu>
-                    <h:panelGroup id="baseMaterialTip" layout="block">
-                        <h:panelGroup layout="block" styleClass="option-tooltip"
-                                      rendered="#{createProjectBean.selectedBaseMaterialInfo != null}">
-                            <strong>#{createProjectBean.selectedBaseMaterialInfo.name()}:</strong>
-                            Best for: #{createProjectBean.selectedBaseMaterialInfo.primaryDetail()} |
-                            Drainage: #{createProjectBean.selectedBaseMaterialInfo.secondaryDetail()} |
-                            DIY Difficulty: #{createProjectBean.selectedBaseMaterialInfo.tertiaryDetail()}
-                        </h:panelGroup>
+                    <h:panelGroup id="wizardStepsBar" layout="block" styleClass="wizard-steps"
+                                  pt:role="tablist" pt:aria-label="Shed design steps">
+                        <h:commandLink id="stepTab1"
+                                       styleClass="wizard-step-btn #{projectWizardBean.activeStep == 1 ? 'wizard-step-active' : ''}"
+                                       action="#{projectWizardBean.goToStep(1)}"
+                                       pt:role="tab"
+                                       pt:aria-selected="#{projectWizardBean.activeStep == 1 ? 'true' : 'false'}"
+                                       pt:aria-current="#{projectWizardBean.activeStep == 1 ? 'step' : ''}"
+                                       pt:aria-controls="wizardStep1">
+                            <span class="wizard-step-num">1</span>
+                            <span class="wizard-step-label">Style &amp; Base</span>
+                            <f:ajax execute="@form" render=":createProjectForm:wizardStepsBar :createProjectForm:wizardStepsBody :createProjectForm:wizardFooter"/>
+                        </h:commandLink>
+                        <h:commandLink id="stepTab2"
+                                       styleClass="wizard-step-btn #{projectWizardBean.activeStep == 2 ? 'wizard-step-active' : ''}"
+                                       action="#{projectWizardBean.goToStep(2)}"
+                                       pt:role="tab"
+                                       pt:aria-selected="#{projectWizardBean.activeStep == 2 ? 'true' : 'false'}"
+                                       pt:aria-current="#{projectWizardBean.activeStep == 2 ? 'step' : ''}"
+                                       pt:aria-controls="wizardStep2">
+                            <span class="wizard-step-num">2</span>
+                            <span class="wizard-step-label">Size &amp; Orientation</span>
+                            <f:ajax execute="@form" render=":createProjectForm:wizardStepsBar :createProjectForm:wizardStepsBody :createProjectForm:wizardFooter"/>
+                        </h:commandLink>
+                        <h:commandLink id="stepTab3"
+                                       styleClass="wizard-step-btn #{projectWizardBean.activeStep == 3 ? 'wizard-step-active' : ''}"
+                                       action="#{projectWizardBean.goToStep(3)}"
+                                       pt:role="tab"
+                                       pt:aria-selected="#{projectWizardBean.activeStep == 3 ? 'true' : 'false'}"
+                                       pt:aria-current="#{projectWizardBean.activeStep == 3 ? 'step' : ''}"
+                                       pt:aria-controls="wizardStep3">
+                            <span class="wizard-step-num">3</span>
+                            <span class="wizard-step-label">Openings</span>
+                            <f:ajax execute="@form" render=":createProjectForm:wizardStepsBar :createProjectForm:wizardStepsBody :createProjectForm:wizardFooter"/>
+                        </h:commandLink>
+                        <h:commandLink id="stepTab4"
+                                       styleClass="wizard-step-btn #{projectWizardBean.activeStep == 4 ? 'wizard-step-active' : ''}"
+                                       action="#{projectWizardBean.goToStep(4)}"
+                                       pt:role="tab"
+                                       pt:aria-selected="#{projectWizardBean.activeStep == 4 ? 'true' : 'false'}"
+                                       pt:aria-current="#{projectWizardBean.activeStep == 4 ? 'step' : ''}"
+                                       pt:aria-controls="wizardStep4">
+                            <span class="wizard-step-num">4</span>
+                            <span class="wizard-step-label">Materials &amp; Planning</span>
+                            <f:ajax execute="@form" render=":createProjectForm:wizardStepsBar :createProjectForm:wizardStepsBody :createProjectForm:wizardFooter"/>
+                        </h:commandLink>
                     </h:panelGroup>
-                </div>
+                </section>
 
-                <div class="field">
-                    <div class="field-label-row">
-                        <h:outputLabel for="roofType" value="Roof Type"/>
-                        <span class="tooltip-wrapper">
-                            <span class="tooltip-trigger" tabindex="0" aria-label="Roof type comparison guide">?</span>
-                            <span class="tooltip-popover" role="tooltip">
-                                <strong class="tooltip-title">Roof Type Guide</strong>
-                                <table class="tooltip-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Roof Design</th>
-                                            <th>Headroom &amp; Storage</th>
-                                            <th>Weather &amp; Drainage</th>
-                                            <th>Best For</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
+                <!-- Split-Screen Main Workspace -->
+                <div class="wizard-split-grid">
+
+                    <!-- Left Column: Active Wizard Step Controls -->
+                    <section class="card wizard-controls-column" aria-label="Shed configuration">
+                        <h:panelGroup id="wizardStepsBody" layout="block" styleClass="wizard-steps-body">
+                            <h:inputHidden id="roofType" value="#{createProjectBean.roofType}"/>
+                            <h:inputHidden id="baseMaterial" value="#{createProjectBean.baseMaterial}"/>
+
+                            <!-- STEP 1: STYLE & BASE -->
+                            <div id="wizardStep1"
+                                 role="tabpanel"
+                                 aria-labelledby="createProjectForm:stepTab1"
+                                 class="wizard-step-panel #{projectWizardBean.activeStep == 1 ? 'wizard-step-panel-active' : ''}">
+
+                                <h:panelGroup layout="block" styleClass="wizard-section-block"
+                                              rendered="#{not createProjectBean.editMode}">
+                                    <div class="wizard-subhead">
+                                        <h3>Starter Presets</h3>
+                                        <span class="wizard-subhead-hint">Optional quick-start builds</span>
+                                    </div>
+                                    <div class="preset-chip-grid">
+                                        <ui:repeat value="#{projectWizardBean.useCasePresets}" var="preset">
+                                            <h:commandLink styleClass="preset-card #{projectWizardBean.selectedPresetId eq preset.id() ? 'preset-card-active' : ''}"
+                                                           action="#{projectWizardBean.applyUseCasePreset(preset.id())}"
+                                                           pt:aria-pressed="#{projectWizardBean.selectedPresetId eq preset.id() ? 'true' : 'false'}">
+                                                <strong class="preset-card-title">#{preset.title()}</strong>
+                                                <span class="preset-card-sub">#{preset.subtitle()}</span>
+                                                <f:ajax execute="@form"
+                                                        render=":createProjectForm:wizardStepsBody :createProjectForm:livePreviewWorkspace"
+                                                        onevent="window.shedWizardOnAjax"
+                                                        onerror="window.shedWizardOnAjax"/>
+                                            </h:commandLink>
+                                        </ui:repeat>
+                                    </div>
+
+                                    <h:panelGroup layout="block" styleClass="field wizard-template-field"
+                                                  rendered="#{not empty projectTemplateBean.existingProjects}">
+                                        <h:outputLabel for="templateProject" value="Base Off Existing Project (Optional)"/>
+                                        <h:selectOneMenu id="templateProject" value="#{projectTemplateBean.sourceProjectId}">
+                                            <f:selectItem itemLabel="-- Start from scratch --" itemValue=""/>
+                                            <f:selectItems value="#{projectTemplateBean.existingProjects}" var="existingProj"
+                                                           itemLabel="#{existingProj.name()}" itemValue="#{existingProj.id().toString()}"/>
+                                            <f:ajax event="change" execute="@form"
+                                                    listener="#{projectWizardBean.onTemplateProjectSelected}"
+                                                    render=":createProjectForm:wizardStepsBody :createProjectForm:livePreviewWorkspace"
+                                                    onevent="window.shedWizardOnAjax"
+                                                    onerror="window.shedWizardOnAjax"/>
+                                        </h:selectOneMenu>
+                                    </h:panelGroup>
+                                </h:panelGroup>
+
+                                <!-- Roof Type Visual Cards -->
+                                <div class="wizard-section-block">
+                                    <div class="field-label-row">
+                                        <span class="wizard-group-label">Roof Type</span>
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger" tabindex="0" aria-label="Roof type comparison guide">?</span>
+                                            <span class="tooltip-popover" role="tooltip">
+                                                <strong class="tooltip-title">Roof Type Guide</strong>
+                                                <table class="tooltip-table">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Roof Design</th>
+                                                            <th>Headroom &amp; Storage</th>
+                                                            <th>Weather &amp; Drainage</th>
+                                                            <th>Best For</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <ui:repeat value="#{createProjectBean.roofTypeOptions}" var="roofOpt">
+                                                            <tr>
+                                                                <td><strong>#{roofOpt.name()}</strong></td>
+                                                                <td>#{roofOpt.primaryDetail()}</td>
+                                                                <td>#{roofOpt.secondaryDetail()}</td>
+                                                                <td>#{roofOpt.tertiaryDetail()}</td>
+                                                            </tr>
+                                                        </ui:repeat>
+                                                    </tbody>
+                                                </table>
+                                            </span>
+                                        </span>
+                                    </div>
+                                    <div class="option-card-grid" role="radiogroup" aria-label="Roof Type">
                                         <ui:repeat value="#{createProjectBean.roofTypeOptions}" var="roofOpt">
-                                            <tr>
-                                                <td><strong>#{roofOpt.name()}</strong></td>
-                                                <td>#{roofOpt.primaryDetail()}</td>
-                                                <td>#{roofOpt.secondaryDetail()}</td>
-                                                <td>#{roofOpt.tertiaryDetail()}</td>
-                                            </tr>
+                                            <h:commandLink styleClass="option-card #{createProjectBean.roofType eq roofOpt.name() ? 'option-card-selected' : ''}"
+                                                           action="#{projectWizardBean.selectOption('roofType', roofOpt.name())}"
+                                                           pt:role="radio"
+                                                           pt:aria-checked="#{createProjectBean.roofType eq roofOpt.name() ? 'true' : 'false'}">
+                                                <img src="#{shedOptionCards.roofUri(roofOpt.name())}"
+                                                     alt=""
+                                                     class="option-card-svg"/>
+                                                <div class="option-card-copy">
+                                                    <span class="option-card-title">#{roofOpt.name()}</span>
+                                                    <span class="option-card-meta">#{roofOpt.tertiaryDetail()}</span>
+                                                </div>
+                                                <f:ajax execute="@form"
+                                                        render=":createProjectForm:wizardStepsBody :createProjectForm:livePreviewWorkspace"
+                                                        onevent="window.shedWizardOnAjax"
+                                                        onerror="window.shedWizardOnAjax"/>
+                                            </h:commandLink>
                                         </ui:repeat>
-                                    </tbody>
-                                </table>
-                            </span>
-                        </span>
-                    </div>
-                    <h:selectOneMenu id="roofType" value="#{createProjectBean.roofType}">
-                        <f:selectItem itemLabel="-- Select roof type --" itemValue=""/>
-                        <f:selectItems value="#{createProjectBean.roofTypeOptions}" var="opt"
-                                       itemLabel="#{opt.name()}" itemValue="#{opt.name()}"
-                                       itemDescription="#{opt.toTooltipText('Headroom &amp; Storage', 'Weather &amp; Drainage', 'Best for')}"/>
-                        <f:ajax event="change" render="roofTypeTip flatRoofOptionsPanel"/>
-                    </h:selectOneMenu>
-                    <h:panelGroup id="roofTypeTip" layout="block">
-                        <h:panelGroup layout="block" styleClass="option-tooltip"
-                                      rendered="#{createProjectBean.selectedRoofTypeInfo != null}">
-                            <strong>#{createProjectBean.selectedRoofTypeInfo.name()}:</strong>
-                            Headroom &amp; Storage: #{createProjectBean.selectedRoofTypeInfo.primaryDetail()} |
-                            Weather &amp; Drainage: #{createProjectBean.selectedRoofTypeInfo.secondaryDetail()} |
-                            Best for: #{createProjectBean.selectedRoofTypeInfo.tertiaryDetail()}
-                        </h:panelGroup>
-                    </h:panelGroup>
-                    <h:panelGroup id="flatRoofOptionsPanel" layout="block">
-                        <h:panelGroup layout="block" styleClass="flat-roof-panel"
-                                      rendered="#{createProjectBean.flatRoofSelected}">
-                            <div class="field">
-                                <h:outputLabel for="flatRoofFallDirection" value="Flat Roof Slope Direction"/>
-                                <h:selectOneMenu id="flatRoofFallDirection"
-                                                 value="#{createProjectBean.flatRoofFallDirection}">
-                                    <f:selectItem itemLabel="Across Width (front to back)" itemValue="Width"/>
-                                    <f:selectItem itemLabel="Along Length (end to end)" itemValue="Length"/>
-                                    <f:ajax event="change" render="flatRoofAnglePreview"/>
-                                </h:selectOneMenu>
+                                    </div>
+                                    <h:panelGroup layout="block" styleClass="option-tooltip"
+                                                  rendered="#{createProjectBean.selectedRoofTypeInfo != null}">
+                                        <strong>#{createProjectBean.selectedRoofTypeInfo.name()}:</strong>
+                                        #{createProjectBean.selectedRoofTypeInfo.primaryDetail()} ·
+                                        #{createProjectBean.selectedRoofTypeInfo.secondaryDetail()}
+                                    </h:panelGroup>
+                                </div>
+
+                                <!-- Base Material Visual Cards -->
+                                <div class="wizard-section-block">
+                                    <div class="field-label-row">
+                                        <span class="wizard-group-label">Base Material</span>
+                                        <span class="tooltip-wrapper">
+                                            <span class="tooltip-trigger" tabindex="0" aria-label="Base material comparison guide">?</span>
+                                            <span class="tooltip-popover" role="tooltip">
+                                                <strong class="tooltip-title">Base Type Guide</strong>
+                                                <table class="tooltip-table">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Base Type</th>
+                                                            <th>Best For</th>
+                                                            <th>Drainage</th>
+                                                            <th>DIY Difficulty</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <ui:repeat value="#{createProjectBean.baseMaterialOptions}" var="baseOpt">
+                                                            <tr>
+                                                                <td><strong>#{baseOpt.name()}</strong></td>
+                                                                <td>#{baseOpt.primaryDetail()}</td>
+                                                                <td>#{baseOpt.secondaryDetail()}</td>
+                                                                <td>#{baseOpt.tertiaryDetail()}</td>
+                                                            </tr>
+                                                        </ui:repeat>
+                                                    </tbody>
+                                                </table>
+                                            </span>
+                                        </span>
+                                    </div>
+                                    <div class="option-card-grid" role="radiogroup" aria-label="Base Material">
+                                        <ui:repeat value="#{createProjectBean.baseMaterialOptions}" var="baseOpt">
+                                            <h:commandLink styleClass="option-card #{createProjectBean.baseMaterial eq baseOpt.name() ? 'option-card-selected' : ''}"
+                                                           action="#{projectWizardBean.selectOption('baseMaterial', baseOpt.name())}"
+                                                           pt:role="radio"
+                                                           pt:aria-checked="#{createProjectBean.baseMaterial eq baseOpt.name() ? 'true' : 'false'}">
+                                                <img src="#{shedOptionCards.baseUri(baseOpt.name())}"
+                                                     alt=""
+                                                     class="option-card-svg"/>
+                                                <div class="option-card-copy">
+                                                    <span class="option-card-title">#{baseOpt.name()}</span>
+                                                    <span class="option-card-meta">DIY: #{baseOpt.tertiaryDetail()}</span>
+                                                </div>
+                                                <f:ajax execute="@form"
+                                                        render=":createProjectForm:wizardStepsBody :createProjectForm:livePreviewWorkspace"
+                                                        onevent="window.shedWizardOnAjax"
+                                                        onerror="window.shedWizardOnAjax"/>
+                                            </h:commandLink>
+                                        </ui:repeat>
+                                    </div>
+                                    <h:panelGroup layout="block" styleClass="option-tooltip"
+                                                  rendered="#{createProjectBean.selectedBaseMaterialInfo != null}">
+                                        <strong>#{createProjectBean.selectedBaseMaterialInfo.name()}:</strong>
+                                        #{createProjectBean.selectedBaseMaterialInfo.primaryDetail()} ·
+                                        Drainage: #{createProjectBean.selectedBaseMaterialInfo.secondaryDetail()}
+                                    </h:panelGroup>
+                                </div>
                             </div>
-                            <h:panelGroup id="flatRoofAnglePreview" layout="block" styleClass="option-tooltip">
-                                <strong>Auto-Calculated Pitch:</strong> #{createProjectBean.calculatedFlatRoofSummary}
+
+                            <!-- STEP 2: SIZE & ORIENTATION -->
+                            <div id="wizardStep2"
+                                 role="tabpanel"
+                                 aria-labelledby="createProjectForm:stepTab2"
+                                 class="wizard-step-panel #{projectWizardBean.activeStep == 2 ? 'wizard-step-panel-active' : ''}">
+
+                                <div class="wizard-section-block">
+                                    <div class="wizard-subhead">
+                                        <h3>Display Units</h3>
+                                        <span class="wizard-subhead-hint">Saved in metres</span>
+                                    </div>
+                                    <div class="unit-switcher" role="group" aria-label="Dimension display units">
+                                        <h:commandLink styleClass="unit-btn #{wizardDimensionBean.displayUnit eq 'METRES' ? 'unit-btn-active' : ''}"
+                                                       action="#{wizardDimensionBean.selectDisplayUnit('METRES')}"
+                                                       value="Metres"
+                                                       pt:aria-pressed="#{wizardDimensionBean.displayUnit eq 'METRES' ? 'true' : 'false'}">
+                                            <f:ajax execute="@form"
+                                                    render=":createProjectForm:wizardStepsBody :createProjectForm:livePreviewWorkspace"/>
+                                        </h:commandLink>
+                                        <h:commandLink styleClass="unit-btn #{wizardDimensionBean.displayUnit eq 'FEET_INCHES' ? 'unit-btn-active' : ''}"
+                                                       action="#{wizardDimensionBean.selectDisplayUnit('FEET_INCHES')}"
+                                                       value="Feet &amp; Inches"
+                                                       pt:aria-pressed="#{wizardDimensionBean.displayUnit eq 'FEET_INCHES' ? 'true' : 'false'}">
+                                            <f:ajax execute="@form"
+                                                    render=":createProjectForm:wizardStepsBody :createProjectForm:livePreviewWorkspace"/>
+                                        </h:commandLink>
+                                        <h:commandLink styleClass="unit-btn #{wizardDimensionBean.displayUnit eq 'MILLIMETRES' ? 'unit-btn-active' : ''}"
+                                                       action="#{wizardDimensionBean.selectDisplayUnit('MILLIMETRES')}"
+                                                       value="Millimetres"
+                                                       pt:aria-pressed="#{wizardDimensionBean.displayUnit eq 'MILLIMETRES' ? 'true' : 'false'}">
+                                            <f:ajax execute="@form"
+                                                    render=":createProjectForm:wizardStepsBody :createProjectForm:livePreviewWorkspace"/>
+                                        </h:commandLink>
+                                    </div>
+                                </div>
+
+                                <div class="wizard-section-block">
+                                    <div class="wizard-subhead">
+                                        <h3>Quick Sizes</h3>
+                                        <span class="wizard-subhead-hint">Popular UK footprints</span>
+                                    </div>
+                                    <div class="size-chip-strip">
+                                        <ui:repeat value="#{projectWizardBean.quickSizePresets}" var="sz">
+                                            <h:commandLink styleClass="size-chip #{shedOptionCards.isSizeSelected(sz, createProjectBean.widthMeters, createProjectBean.lengthMeters) ? 'size-chip-active' : ''}"
+                                                           action="#{projectWizardBean.applyQuickSize(sz.widthMeters(), sz.lengthMeters())}"
+                                                           pt:aria-pressed="#{shedOptionCards.isSizeSelected(sz, createProjectBean.widthMeters, createProjectBean.lengthMeters) ? 'true' : 'false'}">
+                                                <span class="size-chip-label">#{sz.label()}</span>
+                                                <span class="size-chip-sub">#{sz.metricHint()}</span>
+                                                <f:ajax execute="@form"
+                                                        render=":createProjectForm:wizardStepsBody :createProjectForm:livePreviewWorkspace"
+                                                        onevent="window.shedWizardOnAjax"/>
+                                            </h:commandLink>
+                                        </ui:repeat>
+                                    </div>
+                                </div>
+
+                                <div class="wizard-section-block stepper-stack">
+                                    <div class="stepper-row">
+                                        <div class="stepper-label-row">
+                                            <h:outputLabel for="width" value="Width (#{wizardDimensionBean.unitSuffix})"/>
+                                            <span class="stepper-hint">#{wizardDimensionBean.widthRangeHint}</span>
+                                        </div>
+                                        <div class="stepper-control">
+                                            <h:commandLink styleClass="stepper-btn"
+                                                           action="#{projectWizardBean.stepDimension('width', -1)}"
+                                                           value="−"
+                                                           pt:aria-label="Decrease width">
+                                                <f:ajax execute="@form"
+                                                        render=":createProjectForm:wizardStepsBody :createProjectForm:livePreviewWorkspace"
+                                                        onevent="window.shedWizardOnAjax"/>
+                                            </h:commandLink>
+                                            <h:inputText id="width"
+                                                         value="#{wizardDimensionBean.displayWidth}"
+                                                         styleClass="stepper-input"
+                                                         pt:aria-label="Width in #{wizardDimensionBean.unitSuffix}">
+                                                <f:ajax event="change" execute="@form"
+                                                        listener="#{projectWizardBean.onDesignChanged}"
+                                                        render=":createProjectForm:wizardStepsBody :createProjectForm:livePreviewWorkspace"
+                                                        onevent="window.shedWizardOnAjax"/>
+                                            </h:inputText>
+                                            <h:commandLink styleClass="stepper-btn"
+                                                           action="#{projectWizardBean.stepDimension('width', 1)}"
+                                                           value="+"
+                                                           pt:aria-label="Increase width">
+                                                <f:ajax execute="@form"
+                                                        render=":createProjectForm:wizardStepsBody :createProjectForm:livePreviewWorkspace"
+                                                        onevent="window.shedWizardOnAjax"/>
+                                            </h:commandLink>
+                                        </div>
+                                    </div>
+
+                                    <div class="stepper-row">
+                                        <div class="stepper-label-row">
+                                            <h:outputLabel for="length" value="Length (#{wizardDimensionBean.unitSuffix})"/>
+                                            <span class="stepper-hint">#{wizardDimensionBean.lengthRangeHint}</span>
+                                        </div>
+                                        <div class="stepper-control">
+                                            <h:commandLink styleClass="stepper-btn"
+                                                           action="#{projectWizardBean.stepDimension('length', -1)}"
+                                                           value="−"
+                                                           pt:aria-label="Decrease length">
+                                                <f:ajax execute="@form"
+                                                        render=":createProjectForm:wizardStepsBody :createProjectForm:livePreviewWorkspace"
+                                                        onevent="window.shedWizardOnAjax"/>
+                                            </h:commandLink>
+                                            <h:inputText id="length"
+                                                         value="#{wizardDimensionBean.displayLength}"
+                                                         styleClass="stepper-input"
+                                                         pt:aria-label="Length in #{wizardDimensionBean.unitSuffix}">
+                                                <f:ajax event="change" execute="@form"
+                                                        listener="#{projectWizardBean.onDesignChanged}"
+                                                        render=":createProjectForm:wizardStepsBody :createProjectForm:livePreviewWorkspace"
+                                                        onevent="window.shedWizardOnAjax"/>
+                                            </h:inputText>
+                                            <h:commandLink styleClass="stepper-btn"
+                                                           action="#{projectWizardBean.stepDimension('length', 1)}"
+                                                           value="+"
+                                                           pt:aria-label="Increase length">
+                                                <f:ajax execute="@form"
+                                                        render=":createProjectForm:wizardStepsBody :createProjectForm:livePreviewWorkspace"
+                                                        onevent="window.shedWizardOnAjax"/>
+                                            </h:commandLink>
+                                        </div>
+                                    </div>
+
+                                    <div class="stepper-row">
+                                        <div class="stepper-label-row">
+                                            <h:outputLabel for="height" value="Eaves / Wall Height (#{wizardDimensionBean.unitSuffix})"/>
+                                            <span class="stepper-hint">#{wizardDimensionBean.heightRangeHint}</span>
+                                        </div>
+                                        <div class="stepper-control">
+                                            <h:commandLink styleClass="stepper-btn"
+                                                           action="#{projectWizardBean.stepDimension('height', -1)}"
+                                                           value="−"
+                                                           pt:aria-label="Decrease eaves height">
+                                                <f:ajax execute="@form"
+                                                        render=":createProjectForm:wizardStepsBody :createProjectForm:livePreviewWorkspace"
+                                                        onevent="window.shedWizardOnAjax"/>
+                                            </h:commandLink>
+                                            <h:inputText id="height"
+                                                         value="#{wizardDimensionBean.displayHeight}"
+                                                         styleClass="stepper-input"
+                                                         pt:aria-label="Eaves height in #{wizardDimensionBean.unitSuffix}">
+                                                <f:ajax event="change" execute="@form"
+                                                        listener="#{projectWizardBean.onDesignChanged}"
+                                                        render=":createProjectForm:wizardStepsBody :createProjectForm:livePreviewWorkspace"
+                                                        onevent="window.shedWizardOnAjax"/>
+                                            </h:inputText>
+                                            <h:commandLink styleClass="stepper-btn"
+                                                           action="#{projectWizardBean.stepDimension('height', 1)}"
+                                                           value="+"
+                                                           pt:aria-label="Increase eaves height">
+                                                <f:ajax execute="@form"
+                                                        render=":createProjectForm:wizardStepsBody :createProjectForm:livePreviewWorkspace"
+                                                        onevent="window.shedWizardOnAjax"/>
+                                            </h:commandLink>
+                                        </div>
+                                    </div>
+
+                                    <div class="ridge-readout-card" aria-live="polite">
+                                        <div>
+                                            <span class="ridge-readout-label">Auto-Calculated Ridge Height</span>
+                                            <span class="ridge-readout-sub">#{projectPreviewBean.roofPitchSummary}</span>
+                                        </div>
+                                        <strong class="ridge-readout-value">#{wizardDimensionBean.summaryRidge}</strong>
+                                    </div>
+                                </div>
+
+                                <div class="wizard-section-block form-grid">
+                                    <div class="field">
+                                        <h:outputLabel for="frontWall" value="Front Wall (Orientation)"/>
+                                        <h:selectOneMenu id="frontWall" value="#{openingsAndRoofForm.frontWall}">
+                                            <f:selectItem itemLabel="-- Default (Width Side is Front) --" itemValue=""/>
+                                            <f:selectItem itemLabel="Width Side is Front (Length = Sides)" itemValue="Width"/>
+                                            <f:selectItem itemLabel="Length Side is Front (Width = Sides)" itemValue="Length"/>
+                                            <f:ajax event="change" execute="@form"
+                                                    listener="#{projectWizardBean.onDesignChanged}"
+                                                    render=":createProjectForm:wizardStepsBody :createProjectForm:livePreviewWorkspace"
+                                                    onevent="window.shedWizardOnAjax"/>
+                                        </h:selectOneMenu>
+                                    </div>
+
+                                    <h:panelGroup id="flatRoofOptionsPanel" layout="block">
+                                        <h:panelGroup layout="block" styleClass="flat-roof-panel"
+                                                      rendered="#{createProjectBean.flatRoofSelected}">
+                                            <div class="field">
+                                                <h:outputLabel for="flatRoofFallDirection" value="Flat Roof Slope Direction"/>
+                                                <h:selectOneMenu id="flatRoofFallDirection"
+                                                                 value="#{createProjectBean.flatRoofFallDirection}">
+                                                    <f:selectItem itemLabel="Across Width (front to back)" itemValue="Width"/>
+                                                    <f:selectItem itemLabel="Along Length (end to end)" itemValue="Length"/>
+                                                    <f:ajax event="change" execute="@form"
+                                                            listener="#{projectWizardBean.onDesignChanged}"
+                                                            render=":createProjectForm:flatRoofAnglePreview :createProjectForm:livePreviewWorkspace"
+                                                            onevent="window.shedWizardOnAjax"/>
+                                                </h:selectOneMenu>
+                                            </div>
+                                            <h:panelGroup id="flatRoofAnglePreview" layout="block" styleClass="option-tooltip">
+                                                <strong>Auto-Calculated Pitch:</strong> #{createProjectBean.calculatedFlatRoofSummary}
+                                            </h:panelGroup>
+                                        </h:panelGroup>
+                                    </h:panelGroup>
+                                </div>
+                            </div>
+
+                            <!-- STEP 3: OPENINGS -->
+                            <div id="wizardStep3"
+                                 role="tabpanel"
+                                 aria-labelledby="createProjectForm:stepTab3"
+                                 class="wizard-step-panel #{projectWizardBean.activeStep == 3 ? 'wizard-step-panel-active' : ''}">
+                                <div class="wizard-section-block form-grid">
+                                    <div class="wizard-subhead">
+                                        <h3>Door &amp; Windows</h3>
+                                        <span class="wizard-subhead-hint">Updates Front &amp; Side views live</span>
+                                    </div>
+
+                                    <div class="field">
+                                        <h:outputLabel for="doorPlacement" value="Door Placement"/>
+                                        <h:selectOneMenu id="doorPlacement" value="#{createProjectBean.doorPlacement}">
+                                            <f:selectItem itemLabel="-- Default (Front Center) --" itemValue=""/>
+                                            <f:selectItems value="#{createProjectBean.doorPlacementOptions}" var="doorOpt"
+                                                           itemLabel="#{doorOpt}" itemValue="#{doorOpt}"/>
+                                            <f:ajax event="change" execute="@form"
+                                                    listener="#{projectWizardBean.onDesignChanged}"
+                                                    render=":createProjectForm:wizardStepsBody :createProjectForm:livePreviewWorkspace"
+                                                    onevent="window.shedWizardOnAjax"/>
+                                        </h:selectOneMenu>
+                                    </div>
+
+                                    <h:panelGroup id="doorStylePanel" layout="block">
+                                        <h:panelGroup layout="block" styleClass="field"
+                                                      rendered="#{openingsAndRoofForm.isDoubleDoorAllowed(createProjectBean.widthMeters, createProjectBean.lengthMeters)}">
+                                            <h:outputLabel for="doorType" value="Door Style"/>
+                                            <h:selectOneMenu id="doorType" value="#{openingsAndRoofForm.doorType}">
+                                                <f:selectItem itemLabel="Single Door (0.85m)" itemValue="Single"/>
+                                                <f:selectItem itemLabel="Double Doors (1.5m)" itemValue="Double"/>
+                                                <f:ajax event="change" execute="@form"
+                                                        listener="#{projectWizardBean.onDesignChanged}"
+                                                        render=":createProjectForm:wizardStepsBody :createProjectForm:livePreviewWorkspace"
+                                                        onevent="window.shedWizardOnAjax"/>
+                                            </h:selectOneMenu>
+                                        </h:panelGroup>
+                                        <div class="option-tooltip">
+                                            #{openingsAndRoofForm.getDoorWallHint(createProjectBean.widthMeters, createProjectBean.lengthMeters)}
+                                        </div>
+                                    </h:panelGroup>
+
+                                    <div class="field">
+                                        <h:outputLabel for="includeWindows" value="Include Windows"/>
+                                        <h:selectOneMenu id="includeWindows" value="#{createProjectBean.includeWindows}">
+                                            <f:selectItem itemLabel="-- Default (No Windows) --" itemValue=""/>
+                                            <f:selectItem itemLabel="Yes (Include Windows)" itemValue="Yes"/>
+                                            <f:selectItem itemLabel="No (Windowless)" itemValue="No"/>
+                                            <f:ajax event="change" execute="@form"
+                                                    listener="#{projectWizardBean.onDesignChanged}"
+                                                    render=":createProjectForm:windowPlacementPanel :createProjectForm:livePreviewWorkspace"
+                                                    onevent="window.shedWizardOnAjax"/>
+                                        </h:selectOneMenu>
+                                    </div>
+
+                                    <h:panelGroup id="windowPlacementPanel" layout="block">
+                                        <h:panelGroup layout="block" styleClass="field"
+                                                      rendered="#{openingsAndRoofForm.windowsSelected}">
+                                            <h:outputLabel for="windowPlacement" value="Window Placement"/>
+                                            <h:selectOneMenu id="windowPlacement"
+                                                             value="#{openingsAndRoofForm.windowPlacement}">
+                                                <f:selectItem itemLabel="-- Default (Auto by Door &amp; Size) --" itemValue=""/>
+                                                <f:selectItems value="#{openingsAndRoofForm.windowPlacementOptions}"
+                                                               var="winOpt" itemLabel="#{winOpt}" itemValue="#{winOpt}"/>
+                                                <f:ajax event="change" execute="@form"
+                                                        listener="#{projectWizardBean.onDesignChanged}"
+                                                        render=":createProjectForm:livePreviewWorkspace"
+                                                        onevent="window.shedWizardOnAjax"/>
+                                            </h:selectOneMenu>
+                                        </h:panelGroup>
+                                    </h:panelGroup>
+                                </div>
+                            </div>
+
+                            <!-- STEP 4: MATERIALS, FRAMING & PLANNING -->
+                            <div id="wizardStep4"
+                                 role="tabpanel"
+                                 aria-labelledby="createProjectForm:stepTab4"
+                                 class="wizard-step-panel #{projectWizardBean.activeStep == 4 ? 'wizard-step-panel-active' : ''}">
+
+                                <div class="wizard-section-block form-grid">
+                                    <div class="wizard-subhead">
+                                        <h3>Exterior Materials</h3>
+                                    </div>
+                                    <div class="form-row-two">
+                                        <div class="field">
+                                            <h:outputLabel for="cladding" value="Cladding"/>
+                                            <h:selectOneMenu id="cladding" value="#{createProjectBean.cladding}">
+                                                <f:selectItem itemLabel="-- Default (Tongue and Groove) --" itemValue=""/>
+                                                <f:selectItems value="#{createProjectBean.claddingOptions}" var="clad"
+                                                               itemLabel="#{clad}" itemValue="#{clad}"/>
+                                                <f:ajax event="change" execute="@form"
+                                                        listener="#{projectWizardBean.onDesignChanged}"
+                                                        render=":createProjectForm:livePreviewWorkspace"
+                                                        onevent="window.shedWizardOnAjax"/>
+                                            </h:selectOneMenu>
+                                        </div>
+                                        <div class="field">
+                                            <h:outputLabel for="roofingMaterial" value="Roofing Material"/>
+                                            <h:selectOneMenu id="roofingMaterial" value="#{createProjectBean.roofingMaterial}">
+                                                <f:selectItem itemLabel="-- Default (Felt) --" itemValue=""/>
+                                                <f:selectItems value="#{createProjectBean.roofingMaterialOptions}" var="roofMat"
+                                                               itemLabel="#{roofMat}" itemValue="#{roofMat}"/>
+                                                <f:ajax event="change" execute="@form"
+                                                        listener="#{projectWizardBean.onDesignChanged}"
+                                                        render=":createProjectForm:livePreviewWorkspace"
+                                                        onevent="window.shedWizardOnAjax"/>
+                                            </h:selectOneMenu>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <details class="wizard-accordion wizard-section-block">
+                                    <summary class="wizard-accordion-summary">Advanced Framing Options</summary>
+                                    <div class="wizard-accordion-body form-grid">
+                                        <div class="field">
+                                            <h:outputLabel for="studSpacing" value="Framing / Stud Spacing"/>
+                                            <h:selectOneMenu id="studSpacing" value="#{createProjectBean.studSpacing}">
+                                                <f:selectItem itemLabel="-- Default (400mm) --" itemValue=""/>
+                                                <f:selectItem itemLabel="400mm centres (standard)" itemValue="400"/>
+                                                <f:selectItem itemLabel="600mm centres (wide)" itemValue="600"/>
+                                                <f:ajax event="change" execute="@form"
+                                                        listener="#{projectWizardBean.onDesignChanged}"
+                                                        render=":createProjectForm:livePreviewWorkspace"
+                                                        onevent="window.shedWizardOnAjax"/>
+                                            </h:selectOneMenu>
+                                        </div>
+                                        <div class="field">
+                                            <h:outputLabel for="floorDecking" value="Floor Decking"/>
+                                            <h:selectOneMenu id="floorDecking" value="#{createProjectBean.floorDecking}">
+                                                <f:selectItem itemLabel="-- Default (18mm OSB) --" itemValue=""/>
+                                                <f:selectItems value="#{createProjectBean.floorDeckingOptions}" var="deck"
+                                                               itemLabel="#{deck}" itemValue="#{deck}"/>
+                                                <f:ajax event="change" execute="@form"
+                                                        listener="#{projectWizardBean.onDesignChanged}"
+                                                        render=":createProjectForm:livePreviewWorkspace"
+                                                        onevent="window.shedWizardOnAjax"/>
+                                            </h:selectOneMenu>
+                                        </div>
+                                        <div class="field">
+                                            <h:outputLabel for="floorSupportStrategy" value="Floor Support Strategy"/>
+                                            <h:selectOneMenu id="floorSupportStrategy" value="#{createProjectBean.floorSupportStrategy}">
+                                                <f:selectItem itemLabel="-- Default (Deeper Timber) --" itemValue=""/>
+                                                <f:selectItems value="#{createProjectBean.floorSupportStrategyOptions}" var="strat"
+                                                               itemLabel="#{strat}" itemValue="#{strat}"/>
+                                                <f:ajax event="change" execute="@form"
+                                                        listener="#{projectWizardBean.onDesignChanged}"
+                                                        render=":createProjectForm:livePreviewWorkspace"
+                                                        onevent="window.shedWizardOnAjax"/>
+                                            </h:selectOneMenu>
+                                        </div>
+                                    </div>
+                                </details>
+
+                                <div id="ukPlanningSection" class="planning-toggle-card wizard-section-block" tabindex="-1">
+                                    <label class="toggle-switch-row" for="createProjectForm:ukPlanningCheck">
+                                        <h:selectBooleanCheckbox id="ukPlanningCheck"
+                                                                 value="#{createProjectBean.checkUkPlanningPermission}"
+                                                                 styleClass="toggle-checkbox">
+                                            <f:ajax event="change" execute="@form"
+                                                    listener="#{projectWizardBean.onDesignChanged}"
+                                                    render=":createProjectForm:ukPlanningOptionsPanel :createProjectForm:livePreviewWorkspace"
+                                                    onevent="window.shedWizardOnAjax"/>
+                                        </h:selectBooleanCheckbox>
+                                        <span class="toggle-slider" aria-hidden="true"></span>
+                                        <span class="toggle-label-text">Check UK Planning Permission (Class E PD)</span>
+                                    </label>
+                                    <p class="field-hint">
+                                        Checks England GPDO 2015 Class E limits (height, eaves, boundary distance,
+                                        50% curtilage, designated land, front elevation, raised platforms).
+                                    </p>
+
+                                    <h:panelGroup id="ukPlanningOptionsPanel" layout="block">
+                                        <h:panelGroup layout="block" styleClass="planning-options-panel"
+                                                      rendered="#{createProjectBean.checkUkPlanningPermission}">
+                                            <div class="field">
+                                                <h:outputLabel for="ukPlanningBoundary" value="Distance to Boundary"/>
+                                                <h:selectOneMenu id="ukPlanningBoundary"
+                                                                 value="#{createProjectBean.ukPlanningBoundary}">
+                                                    <f:selectItem itemLabel="More than 2m from boundary" itemValue="over_2m"/>
+                                                    <f:selectItem itemLabel="Within 2m of boundary" itemValue="within_2m"/>
+                                                    <f:ajax event="change" execute="@form"
+                                                            listener="#{projectWizardBean.onDesignChanged}"
+                                                            render=":createProjectForm:livePreviewWorkspace"
+                                                            onevent="window.shedWizardOnAjax"/>
+                                                </h:selectOneMenu>
+                                            </div>
+                                            <div class="field">
+                                                <h:outputLabel for="ukPlanningLandDesignation" value="Property Designation"/>
+                                                <h:selectOneMenu id="ukPlanningLandDesignation"
+                                                                 value="#{createProjectBean.ukPlanningLandDesignation}">
+                                                    <f:selectItem itemLabel="Standard residential property" itemValue="none"/>
+                                                    <f:selectItem itemLabel="Conservation Area / National Park / AONB / WHS"
+                                                                  itemValue="designated_land"/>
+                                                    <f:selectItem itemLabel="Listed Building curtilage"
+                                                                  itemValue="listed_building"/>
+                                                    <f:ajax event="change" execute="@form"
+                                                            listener="#{projectWizardBean.onDesignChanged}"
+                                                            render=":createProjectForm:livePreviewWorkspace"
+                                                            onevent="window.shedWizardOnAjax"/>
+                                                </h:selectOneMenu>
+                                            </div>
+                                            <div class="field">
+                                                <h:outputLabel for="ukPlanningGardenArea" value="Garden / Plot Area (m&#178;, optional)"/>
+                                                <h:inputText id="ukPlanningGardenArea"
+                                                             value="#{createProjectBean.ukPlanningGardenArea}">
+                                                    <f:ajax event="change" execute="@form"
+                                                            listener="#{projectWizardBean.onDesignChanged}"
+                                                            render=":createProjectForm:livePreviewWorkspace"
+                                                            onevent="window.shedWizardOnAjax"/>
+                                                </h:inputText>
+                                            </div>
+
+                                            <div class="planning-checkbox-stack">
+                                                <label class="checkbox-option" for="createProjectForm:ukPlanningFrontOfHouse">
+                                                    <h:selectBooleanCheckbox id="ukPlanningFrontOfHouse"
+                                                                             value="#{createProjectBean.ukPlanningFrontOfHouse}">
+                                                        <f:ajax event="change" execute="@form"
+                                                                listener="#{projectWizardBean.onDesignChanged}"
+                                                                render=":createProjectForm:livePreviewWorkspace"
+                                                                onevent="window.shedWizardOnAjax"/>
+                                                    </h:selectBooleanCheckbox>
+                                                    <span>Forward of house front wall (principal elevation)</span>
+                                                </label>
+                                                <label class="checkbox-option" for="createProjectForm:ukPlanningRaisedPlatform">
+                                                    <h:selectBooleanCheckbox id="ukPlanningRaisedPlatform"
+                                                                             value="#{createProjectBean.ukPlanningRaisedPlatform}">
+                                                        <f:ajax event="change" execute="@form"
+                                                                listener="#{projectWizardBean.onDesignChanged}"
+                                                                render=":createProjectForm:livePreviewWorkspace"
+                                                                onevent="window.shedWizardOnAjax"/>
+                                                    </h:selectBooleanCheckbox>
+                                                    <span>Includes raised platform (&gt;0.3m), balcony, or veranda</span>
+                                                </label>
+                                                <label class="checkbox-option" for="createProjectForm:ukPlanningOver20mFromHouse">
+                                                    <h:selectBooleanCheckbox id="ukPlanningOver20mFromHouse"
+                                                                             value="#{createProjectBean.ukPlanningOver20mFromHouse}">
+                                                        <f:ajax event="change" execute="@form"
+                                                                listener="#{projectWizardBean.onDesignChanged}"
+                                                                render=":createProjectForm:livePreviewWorkspace"
+                                                                onevent="window.shedWizardOnAjax"/>
+                                                    </h:selectBooleanCheckbox>
+                                                    <span>More than 20m from house wall (designated land 10 m&#178; rule)</span>
+                                                </label>
+                                            </div>
+                                        </h:panelGroup>
+                                    </h:panelGroup>
+                                </div>
+
+                                <div class="wizard-section-block form-grid">
+                                    <div class="wizard-subhead">
+                                        <h3>Project Details</h3>
+                                        <span class="wizard-subhead-hint">Auto-suggested — customize anytime</span>
+                                    </div>
+                                    <div class="field">
+                                        <h:outputLabel for="name" value="Project Name"/>
+                                        <h:inputText id="name" value="#{createProjectBean.name}"
+                                                     required="#{not facesContext.partialViewContext.ajaxRequest}"
+                                                     requiredMessage="Project name is required"/>
+                                        <h:message for="name" styleClass="msg-error"/>
+                                    </div>
+                                    <div class="field">
+                                        <h:outputLabel for="description" value="Description"/>
+                                        <h:inputTextarea id="description" value="#{createProjectBean.description}" rows="2"
+                                                         required="#{not facesContext.partialViewContext.ajaxRequest}"
+                                                         requiredMessage="Project description is required"/>
+                                        <h:message for="description" styleClass="msg-error"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </h:panelGroup>
+
+                        <!-- Wizard Footer Navigation -->
+                        <h:panelGroup id="wizardFooter" layout="block" styleClass="wizard-footer">
+                            <div class="wizard-footer-nav">
+                                <h:commandLink id="wizardBackBtn"
+                                               value="← Back"
+                                               action="#{projectWizardBean.goToStep(projectWizardBean.activeStep - 1)}"
+                                               rendered="#{projectWizardBean.activeStep > 1}"
+                                               styleClass="btn btn-secondary">
+                                    <f:ajax execute="@form" render=":createProjectForm:wizardStepsBar :createProjectForm:wizardStepsBody :createProjectForm:wizardFooter"/>
+                                </h:commandLink>
+
+                                <h:commandLink id="wizardNextBtn"
+                                               value="Next →"
+                                               action="#{projectWizardBean.goToStep(projectWizardBean.activeStep + 1)}"
+                                               rendered="#{projectWizardBean.activeStep lt 4}"
+                                               styleClass="btn btn-primary">
+                                    <f:ajax execute="@form" render=":createProjectForm:wizardStepsBar :createProjectForm:wizardStepsBody :createProjectForm:wizardFooter"/>
+                                </h:commandLink>
+
+                                <h:commandButton id="submitProjectBtn"
+                                                 value="#{createProjectBean.editMode ? 'Save Changes' : 'Create Project'}"
+                                                 action="#{createProjectBean.createProject}"
+                                                 rendered="#{createProjectBean.editMode or projectWizardBean.activeStep == 4}"
+                                                 styleClass="btn btn-primary"/>
+                            </div>
+
+                            <div class="wizard-footer-cancel">
+                                <h:link outcome="/project-plan.xhtml" value="Cancel"
+                                        styleClass="btn-text-link"
+                                        rendered="#{createProjectBean.editMode}">
+                                    <f:param name="id" value="#{createProjectBean.editId}"/>
+                                </h:link>
+                                <h:link outcome="/projects.xhtml" value="Cancel"
+                                        styleClass="btn-text-link"
+                                        rendered="#{not createProjectBean.editMode}"/>
+                            </div>
+                        </h:panelGroup>
+                    </section>
+
+                    <!-- Right Column: Sticky Live Preview Workspace -->
+                    <aside class="wizard-preview-column" id="wizardPreviewColumn" aria-label="Live shed preview">
+                        <h:panelGroup id="livePreviewWorkspace" layout="block" styleClass="preview-workspace-inner">
+
+                            <!-- Live Summary Header Card -->
+                            <section class="card preview-summary-card">
+                                <div class="preview-summary-top">
+                                    <div class="preview-summary-specs">
+                                        <span class="preview-style-line">#{wizardDimensionBean.summaryDimensions}</span>
+                                        <div class="preview-metric-chips">
+                                            <span class="plan-spec-chip">Area: #{wizardDimensionBean.summaryArea}</span>
+                                            <span class="plan-spec-chip">Eaves: #{wizardDimensionBean.summaryEaves}</span>
+                                            <span class="plan-spec-chip">Ridge: #{wizardDimensionBean.summaryRidge}</span>
+                                        </div>
+                                    </div>
+                                    <div class="preview-cost-block" aria-live="polite">
+                                        <span class="preview-cost-label">Est. Materials</span>
+                                        <strong class="preview-cost-total">#{projectPreviewBean.formattedTotalCost}</strong>
+                                        <h:panelGroup layout="block"
+                                                      styleClass="#{projectPreviewBean.costDeltaCssClass}"
+                                                      rendered="#{projectPreviewBean.hasCostDelta}">
+                                            #{projectPreviewBean.formattedCostDelta}
+                                        </h:panelGroup>
+                                    </div>
+                                </div>
+
+                                <div class="preview-status-row">
+                                    <h:commandLink id="planningStatusPillBtn"
+                                                   styleClass="#{projectPreviewBean.planningPillCssClass} planning-pill-link"
+                                                   action="#{projectWizardBean.goToStep(4)}"
+                                                   pt:title="#{projectPreviewBean.planningHeadline}">
+                                        #{projectPreviewBean.planningPillLabel}
+                                        <f:ajax execute="@form"
+                                                render=":createProjectForm:wizardStepsBar :createProjectForm:wizardStepsBody :createProjectForm:wizardFooter"
+                                                onevent="window.shedWizardJumpToPlanning"/>
+                                    </h:commandLink>
+                                    <span class="preview-loading-pill" aria-live="polite">Updating…</span>
+                                </div>
+
+                                <h:panelGroup layout="block" styleClass="preview-breakdown-strip"
+                                              rendered="#{not empty projectPreviewBean.costBreakdown}">
+                                    <ui:repeat value="#{projectPreviewBean.costBreakdown}" var="cat">
+                                        <div class="preview-breakdown-item">
+                                            <span class="preview-breakdown-name">#{cat.category()}</span>
+                                            <strong class="preview-breakdown-val">#{projectPreviewBean.formatCategoryCost(cat.estimatedCost())}</strong>
+                                        </div>
+                                    </ui:repeat>
+                                </h:panelGroup>
+
+                                <h:panelGroup layout="block" styleClass="preview-error-note"
+                                              rendered="#{projectPreviewBean.previewUnavailable}">
+                                    Live preview is temporarily unavailable. You can still configure and save your shed.
+                                </h:panelGroup>
+                            </section>
+
+                            <!-- Live Multi-View SVG Preview Panel -->
+                            <h:panelGroup id="previewViewportPanel" layout="block" styleClass="card preview-viewport-card">
+                                <div class="preview-viewport-header">
+                                    <div class="preview-tabs-bar" role="tablist" aria-label="Preview angles">
+                                        <h:commandLink id="previewTabFront"
+                                                       styleClass="preview-tab-btn #{projectPreviewBean.activePreviewTab eq 'front' ? 'preview-tab-active' : ''}"
+                                                       action="#{projectPreviewBean.selectPreviewTab('front')}"
+                                                       value="Front"
+                                                       pt:role="tab"
+                                                       pt:aria-selected="#{projectPreviewBean.activePreviewTab eq 'front' ? 'true' : 'false'}">
+                                            <f:ajax execute="@this" render=":createProjectForm:previewViewportPanel"/>
+                                        </h:commandLink>
+                                        <h:commandLink id="previewTabSide"
+                                                       styleClass="preview-tab-btn #{projectPreviewBean.activePreviewTab eq 'side' ? 'preview-tab-active' : ''}"
+                                                       action="#{projectPreviewBean.selectPreviewTab('side')}"
+                                                       value="Side"
+                                                       pt:role="tab"
+                                                       pt:aria-selected="#{projectPreviewBean.activePreviewTab eq 'side' ? 'true' : 'false'}">
+                                            <f:ajax execute="@this" render=":createProjectForm:previewViewportPanel"/>
+                                        </h:commandLink>
+                                        <h:commandLink id="previewTabFloor"
+                                                       styleClass="preview-tab-btn #{projectPreviewBean.activePreviewTab eq 'floor' ? 'preview-tab-active' : ''}"
+                                                       action="#{projectPreviewBean.selectPreviewTab('floor')}"
+                                                       value="Floor / Framing"
+                                                       pt:role="tab"
+                                                       pt:aria-selected="#{projectPreviewBean.activePreviewTab eq 'floor' ? 'true' : 'false'}">
+                                            <f:ajax execute="@this" render=":createProjectForm:previewViewportPanel"/>
+                                        </h:commandLink>
+                                    </div>
+                                    <span class="preview-pitch-tag">#{projectPreviewBean.roofPitchSummary}</span>
+                                </div>
+
+                                <div class="preview-svg-stage">
+                                    <h:panelGroup rendered="#{projectPreviewBean.hasPreviewSvg}">
+                                        <img src="#{projectPreviewBean.activePreviewSvgDataUri}"
+                                             alt="#{projectPreviewBean.activePreviewAltText}"
+                                             class="wizard-preview-svg"/>
+                                    </h:panelGroup>
+                                    <h:panelGroup layout="block" styleClass="preview-svg-empty"
+                                                  rendered="#{not projectPreviewBean.hasPreviewSvg}">
+                                        Adjust your dimensions or options to generate a live SVG preview.
+                                    </h:panelGroup>
+                                </div>
                             </h:panelGroup>
                         </h:panelGroup>
-                    </h:panelGroup>
-                </div>
-
-                <div class="form-row-two">
-                    <div class="field">
-                        <h:outputLabel for="frontWall" value="Front Wall (Orientation)"/>
-                        <h:selectOneMenu id="frontWall" value="#{openingsAndRoofForm.frontWall}">
-                            <f:selectItem itemLabel="-- Default (Width Side is Front) --" itemValue=""/>
-                            <f:selectItem itemLabel="Width Side is Front (Length = Sides)" itemValue="Width"/>
-                            <f:selectItem itemLabel="Length Side is Front (Width = Sides)" itemValue="Length"/>
-                        </h:selectOneMenu>
-                    </div>
-                    <div class="field">
-                        <h:outputLabel for="doorPlacement" value="Door Placement"/>
-                        <h:selectOneMenu id="doorPlacement" value="#{createProjectBean.doorPlacement}">
-                            <f:selectItem itemLabel="-- Default (Front Center) --" itemValue=""/>
-                            <f:selectItems value="#{createProjectBean.doorPlacementOptions}" var="doorOpt"
-                                           itemLabel="#{doorOpt}" itemValue="#{doorOpt}"/>
-                        </h:selectOneMenu>
-                    </div>
-                </div>
-
-                <div class="form-row-two">
-                    <div class="field">
-                        <h:outputLabel for="includeWindows" value="Include Windows"/>
-                        <h:selectOneMenu id="includeWindows" value="#{createProjectBean.includeWindows}">
-                            <f:selectItem itemLabel="-- Default (No Windows) --" itemValue=""/>
-                            <f:selectItem itemLabel="Yes (Include Windows)" itemValue="Yes"/>
-                            <f:selectItem itemLabel="No (Windowless)" itemValue="No"/>
-                            <f:ajax event="change" render="windowPlacementPanel"/>
-                        </h:selectOneMenu>
-                    </div>
-                    <h:panelGroup id="windowPlacementPanel" layout="block">
-                        <h:panelGroup layout="block" styleClass="field"
-                                      rendered="#{openingsAndRoofForm.windowsSelected}">
-                            <h:outputLabel for="windowPlacement" value="Window Placement"/>
-                            <h:selectOneMenu id="windowPlacement"
-                                             value="#{openingsAndRoofForm.windowPlacement}">
-                                <f:selectItem itemLabel="-- Default (Auto by Door &amp; Size) --" itemValue=""/>
-                                <f:selectItems value="#{openingsAndRoofForm.windowPlacementOptions}"
-                                               var="winOpt" itemLabel="#{winOpt}" itemValue="#{winOpt}"/>
-                            </h:selectOneMenu>
-                        </h:panelGroup>
-                    </h:panelGroup>
-                </div>
-
-                <div class="form-row-two">
-                    <div class="field">
-                        <h:outputLabel for="cladding" value="Cladding"/>
-                        <h:selectOneMenu id="cladding" value="#{createProjectBean.cladding}">
-                            <f:selectItem itemLabel="-- Select cladding --" itemValue=""/>
-                            <f:selectItems value="#{createProjectBean.claddingOptions}" var="clad"
-                                           itemLabel="#{clad}" itemValue="#{clad}"/>
-                        </h:selectOneMenu>
-                    </div>
-                    <div class="field">
-                        <h:outputLabel for="roofingMaterial" value="Roofing Material"/>
-                        <h:selectOneMenu id="roofingMaterial" value="#{createProjectBean.roofingMaterial}">
-                            <f:selectItem itemLabel="-- Select roofing material --" itemValue=""/>
-                            <f:selectItems value="#{createProjectBean.roofingMaterialOptions}" var="roofMat"
-                                           itemLabel="#{roofMat}" itemValue="#{roofMat}"/>
-                        </h:selectOneMenu>
-                    </div>
-                </div>
-
-                <div class="form-row-three">
-                    <div class="field">
-                        <h:outputLabel for="studSpacing" value="Framing / Stud Spacing"/>
-                        <h:selectOneMenu id="studSpacing" value="#{createProjectBean.studSpacing}">
-                            <f:selectItem itemLabel="-- Default (400mm) --" itemValue=""/>
-                            <f:selectItem itemLabel="400mm centres (standard)" itemValue="400"/>
-                            <f:selectItem itemLabel="600mm centres (wide)" itemValue="600"/>
-                        </h:selectOneMenu>
-                    </div>
-                    <div class="field">
-                        <h:outputLabel for="floorDecking" value="Floor Decking"/>
-                        <h:selectOneMenu id="floorDecking" value="#{createProjectBean.floorDecking}">
-                            <f:selectItem itemLabel="-- Default (18mm OSB) --" itemValue=""/>
-                            <f:selectItems value="#{createProjectBean.floorDeckingOptions}" var="deck"
-                                           itemLabel="#{deck}" itemValue="#{deck}"/>
-                        </h:selectOneMenu>
-                    </div>
-                    <div class="field">
-                        <h:outputLabel for="floorSupportStrategy" value="Floor Support Strategy"/>
-                        <h:selectOneMenu id="floorSupportStrategy" value="#{createProjectBean.floorSupportStrategy}">
-                            <f:selectItem itemLabel="-- Default (Deeper Timber) --" itemValue=""/>
-                            <f:selectItems value="#{createProjectBean.floorSupportStrategyOptions}" var="strat"
-                                           itemLabel="#{strat}" itemValue="#{strat}"/>
-                        </h:selectOneMenu>
-                    </div>
-                </div>
-
-                <div class="planning-toggle-card">
-                    <label class="toggle-switch-row" for="createProjectForm:ukPlanningCheck">
-                        <h:selectBooleanCheckbox id="ukPlanningCheck"
-                                                 value="#{createProjectBean.checkUkPlanningPermission}"
-                                                 styleClass="toggle-checkbox">
-                            <f:ajax event="change" execute="@this" render="ukPlanningOptionsPanel"/>
-                        </h:selectBooleanCheckbox>
-                        <span class="toggle-slider" aria-hidden="true"></span>
-                        <span class="toggle-label-text">Check UK Planning Permission (Permitted Development rules)</span>
-                    </label>
-                    <p class="field-hint">
-                        Checks your shed design against England GPDO 2015 Class E Permitted Development rules
-                        (height, eaves, boundary distance, 50% curtilage, designated land/listed buildings,
-                        principal elevation, and raised platforms).
-                    </p>
-
-                    <h:panelGroup id="ukPlanningOptionsPanel" layout="block">
-                        <h:panelGroup layout="block" styleClass="planning-options-panel"
-                                      rendered="#{createProjectBean.checkUkPlanningPermission}">
-                            <div class="form-row-three">
-                                <div class="field">
-                                    <h:outputLabel for="ukPlanningBoundary" value="Distance to Boundary"/>
-                                    <h:selectOneMenu id="ukPlanningBoundary"
-                                                     value="#{createProjectBean.ukPlanningBoundary}">
-                                        <f:selectItem itemLabel="More than 2m from boundary" itemValue="over_2m"/>
-                                        <f:selectItem itemLabel="Within 2m of boundary" itemValue="within_2m"/>
-                                    </h:selectOneMenu>
-                                </div>
-                                <div class="field">
-                                    <h:outputLabel for="ukPlanningLandDesignation" value="Property Designation"/>
-                                    <h:selectOneMenu id="ukPlanningLandDesignation"
-                                                     value="#{createProjectBean.ukPlanningLandDesignation}">
-                                        <f:selectItem itemLabel="Standard residential property" itemValue="none"/>
-                                        <f:selectItem itemLabel="Conservation Area / National Park / AONB / WHS"
-                                                      itemValue="designated_land"/>
-                                        <f:selectItem itemLabel="Listed Building curtilage"
-                                                      itemValue="listed_building"/>
-                                    </h:selectOneMenu>
-                                </div>
-                                <div class="field">
-                                    <h:outputLabel for="ukPlanningGardenArea" value="Garden / Plot Area (m&#178;, optional)"/>
-                                    <h:inputText id="ukPlanningGardenArea"
-                                                 value="#{createProjectBean.ukPlanningGardenArea}"/>
-                                </div>
-                            </div>
-
-                            <div class="planning-checkbox-grid">
-                                <label class="checkbox-option" for="createProjectForm:ukPlanningFrontOfHouse">
-                                    <h:selectBooleanCheckbox id="ukPlanningFrontOfHouse"
-                                                             value="#{createProjectBean.ukPlanningFrontOfHouse}"/>
-                                    <span>Forward of house front wall (principal elevation)</span>
-                                </label>
-                                <label class="checkbox-option" for="createProjectForm:ukPlanningRaisedPlatform">
-                                    <h:selectBooleanCheckbox id="ukPlanningRaisedPlatform"
-                                                             value="#{createProjectBean.ukPlanningRaisedPlatform}"/>
-                                    <span>Includes raised platform (&gt;0.3m), balcony, or veranda</span>
-                                </label>
-                                <label class="checkbox-option" for="createProjectForm:ukPlanningOver20mFromHouse">
-                                    <h:selectBooleanCheckbox id="ukPlanningOver20mFromHouse"
-                                                             value="#{createProjectBean.ukPlanningOver20mFromHouse}"/>
-                                    <span>More than 20m from house wall (designated land 10 m&#178; rule)</span>
-                                </label>
-                            </div>
-                        </h:panelGroup>
-                    </h:panelGroup>
-                </div>
-                </h:panelGroup>
-
-                <div class="form-actions">
-                    <h:commandButton id="submitProjectBtn"
-                                     value="#{createProjectBean.editMode ? 'Save Changes' : 'Create Project'}"
-                                     action="#{createProjectBean.createProject}"
-                                     styleClass="btn btn-primary"/>
-                    <h:link outcome="/project-plan.xhtml" value="Cancel"
-                            styleClass="btn btn-secondary btn-link"
-                            rendered="#{createProjectBean.editMode}">
-                        <f:param name="id" value="#{createProjectBean.editId}"/>
-                    </h:link>
-                    <h:link outcome="/projects.xhtml" value="Cancel"
-                            styleClass="btn btn-secondary btn-link"
-                            rendered="#{not createProjectBean.editMode}"/>
+                    </aside>
                 </div>
             </h:form>
-        </section>
+        </div>
+
+        <script type="text/javascript">
+            //<![CDATA[
+            window.shedWizardOnAjax = function (data) {
+                var col = document.getElementById('wizardPreviewColumn');
+                if (!col) {
+                    return;
+                }
+                if (data && data.status === 'begin') {
+                    col.classList.add('is-loading');
+                } else {
+                    col.classList.remove('is-loading');
+                }
+            };
+
+            if (window.faces && faces.ajax && typeof faces.ajax.addOnError === 'function') {
+                faces.ajax.addOnError(function () {
+                    window.shedWizardOnAjax({status: 'error'});
+                });
+            }
+
+            window.shedWizardJumpToPlanning = function (data) {
+                if (data.status === 'success') {
+                    var target = document.getElementById('ukPlanningSection');
+                    if (target) {
+                        target.scrollIntoView({behavior: 'smooth', block: 'center'});
+                        target.focus({preventScroll: true});
+                    }
+                }
+            };
+
+            document.addEventListener('keydown', function (event) {
+                if (event.key === ' ' && event.target && event.target.tagName === 'A') {
+                    var role = event.target.getAttribute('role');
+                    if (role === 'radio' || role === 'tab') {
+                        event.preventDefault();
+                        event.target.click();
+                    }
+                }
+            });
+            //]]>
+        </script>
     </ui:define>
 </ui:composition>
 </html>

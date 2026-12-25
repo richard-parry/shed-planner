@@ -22,7 +22,8 @@ public record ShedParameters(
     String doorPlacement,
     boolean includeWindows,
     String frontWall,
-    String windowPlacement) {
+    String windowPlacement,
+    String doorType) {
 
   public static final double DEFAULT_WIDTH_M = 2.4;
   public static final double DEFAULT_LENGTH_M = 3.0;
@@ -40,6 +41,9 @@ public record ShedParameters(
   public static final boolean DEFAULT_INCLUDE_WINDOWS = false;
   public static final String DEFAULT_FRONT_WALL = "Width";
   public static final String DEFAULT_WINDOW_PLACEMENT = "";
+  public static final String DEFAULT_DOOR_TYPE = "Single";
+  public static final String DOUBLE_DOOR_TYPE = "Double";
+  public static final double MIN_DOUBLE_DOOR_WALL_M = 2.1;
 
   private static final double MIN_DIMENSION_M = 1.0;
   private static final double MAX_WIDTH_M = 12.0;
@@ -75,7 +79,44 @@ public record ShedParameters(
         DEFAULT_DOOR_PLACEMENT,
         DEFAULT_INCLUDE_WINDOWS,
         DEFAULT_FRONT_WALL,
-        DEFAULT_WINDOW_PLACEMENT);
+        DEFAULT_WINDOW_PLACEMENT,
+        DEFAULT_DOOR_TYPE);
+  }
+
+  @SuppressWarnings("PMD.ExcessiveParameterList")
+  public ShedParameters(
+      double widthMeters,
+      double lengthMeters,
+      double heightMeters,
+      String baseMaterial,
+      String roofType,
+      String cladding,
+      String roofingMaterial,
+      int studSpacingMm,
+      String floorDecking,
+      String floorSupportStrategy,
+      String flatRoofFallDirection,
+      String doorPlacement,
+      boolean includeWindows,
+      String frontWall,
+      String windowPlacement) {
+    this(
+        widthMeters,
+        lengthMeters,
+        heightMeters,
+        baseMaterial,
+        roofType,
+        cladding,
+        roofingMaterial,
+        studSpacingMm,
+        floorDecking,
+        floorSupportStrategy,
+        flatRoofFallDirection,
+        doorPlacement,
+        includeWindows,
+        frontWall,
+        windowPlacement,
+        DEFAULT_DOOR_TYPE);
   }
 
   public static ShedParameters fromProject(ShedProject project) {
@@ -101,7 +142,8 @@ public record ShedParameters(
         textOrDefault(values.get("door_placement"), DEFAULT_DOOR_PLACEMENT),
         parseIncludeWindows(values.get("include_windows")),
         textOrDefault(values.get("front_wall"), DEFAULT_FRONT_WALL),
-        textOrDefault(values.get("window_placement"), DEFAULT_WINDOW_PLACEMENT));
+        textOrDefault(values.get("window_placement"), DEFAULT_WINDOW_PLACEMENT),
+        textOrDefault(values.get("door_type"), DEFAULT_DOOR_TYPE));
   }
 
   public boolean isSolidBase() {
@@ -183,6 +225,17 @@ public record ShedParameters(
 
   public boolean isDoorFrontRight() {
     return isDoorOnFront() && normalizedDoorPlacement().contains("right");
+  }
+
+  public boolean isDoubleDoorAllowed() {
+    double wallLength = isDoorOnSide() ? sideWallLengthMeters() : frontWallLengthMeters();
+    return wallLength >= MIN_DOUBLE_DOOR_WALL_M;
+  }
+
+  public boolean isDoubleDoor() {
+    return isDoubleDoorAllowed()
+        && doorType != null
+        && doorType.toLowerCase(Locale.ROOT).contains("double");
   }
 
   private String normalizedDoorPlacement() {

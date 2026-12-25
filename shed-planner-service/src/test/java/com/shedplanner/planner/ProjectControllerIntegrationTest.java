@@ -42,6 +42,52 @@ class ProjectControllerIntegrationTest {
 
     // Unauthenticated request rejected
     mockMvc.perform(get("/api/projects")).andExpect(status().isUnauthorized());
+    mockMvc
+        .perform(
+            post("/api/projects/preview")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {"parameters": []}
+                    """))
+        .andExpect(status().isUnauthorized());
+
+    // Authenticated preview returns computed SVGs, dimensions, cost breakdown, and planning status
+    // without persisting any project
+    mockMvc
+        .perform(
+            post("/api/projects/preview")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer alice-token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {
+                      "parameters": [
+                        {"key": "width", "value": "2.4", "unit": "m"},
+                        {"key": "length", "value": "3.0", "unit": "m"},
+                        {"key": "height", "value": "2.2", "unit": "m"},
+                        {"key": "roof_type", "value": "Apex Roof", "unit": ""},
+                        {"key": "uk_planning_check", "value": "true", "unit": ""},
+                        {"key": "uk_planning_boundary", "value": "over_2m", "unit": ""}
+                      ]
+                    }
+                    """))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.frontViewSvg").isNotEmpty())
+        .andExpect(jsonPath("$.sideViewSvg").isNotEmpty())
+        .andExpect(jsonPath("$.floorFramingSvg").isNotEmpty())
+        .andExpect(jsonPath("$.footprintAreaM2").value(7.2))
+        .andExpect(jsonPath("$.eavesHeightMeters").value(2.2))
+        .andExpect(jsonPath("$.ridgeHeightMeters").isNumber())
+        .andExpect(jsonPath("$.roofPitchSummary").isNotEmpty())
+        .andExpect(jsonPath("$.estimatedTotalCost").isNumber())
+        .andExpect(jsonPath("$.costBreakdown.length()").value(5))
+        .andExpect(jsonPath("$.planningStatus.enabled").value(true));
+
+    mockMvc
+        .perform(get("/api/projects").header(HttpHeaders.AUTHORIZATION, "Bearer alice-token"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.length()").value(0));
 
     // Alice creates a project
     MvcResult createResult =

@@ -21,7 +21,7 @@ final class PlanMaterialResolver {
 
   private PlanMaterialResolver() {}
 
-  static void addItem(
+  static BigDecimal addItem(
       ShedProject project,
       BuildStage stage,
       Map<String, CatalogMaterial> catalog,
@@ -35,6 +35,7 @@ final class PlanMaterialResolver {
     if (stage != null) {
       stage.addMaterial(new StageMaterial(resolved.name(), quantity, resolved.unit()));
     }
+    return estimatedCost;
   }
 
   static StageMaterial toStageMaterial(

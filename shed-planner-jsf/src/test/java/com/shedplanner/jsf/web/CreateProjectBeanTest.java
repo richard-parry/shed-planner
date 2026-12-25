@@ -524,4 +524,30 @@ class CreateProjectBeanTest {
     assertThat(bean.createProject()).isNull();
     verify(notifier).addError("Update failed");
   }
+
+  @Test
+  void supportsDoubleDoorWhenWallFitsAndDowngradesWhenTooNarrow() {
+    bean.setWidthMeters("1.83");
+    bean.setLengthMeters("2.44");
+    bean.setDoorPlacement("Left Side");
+    openingsForm.setDoorType("Double");
+    assertThat(openingsForm.isDoubleDoorAllowed("1.83", "2.44")).isTrue();
+    assertThat(bean.buildParameters()).contains(new ProjectParameterDto("door_type", "Double", ""));
+
+    // Move door to narrow front wall (1.83m < 2.1m) -> automatically downgrades to Single
+    bean.setDoorPlacement("Front Center");
+    assertThat(openingsForm.isDoubleDoorAllowed("1.83", "2.44")).isFalse();
+    assertThat(bean.buildParameters())
+        .contains(new ProjectParameterDto("door_type", "Single", ""))
+        .noneMatch(p -> "door_type".equals(p.key()) && "Double".equals(p.value()));
+    assertThat(openingsForm.getDoorType()).isEqualTo("Single");
+
+    // Edit mode loads door_type cleanly
+    bean.applyParameters(
+        List.of(
+            new ProjectParameterDto("width", "2.44", "m"),
+            new ProjectParameterDto("length", "3.05", "m"),
+            new ProjectParameterDto("door_type", "Double", "")));
+    assertThat(openingsForm.getDoorType()).isEqualTo("Double");
+  }
 }

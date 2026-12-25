@@ -15,8 +15,12 @@ import com.shedplanner.planner.domain.ShedProject;
 import com.shedplanner.planner.dto.ChecklistItemDto;
 import com.shedplanner.planner.dto.CreateProjectRequest;
 import com.shedplanner.planner.dto.DiyChecklistDto;
+import com.shedplanner.planner.dto.MaterialItemDto;
+import com.shedplanner.planner.dto.PreviewCostCategoryDto;
 import com.shedplanner.planner.dto.ProjectDetailDto;
 import com.shedplanner.planner.dto.ProjectParameterDto;
+import com.shedplanner.planner.dto.ProjectPreviewDto;
+import com.shedplanner.planner.dto.ProjectPreviewRequest;
 import com.shedplanner.planner.dto.ProjectSummaryDto;
 import com.shedplanner.planner.dto.UpdateChecklistItemRequest;
 import com.shedplanner.planner.repository.CatalogMaterialRepository;
@@ -24,6 +28,7 @@ import com.shedplanner.planner.repository.ProjectChecklistStateRepository;
 import com.shedplanner.planner.repository.ProjectPriceCheckRepository;
 import com.shedplanner.planner.repository.ProjectVisualRepository;
 import com.shedplanner.planner.repository.ShedProjectRepository;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -293,5 +298,43 @@ class ProjectServiceTest {
                 projectService.updateProject(
                     id, "u2", new CreateProjectRequest("X", "Y", List.of())))
         .isInstanceOf(ProjectNotFoundException.class);
+  }
+
+  @Test
+  void previewProjectComputesSvgsAndCostMatchingCreateWithoutPersisting() {
+    List<ProjectParameterDto> params =
+        List.of(
+            new ProjectParameterDto("width", "2.4", "m"),
+            new ProjectParameterDto("length", "3.0", "m"),
+            new ProjectParameterDto("height", "2.2", "m"),
+            new ProjectParameterDto("roof_type", "Apex Roof", ""),
+            new ProjectParameterDto("base_material", "Paving Slabs", ""),
+            new ProjectParameterDto("uk_planning_check", "true", ""),
+            new ProjectParameterDto("uk_planning_boundary", "within_2m", ""));
+
+    ProjectPreviewDto preview = projectService.previewProject(new ProjectPreviewRequest(params));
+
+    verify(projectRepository, never()).save(any());
+    assertThat(preview.frontViewSvg()).startsWith("<svg");
+    assertThat(preview.sideViewSvg()).startsWith("<svg");
+    assertThat(preview.floorFramingSvg()).startsWith("<svg");
+    assertThat(preview.footprintAreaM2()).isEqualTo(7.2);
+    assertThat(preview.costBreakdown()).hasSize(5);
+    BigDecimal breakdownSum =
+        preview.costBreakdown().stream()
+            .map(PreviewCostCategoryDto::estimatedCost)
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+    assertThat(breakdownSum).isEqualByComparingTo(preview.estimatedTotalCost());
+    assertThat(preview.planningStatus().enabled()).isTrue();
+    assertThat(preview.planningStatus().level()).isEqualTo("FAIL");
+
+    when(projectRepository.save(any(ShedProject.class))).thenAnswer(inv -> inv.getArgument(0));
+    ProjectDetailDto created =
+        projectService.createProject("u1", new CreateProjectRequest("Test", "Desc", params));
+    BigDecimal createdTotal =
+        created.materials().stream()
+            .map(MaterialItemDto::estimatedCost)
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+    assertThat(preview.estimatedTotalCost()).isEqualByComparingTo(createdTotal);
   }
 }

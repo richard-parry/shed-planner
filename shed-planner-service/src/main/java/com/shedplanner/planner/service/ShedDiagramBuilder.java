@@ -23,6 +23,7 @@ public final class ShedDiagramBuilder {
   private static final String DIM_COLOR = "#2d3748";
   private static final String PRIMARY_FONT = "8.5";
   private static final String LINE_X1 = "<line x1='";
+  private static final String RECT_X = "<rect x='";
   private static final String MM_OPEN_PAREN = "mm (";
   private static final String TEXT_X = "<text x='";
   private static final String Y_ATTR = "' y='";
@@ -290,36 +291,74 @@ public final class ShedDiagramBuilder {
 
   private static void appendWallOpenings(StringBuilder svg, WallFrameSpec spec) {
     if (spec.doorSlot() != WallFrameSpec.DoorSlot.NONE) {
-      int doorX =
-          switch (spec.doorSlot()) {
-            case LEFT -> 60;
-            case RIGHT -> 178;
-            default -> 119;
-          };
-      int doorCenterX = doorX + 21;
-      svg.append("<rect x='")
-          .append(doorX)
-          .append(
-              "' y='46' width='42' height='56' fill='#ffffff' stroke='#5a3e1b' stroke-width='2'/>")
-          .append(LINE_X1)
-          .append(doorX - 3)
-          .append("' y1='44' x2='")
-          .append(doorX + 45)
-          .append("' y2='44' stroke='#5a3e1b' stroke-width='2.5'/>" + TEXT_X)
-          .append(doorCenterX)
-          .append(
-              "' y='66' text-anchor='middle' font-size='6.5' fill='#5a3e1b'>DOOR</text>" + TEXT_X)
-          .append(doorCenterX)
-          .append(
-              "' y='76' text-anchor='middle' font-size='5.5' fill='#2d3748'>0.85x1.9m</text>"
-                  + TEXT_X)
-          .append(doorCenterX)
-          .append(
-              "' y='85' text-anchor='middle' font-size='5' fill='#4a5568'>2ft 9in x 6ft 3in</text>");
+      if (spec.doubleDoor()) {
+        int doorX =
+            switch (spec.doorSlot()) {
+              case LEFT -> 56;
+              case RIGHT -> 160;
+              default -> 108;
+            };
+        int doorCenterX = doorX + 32;
+        svg.append(RECT_X)
+            .append(doorX)
+            .append(
+                "' y='46' width='64' height='56' fill='#ffffff' stroke='#5a3e1b' stroke-width='2'/>")
+            .append(LINE_X1)
+            .append(doorX - 3)
+            .append("' y1='44' x2='")
+            .append(doorX + 67)
+            .append("' y2='44' stroke='#5a3e1b' stroke-width='3.5'/>")
+            .append(LINE_X1)
+            .append(doorCenterX)
+            .append("' y1='46' x2='")
+            .append(doorCenterX)
+            .append(
+                "' y2='102' stroke='#8b5a2b' stroke-dasharray='3,2' stroke-width='1'/>" + TEXT_X)
+            .append(doorCenterX)
+            .append(
+                "' y='66' text-anchor='middle' font-size='5.8' fill='#5a3e1b'>DOUBLE DOOR</text>"
+                    + TEXT_X)
+            .append(doorCenterX)
+            .append(
+                "' y='76' text-anchor='middle' font-size='5.5' fill='#2d3748'>1.5x1.9m</text>"
+                    + TEXT_X)
+            .append(doorCenterX)
+            .append(
+                "' y='85' text-anchor='middle' font-size='4.8' fill='#4a5568'>4ft 11in x 6ft"
+                    + " 3in</text>");
+      } else {
+        int doorX =
+            switch (spec.doorSlot()) {
+              case LEFT -> 60;
+              case RIGHT -> 178;
+              default -> 119;
+            };
+        int doorCenterX = doorX + 21;
+        svg.append(RECT_X)
+            .append(doorX)
+            .append(
+                "' y='46' width='42' height='56' fill='#ffffff' stroke='#5a3e1b' stroke-width='2'/>")
+            .append(LINE_X1)
+            .append(doorX - 3)
+            .append("' y1='44' x2='")
+            .append(doorX + 45)
+            .append("' y2='44' stroke='#5a3e1b' stroke-width='2.5'/>" + TEXT_X)
+            .append(doorCenterX)
+            .append(
+                "' y='66' text-anchor='middle' font-size='6.5' fill='#5a3e1b'>DOOR</text>" + TEXT_X)
+            .append(doorCenterX)
+            .append(
+                "' y='76' text-anchor='middle' font-size='5.5' fill='#2d3748'>0.85x1.9m</text>"
+                    + TEXT_X)
+            .append(doorCenterX)
+            .append(
+                "' y='85' text-anchor='middle' font-size='5' fill='#4a5568'>2ft 9in x 6ft"
+                    + " 3in</text>");
+      }
     }
     for (int winX : spec.windowXs()) {
       int winCenterX = winX + 18;
-      svg.append("<rect x='")
+      svg.append(RECT_X)
           .append(winX)
           .append(
               "' y='52' width='36' height='24' fill='#cfe8f7' stroke='#5a3e1b' stroke-width='1.5'/>")
@@ -513,7 +552,7 @@ public final class ShedDiagramBuilder {
               .append(y)
               .append("' r='4' fill='#2b6cb0' stroke='#1a365d'/>");
         } else {
-          svg.append("<rect x='")
+          svg.append(RECT_X)
               .append(x - 4)
               .append("' y='")
               .append(y - 4)

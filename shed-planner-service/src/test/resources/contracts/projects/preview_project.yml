@@ -1,0 +1,62 @@
+description: Generate a stateless live shed preview without persisting a project
+request:
+  method: POST
+  url: /api/projects/preview
+  headers:
+    Authorization: Bearer valid-token
+    Content-Type: application/json
+  body:
+    parameters:
+      - key: width
+        value: "2.4"
+        unit: m
+      - key: length
+        value: "3.0"
+        unit: m
+      - key: height
+        value: "2.2"
+        unit: m
+      - key: roof_type
+        value: Apex Roof
+        unit: ""
+      - key: base_material
+        value: Paving Slabs
+        unit: ""
+      - key: uk_planning_check
+        value: "true"
+        unit: ""
+      - key: uk_planning_boundary
+        value: over_2m
+        unit: ""
+response:
+  status: 200
+  headers:
+    Content-Type: application/json
+  body:
+    frontViewSvg: <svg/>
+    sideViewSvg: <svg/>
+    floorFramingSvg: <svg/>
+    widthMeters: 2.4
+    lengthMeters: 3.0
+    footprintAreaM2: 7.2
+    eavesHeightMeters: 2.2
+    ridgeHeightMeters: 2.69
+    roofPitchDegrees: 22.0
+    roofPitchSummary: Apex Roof · 22.0° dual pitch
+    estimatedTotalCost: 1120.50
+    costBreakdown:
+      - category: Foundation & Base
+        estimatedCost: 220.00
+      - category: Floor & Decking
+        estimatedCost: 185.00
+      - category: Walls & Openings
+        estimatedCost: 295.00
+      - category: Roof & Weatherproofing
+        estimatedCost: 260.50
+      - category: Cladding & Fixings
+        estimatedCost: 160.00
+    planningStatus:
+      enabled: true
+      level: PASS
+      status: LIKELY_PERMITTED_DEVELOPMENT
+      headline: Likely Permitted Development (No Planning Permission Needed)

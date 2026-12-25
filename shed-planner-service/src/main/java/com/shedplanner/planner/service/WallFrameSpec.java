@@ -14,6 +14,7 @@ record WallFrameSpec(
     int rightHeightMm,
     int studCount,
     DoorSlot doorSlot,
+    boolean doubleDoor,
     int windowCount,
     int leftTopY,
     int rightTopY) {
@@ -55,6 +56,7 @@ record WallFrameSpec(
     int studCount = (int) Math.ceil(wallLength / (params.studSpacingMm() / 1000.0)) + 1;
     WallHeights heights = computeHeights(params, calc, face);
     DoorSlot doorSlot = doorSlotForFace(params, face);
+    boolean hasDoubleDoor = doorSlot != DoorSlot.NONE && params.isDoubleDoor();
     int windows = windowCountForFace(params, face);
     return new WallFrameSpec(
         face,
@@ -63,6 +65,7 @@ record WallFrameSpec(
         heights.rightMm(),
         studCount,
         doorSlot,
+        hasDoubleDoor,
         windows,
         heights.leftTopY(),
         heights.rightTopY());
@@ -98,21 +101,26 @@ record WallFrameSpec(
     if (windowCount >= MULTI_WINDOW_MIN) {
       return doorSlot == DoorSlot.NONE ? List.of(68, 176) : List.of(60, 184);
     }
+    return List.of(singleWindowX());
+  }
+
+  private int singleWindowX() {
     return switch (doorSlot) {
-      case LEFT -> List.of(174);
-      case RIGHT -> List.of(64);
-      case CENTER -> List.of(62);
-      case NONE -> List.of(122);
+      case LEFT -> doubleDoor ? 180 : 174;
+      case RIGHT -> doubleDoor ? 60 : 64;
+      case CENTER -> doubleDoor ? 56 : 62;
+      case NONE -> 122;
     };
   }
 
   String openingsSummary() {
     boolean hasDoor = doorSlot != DoorSlot.NONE;
+    String doorLabel = doubleDoor ? "Double Door" : "Door";
     if (hasDoor && windowCount > 0) {
-      return "Door & " + windowCount + " Win";
+      return doorLabel + " & " + windowCount + " Win";
     }
     if (hasDoor) {
-      return "Door";
+      return doorLabel;
     }
     return windowCount > 0 ? windowCount + " Win" : "Solid";
   }

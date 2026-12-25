@@ -112,6 +112,17 @@ final class DiyChecklistBuilder {
     addBaseTools(items, params.baseMaterial(), done);
     addRoofingTools(items, params.roofingMaterial(), done);
     addCladdingTools(items, params.cladding(), done);
+    if (params.isDoubleDoor()) {
+      items.add(
+          new ChecklistItemDto(
+              "tools_double_door_hardware",
+              CAT_TOOLS,
+              "3 pairs heavy-duty T-hinges, top/bottom shoot bolts, cover strip & padbolt",
+              "Supports twin ledged-and-braced door leaves, locks the passive leaf top/bottom, and"
+                  + " weather-seals the central meeting stile.",
+              true,
+              done.contains("tools_double_door_hardware")));
+    }
     if (params.includeWindows()) {
       items.add(
           new ChecklistItemDto(

@@ -40,7 +40,7 @@ public class BuildStage {
   @Column(nullable = false, length = 150)
   private String title;
 
-  @Column(nullable = false, length = 4000)
+  @Column(nullable = false, length = 32_000)
   private String instructions;
 
   @OneToMany(mappedBy = "stage", cascade = CascadeType.ALL, orphanRemoval = true)

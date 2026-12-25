@@ -82,7 +82,10 @@ public final class ShedVisualPromptBuilder {
         .append(params.baseMaterial())
         .append(" base, ")
         .append(frontOrientation)
-        .append("entrance door positioned on the ")
+        .append(
+            params.isDoubleDoor()
+                ? "double timber ledged-and-braced shed doors positioned on the "
+                : "entrance door positioned on the ")
         .append(params.doorPlacement())
         .append(", with ")
         .append(windowDescription)
@@ -170,8 +173,10 @@ public final class ShedVisualPromptBuilder {
               + params.doorPlacement()
               + (params.includeWindows() ? " doorway and glazed windows." : " doorway.");
       default ->
-          "Composition: three-quarter exterior view clearly showing the front elevation, entrance"
-              + " door positioned on the "
+          "Composition: three-quarter exterior view clearly showing the front elevation, "
+              + (params.isDoubleDoor()
+                  ? "double timber ledged-and-braced shed doors positioned on the "
+                  : "entrance door positioned on the ")
               + params.doorPlacement()
               + ", and side elevation.";
     };

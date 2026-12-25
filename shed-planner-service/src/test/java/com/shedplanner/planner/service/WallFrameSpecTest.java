@@ -251,6 +251,112 @@ class WallFrameSpecTest {
         .isEqualTo("Front & Right Side");
   }
 
+  @Test
+  void enforcesDoubleDoorWallLengthAndPreventsWindowOverlap() {
+    // 8x6 ft (1.83 x 2.44m) with default front = Width
+    ShedParameters narrowFront =
+        new ShedParameters(
+            1.83,
+            2.44,
+            2.2,
+            "Paving Slabs",
+            "Apex Roof",
+            "Tongue and Groove",
+            "Felt",
+            400,
+            "18mm OSB",
+            "Deeper Timber Joists",
+            "Width",
+            "Front Center",
+            false,
+            "Width",
+            "",
+            "Double");
+    assertThat(narrowFront.isDoubleDoorAllowed()).isFalse();
+    assertThat(narrowFront.isDoubleDoor()).isFalse();
+
+    // Same 8x6 ft shed, door moved to Left Side (2.44m >= 2.1m) -> allowed!
+    ShedParameters wideSide =
+        new ShedParameters(
+            1.83,
+            2.44,
+            2.2,
+            "Paving Slabs",
+            "Apex Roof",
+            "Tongue and Groove",
+            "Felt",
+            400,
+            "18mm OSB",
+            "Deeper Timber Joists",
+            "Width",
+            "Left Side",
+            true,
+            "Width",
+            "Left Side",
+            "Double");
+    assertThat(wideSide.isDoubleDoorAllowed()).isTrue();
+    assertThat(wideSide.isDoubleDoor()).isTrue();
+    WallFrameSpec sideSpec =
+        WallFrameSpec.forFace(wideSide, ShedPlanCalculator.calculate(wideSide), WallFace.LEFT_SIDE);
+    assertThat(sideSpec.doubleDoor()).isTrue();
+    assertThat(sideSpec.windowXs()).isEqualTo(List.of(56));
+    assertThat(sideSpec.openingsSummary()).isEqualTo("Double Door & 1 Win");
+
+    // Flipping frontWall to Length makes Front Center 2.44m (allowed)
+    ShedParameters wideFrontLeft =
+        new ShedParameters(
+            1.83,
+            2.44,
+            2.2,
+            "Paving Slabs",
+            "Apex Roof",
+            "Tongue and Groove",
+            "Felt",
+            400,
+            "18mm OSB",
+            "Deeper Timber Joists",
+            "Width",
+            "Front Left",
+            true,
+            "Length",
+            "Front",
+            "Double");
+    assertThat(wideFrontLeft.isDoubleDoor()).isTrue();
+    WallFrameSpec frontLeftSpec =
+        WallFrameSpec.forFace(
+            wideFrontLeft, ShedPlanCalculator.calculate(wideFrontLeft), WallFace.FRONT);
+    assertThat(frontLeftSpec.windowXs()).isEqualTo(List.of(180));
+
+    ShedParameters wideFrontRight =
+        new ShedParameters(
+            1.83,
+            2.44,
+            2.2,
+            "Paving Slabs",
+            "Apex Roof",
+            "Tongue and Groove",
+            "Felt",
+            400,
+            "18mm OSB",
+            "Deeper Timber Joists",
+            "Width",
+            "Front Right",
+            true,
+            "Length",
+            "Front",
+            "Double");
+    assertThat(
+            WallFrameSpec.forFace(
+                    wideFrontRight, ShedPlanCalculator.calculate(wideFrontRight), WallFace.FRONT)
+                .windowXs())
+        .isEqualTo(List.of(60));
+    assertThat(
+            WallFrameSpec.forFace(
+                    wideFrontRight, ShedPlanCalculator.calculate(wideFrontRight), WallFace.BACK)
+                .doubleDoor())
+        .isFalse();
+  }
+
   private static ShedParameters params(
       String roofType,
       String fallDir,

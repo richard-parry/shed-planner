@@ -5,6 +5,8 @@ import com.shedplanner.planner.domain.ShedProject;
 import com.shedplanner.planner.dto.CreateProjectRequest;
 import com.shedplanner.planner.dto.DiyChecklistDto;
 import com.shedplanner.planner.dto.ProjectDetailDto;
+import com.shedplanner.planner.dto.ProjectPreviewDto;
+import com.shedplanner.planner.dto.ProjectPreviewRequest;
 import com.shedplanner.planner.dto.ProjectSummaryDto;
 import com.shedplanner.planner.dto.UpdateChecklistItemRequest;
 import com.shedplanner.planner.repository.ProjectChecklistStateRepository;
@@ -45,6 +47,11 @@ public class ProjectService {
             .findByIdAndOwnerId(id, ownerId)
             .orElseThrow(() -> new ProjectNotFoundException("Project not found: " + id));
     return projectMapper.toDetail(project, findCompletedChecklistKeys(id, ownerId));
+  }
+
+  @Transactional(readOnly = true)
+  public ProjectPreviewDto previewProject(ProjectPreviewRequest request) {
+    return ProjectPreviewBuilder.buildPreview(basePlanGenerator, request);
   }
 
   @Transactional

@@ -11,8 +11,12 @@ import com.shedplanner.planner.domain.BuildStage;
 import com.shedplanner.planner.domain.CatalogMaterial;
 import com.shedplanner.planner.domain.ShedProject;
 import com.shedplanner.planner.domain.StageDiagram;
+import com.shedplanner.planner.dto.PreviewCostCategoryDto;
 import com.shedplanner.planner.repository.CatalogMaterialRepository;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
@@ -33,6 +37,10 @@ public class BasePlanGenerator {
   private final CatalogMaterialRepository catalogMaterialRepository;
 
   public void populateStarterPlan(ShedProject project) {
+    populateStarterPlanWithBreakdown(project);
+  }
+
+  public List<PreviewCostCategoryDto> populateStarterPlanWithBreakdown(ShedProject project) {
     ShedParameters params = ShedParameters.fromProject(project);
     ShedCalculationResult calc = ShedPlanCalculator.calculate(params);
     Map<String, CatalogMaterial> catalog =
@@ -44,11 +52,19 @@ public class BasePlanGenerator {
     project.setFrontViewSvg(ShedElevationSvgBuilder.buildFrontViewSvg(params, calc));
     project.setSideViewSvg(ShedElevationSvgBuilder.buildSideViewSvg(params, calc));
 
-    BuildStage foundation = buildFoundationStage(project, params, calc, catalog);
-    BuildStage floor = buildFloorStage(project, params, calc, catalog);
-    BuildStage walls = buildWallStage(project, params, calc, catalog);
-    BuildStage roof = buildRoofStage(project, params, calc, catalog);
-    BuildStage cladding = buildCladdingStage(project, params, calc, catalog);
+    List<PreviewCostCategoryDto> breakdown = new ArrayList<>(5);
+    BuildStage foundation = buildFoundationStage(project, params, calc, catalog, breakdown);
+    BuildStage floor = buildFloorStage(project, params, calc, catalog, breakdown);
+    BuildStage walls = buildWallStage(project, params, calc, catalog, breakdown);
+    BuildStage roof = buildRoofStage(project, params, calc, catalog, breakdown);
+    BigDecimal screwCost =
+        addItem(
+            project,
+            null,
+            catalog,
+            KEY_STRUCTURAL_SCREWS,
+            BigDecimal.valueOf(calc.structuralScrewBoxes()));
+    BuildStage cladding = buildCladdingStage(project, params, calc, catalog, breakdown, screwCost);
 
     project.addStage(foundation);
     project.addStage(floor);
@@ -56,84 +72,96 @@ public class BasePlanGenerator {
     project.addStage(roof);
     project.addStage(cladding);
 
-    addItem(
-        project,
-        null,
-        catalog,
-        KEY_STRUCTURAL_SCREWS,
-        BigDecimal.valueOf(calc.structuralScrewBoxes()));
     long halfBoxes = Math.max(1, calc.structuralScrewBoxes() / 2);
     long remaining = Math.max(1, calc.structuralScrewBoxes() - halfBoxes);
     walls.addMaterial(
         toStageMaterial(catalog, KEY_STRUCTURAL_SCREWS, BigDecimal.valueOf(halfBoxes)));
     roof.addMaterial(
         toStageMaterial(catalog, KEY_STRUCTURAL_SCREWS, BigDecimal.valueOf(remaining)));
+    return List.copyOf(breakdown);
   }
 
   private BuildStage buildFoundationStage(
       ShedProject project,
       ShedParameters params,
       ShedCalculationResult calc,
-      Map<String, CatalogMaterial> catalog) {
-    BuildStage stage;
+      Map<String, CatalogMaterial> catalog,
+      List<PreviewCostCategoryDto> breakdown) {
+    BuildStage stage =
+        new BuildStage(
+            1,
+            "Foundation & Base",
+            StageInstructionBuilder.buildFoundationInstructions(params, calc));
+    BigDecimal cost = BigDecimal.ZERO;
     if (params.isSolidBase()) {
-      stage =
-          new BuildStage(
-              1,
-              "Foundation & Base",
-              StageInstructionBuilder.buildFoundationInstructions(params, calc));
-      addSolidBaseMaterials(project, stage, params, calc, catalog);
+      cost = cost.add(addSolidBaseMaterials(project, stage, params, calc, catalog));
     } else if (params.usesQuickJack() && calc.quickJackSpec() != null) {
-      stage =
-          new BuildStage(
-              1,
-              "Foundation & Base",
-              StageInstructionBuilder.buildFoundationInstructions(params, calc));
       ShedCalculationResult.QuickJackSpec spec = calc.quickJackSpec();
-      addItem(
-          project,
-          stage,
-          catalog,
-          QuickJackPlanCalculator.KEY_PILE,
-          BigDecimal.valueOf(spec.totalJacks()));
-      addItem(project, stage, catalog, spec.basePlateKey(), BigDecimal.valueOf(spec.totalJacks()));
-      addItem(
-          project,
-          stage,
-          catalog,
-          QuickJackPlanCalculator.KEY_CORNER_BRACKET,
-          BigDecimal.valueOf(spec.cornerBrackets()));
+      cost =
+          cost.add(
+              addItem(
+                  project,
+                  stage,
+                  catalog,
+                  QuickJackPlanCalculator.KEY_PILE,
+                  BigDecimal.valueOf(spec.totalJacks())));
+      cost =
+          cost.add(
+              addItem(
+                  project,
+                  stage,
+                  catalog,
+                  spec.basePlateKey(),
+                  BigDecimal.valueOf(spec.totalJacks())));
+      cost =
+          cost.add(
+              addItem(
+                  project,
+                  stage,
+                  catalog,
+                  QuickJackPlanCalculator.KEY_CORNER_BRACKET,
+                  BigDecimal.valueOf(spec.cornerBrackets())));
       if (spec.tBrackets() > 0) {
-        addItem(
-            project,
-            stage,
-            catalog,
-            QuickJackPlanCalculator.KEY_T_BRACKET,
-            BigDecimal.valueOf(spec.tBrackets()));
+        cost =
+            cost.add(
+                addItem(
+                    project,
+                    stage,
+                    catalog,
+                    QuickJackPlanCalculator.KEY_T_BRACKET,
+                    BigDecimal.valueOf(spec.tBrackets())));
       }
       if (spec.crossBrackets() > 0) {
-        addItem(
-            project,
-            stage,
-            catalog,
-            QuickJackPlanCalculator.KEY_CROSS_BRACKET,
-            BigDecimal.valueOf(spec.crossBrackets()));
+        cost =
+            cost.add(
+                addItem(
+                    project,
+                    stage,
+                    catalog,
+                    QuickJackPlanCalculator.KEY_CROSS_BRACKET,
+                    BigDecimal.valueOf(spec.crossBrackets())));
       }
     } else {
-      stage =
-          new BuildStage(
-              1,
-              "Foundation & Base",
-              StageInstructionBuilder.buildFoundationInstructions(params, calc));
       String supportKey = params.usesGroundScrews() ? "ground_screw" : "foundation_pillar";
-      addItem(project, stage, catalog, supportKey, BigDecimal.valueOf(calc.activeGroundSupports()));
-      addItem(
-          project,
-          stage,
-          catalog,
-          "bearer_timber_100x100",
-          BigDecimal.valueOf(calc.bearerLinearMeters()));
+      cost =
+          cost.add(
+              addItem(
+                  project,
+                  stage,
+                  catalog,
+                  supportKey,
+                  BigDecimal.valueOf(calc.activeGroundSupports())));
+      cost =
+          cost.add(
+              addItem(
+                  project,
+                  stage,
+                  catalog,
+                  "bearer_timber_100x100",
+                  BigDecimal.valueOf(calc.bearerLinearMeters())));
     }
+    breakdown.add(
+        new PreviewCostCategoryDto("Foundation & Base", cost.setScale(2, RoundingMode.HALF_UP)));
     stage.addDiagram(
         new StageDiagram(
             "Foundation & Support Layout",
@@ -142,7 +170,7 @@ public class BasePlanGenerator {
     return stage;
   }
 
-  private void addSolidBaseMaterials(
+  private BigDecimal addSolidBaseMaterials(
       ShedProject project,
       BuildStage stage,
       ShedParameters params,
@@ -151,57 +179,93 @@ public class BasePlanGenerator {
     String lowerBase = params.baseMaterial().toLowerCase(Locale.ROOT);
     double area = calc.floorAreaM2();
     BigDecimal subbaseTonnes = roundUpQuarter(area * 0.10 * 2.0);
+    BigDecimal cost = BigDecimal.ZERO;
     if (lowerBase.contains("concrete")) {
-      addItem(project, stage, catalog, "concrete_mix", roundUpQuarter(area * 0.10));
-      addItem(project, stage, catalog, KEY_MOT_SUBBASE, subbaseTonnes);
+      cost =
+          cost.add(addItem(project, stage, catalog, "concrete_mix", roundUpQuarter(area * 0.10)));
+      cost = cost.add(addItem(project, stage, catalog, KEY_MOT_SUBBASE, subbaseTonnes));
     } else if (lowerBase.contains("grid")) {
-      addItem(
-          project,
-          stage,
-          catalog,
-          "plastic_grid_500",
-          BigDecimal.valueOf((long) Math.ceil(area / 0.25)));
-      addItem(project, stage, catalog, "pea_gravel", roundUpQuarter(area * 0.05 * 1.6));
-      addItem(project, stage, catalog, KEY_MOT_SUBBASE, subbaseTonnes);
+      cost =
+          cost.add(
+              addItem(
+                  project,
+                  stage,
+                  catalog,
+                  "plastic_grid_500",
+                  BigDecimal.valueOf((long) Math.ceil(area / 0.25))));
+      cost =
+          cost.add(
+              addItem(project, stage, catalog, "pea_gravel", roundUpQuarter(area * 0.05 * 1.6)));
+      cost = cost.add(addItem(project, stage, catalog, KEY_MOT_SUBBASE, subbaseTonnes));
     } else if (lowerBase.contains("gravel")) {
-      addItem(project, stage, catalog, "pea_gravel", roundUpQuarter(area * 0.08 * 1.6));
-      addItem(project, stage, catalog, KEY_MOT_SUBBASE, subbaseTonnes);
+      cost =
+          cost.add(
+              addItem(project, stage, catalog, "pea_gravel", roundUpQuarter(area * 0.08 * 1.6)));
+      cost = cost.add(addItem(project, stage, catalog, KEY_MOT_SUBBASE, subbaseTonnes));
     } else {
-      addItem(
-          project,
-          stage,
-          catalog,
-          "paving_slab_600",
-          BigDecimal.valueOf((long) Math.ceil(area / 0.36)));
-      addItem(project, stage, catalog, "sharp_sand", roundUpQuarter(area * 0.04 * 1.6));
-      addItem(project, stage, catalog, KEY_MOT_SUBBASE, subbaseTonnes);
+      cost =
+          cost.add(
+              addItem(
+                  project,
+                  stage,
+                  catalog,
+                  "paving_slab_600",
+                  BigDecimal.valueOf((long) Math.ceil(area / 0.36))));
+      cost =
+          cost.add(
+              addItem(project, stage, catalog, "sharp_sand", roundUpQuarter(area * 0.04 * 1.6)));
+      cost = cost.add(addItem(project, stage, catalog, KEY_MOT_SUBBASE, subbaseTonnes));
     }
-    addItem(project, stage, catalog, "dpc_roll", BigDecimal.ONE);
+    return cost.add(addItem(project, stage, catalog, "dpc_roll", BigDecimal.ONE));
   }
 
   private BuildStage buildFloorStage(
       ShedProject project,
       ShedParameters params,
       ShedCalculationResult calc,
-      Map<String, CatalogMaterial> catalog) {
+      Map<String, CatalogMaterial> catalog,
+      List<PreviewCostCategoryDto> breakdown) {
     BuildStage stage =
         new BuildStage(
             2,
             "Floor Framing & Decking",
             StageInstructionBuilder.buildFloorInstructions(params, calc));
-    addItem(
-        project,
-        stage,
-        catalog,
-        calc.selectedFloorOption().section().materialKey(),
-        BigDecimal.valueOf(calc.floorJoistLinearMeters()));
-    addItem(project, stage, catalog, "joist_hangers", BigDecimal.valueOf(calc.joistHangerCount()));
+    BigDecimal cost =
+        addItem(
+            project,
+            stage,
+            catalog,
+            calc.selectedFloorOption().section().materialKey(),
+            BigDecimal.valueOf(calc.floorJoistLinearMeters()));
+    cost =
+        cost.add(
+            addItem(
+                project,
+                stage,
+                catalog,
+                "joist_hangers",
+                BigDecimal.valueOf(calc.joistHangerCount())));
     if (params.usesFlooringBoards22mm()) {
-      addItem(
-          project, stage, catalog, "flooring_22mm", BigDecimal.valueOf(calc.flooring22Boards()));
+      cost =
+          cost.add(
+              addItem(
+                  project,
+                  stage,
+                  catalog,
+                  "flooring_22mm",
+                  BigDecimal.valueOf(calc.flooring22Boards())));
     } else {
-      addItem(project, stage, catalog, "osb3_18mm", BigDecimal.valueOf(calc.osb18FloorSheets()));
+      cost =
+          cost.add(
+              addItem(
+                  project,
+                  stage,
+                  catalog,
+                  "osb3_18mm",
+                  BigDecimal.valueOf(calc.osb18FloorSheets())));
     }
+    breakdown.add(
+        new PreviewCostCategoryDto("Floor & Decking", cost.setScale(2, RoundingMode.HALF_UP)));
     stage.addDiagram(
         new StageDiagram(
             "Floor Joist & Decking Plan",
@@ -214,22 +278,36 @@ public class BasePlanGenerator {
       ShedProject project,
       ShedParameters params,
       ShedCalculationResult calc,
-      Map<String, CatalogMaterial> catalog) {
+      Map<String, CatalogMaterial> catalog,
+      List<PreviewCostCategoryDto> breakdown) {
     BuildStage stage =
         new BuildStage(
             3,
             "Wall Framing & 9mm OSB Sheathing",
             StageInstructionBuilder.buildWallInstructions(params, calc));
-    addItem(
-        project,
-        stage,
-        catalog,
-        calc.wallStudSection().materialKey(),
-        BigDecimal.valueOf(calc.wallTimberLinearMeters()));
-    addItem(project, stage, catalog, "osb3_9mm", BigDecimal.valueOf(calc.osb9WallSheets()));
+    BigDecimal cost =
+        addItem(
+            project,
+            stage,
+            catalog,
+            calc.wallStudSection().materialKey(),
+            BigDecimal.valueOf(calc.wallTimberLinearMeters()));
+    cost =
+        cost.add(
+            addItem(
+                project, stage, catalog, "osb3_9mm", BigDecimal.valueOf(calc.osb9WallSheets())));
     if (calc.windowCount() > 0) {
-      addItem(project, stage, catalog, "shed_window_600", BigDecimal.valueOf(calc.windowCount()));
+      cost =
+          cost.add(
+              addItem(
+                  project,
+                  stage,
+                  catalog,
+                  "shed_window_600",
+                  BigDecimal.valueOf(calc.windowCount())));
     }
+    breakdown.add(
+        new PreviewCostCategoryDto("Walls & Openings", cost.setScale(2, RoundingMode.HALF_UP)));
     stage.addDiagram(
         new StageDiagram(
             WallFace.FRONT.diagramTitle(),
@@ -250,6 +328,16 @@ public class BasePlanGenerator {
             WallFace.RIGHT_SIDE.diagramTitle(),
             FORMAT_SVG,
             ShedDiagramBuilder.buildWallFramingSvg(params, calc, WallFace.RIGHT_SIDE)));
+    stage.addDiagram(
+        new StageDiagram(
+            "Door Opening & Ledged Door Construction",
+            FORMAT_SVG,
+            OpeningsDiagramBuilder.buildDoorConstructionSvg(params, calc)));
+    stage.addDiagram(
+        new StageDiagram(
+            "Window Opening & Timber Frame Detail",
+            FORMAT_SVG,
+            OpeningsDiagramBuilder.buildWindowFrameSvg(params, calc)));
     return stage;
   }
 
@@ -257,31 +345,81 @@ public class BasePlanGenerator {
       ShedProject project,
       ShedParameters params,
       ShedCalculationResult calc,
-      Map<String, CatalogMaterial> catalog) {
+      Map<String, CatalogMaterial> catalog,
+      List<PreviewCostCategoryDto> breakdown) {
     BuildStage stage =
         new BuildStage(
             4,
             "Roof Structure, 18mm OSB Decking & Weatherproofing",
             StageInstructionBuilder.buildRoofInstructions(params, calc));
-    addItem(
-        project,
-        stage,
-        catalog,
-        calc.rafterSection().materialKey(),
-        BigDecimal.valueOf(calc.roofTimberLinearMeters()));
-    addItem(project, stage, catalog, "osb3_18mm", BigDecimal.valueOf(calc.osb18RoofSheets()));
-    addItem(
-        project,
-        stage,
-        catalog,
-        calc.roofCoveringKey(),
-        BigDecimal.valueOf(calc.roofCoveringQuantity()));
-    addItem(project, stage, catalog, "roof_consumables", BigDecimal.ONE);
+    BigDecimal cost =
+        addItem(
+            project,
+            stage,
+            catalog,
+            calc.rafterSection().materialKey(),
+            BigDecimal.valueOf(calc.roofTimberLinearMeters()));
+    cost =
+        cost.add(
+            addItem(
+                project, stage, catalog, "osb3_18mm", BigDecimal.valueOf(calc.osb18RoofSheets())));
+    cost =
+        cost.add(
+            addItem(
+                project,
+                stage,
+                catalog,
+                calc.roofCoveringKey(),
+                BigDecimal.valueOf(calc.roofCoveringQuantity())));
+    cost = cost.add(addItem(project, stage, catalog, "roof_consumables", BigDecimal.ONE));
+    breakdown.add(
+        new PreviewCostCategoryDto(
+            "Roof & Weatherproofing", cost.setScale(2, RoundingMode.HALF_UP)));
     stage.addDiagram(
         new StageDiagram(
             "Roof Profile & Framing",
             FORMAT_SVG,
             ShedDiagramBuilder.buildRoofProfileSvg(params, calc)));
+    String lowerRoof = params.roofType().toLowerCase(Locale.ROOT);
+    if (lowerRoof.contains("barn") || lowerRoof.contains("gambrel")) {
+      stage.addDiagram(
+          new StageDiagram(
+              "Barn (Gambrel) Truss Jig & Assembly",
+              FORMAT_SVG,
+              RoofTrussDiagramBuilder.buildGambrelTrussSvg(params, calc)));
+      stage.addDiagram(
+          new StageDiagram(
+              "Gambrel Knuckle & Peak Gusset Joint Detail",
+              FORMAT_SVG,
+              RoofTrussDiagramBuilder.buildGambrelJointDetailSvg(params, calc)));
+      stage.addDiagram(
+          new StageDiagram(
+              "Roof Truss Spacing & Bracing Plan",
+              FORMAT_SVG,
+              RoofTrussDiagramBuilder.buildRoofLayoutPlanSvg(params, calc)));
+    } else if (params.isFlatRoof() || lowerRoof.contains("pent") || lowerRoof.contains("lean")) {
+      stage.addDiagram(
+          new StageDiagram(
+              "Birdsmouth Notch & Eaves Seat Detail",
+              FORMAT_SVG,
+              RoofTrussDiagramBuilder.buildBirdsmouthDetailSvg(params, calc)));
+    } else {
+      stage.addDiagram(
+          new StageDiagram(
+              "Apex Truss Assembly & Gusset Detail",
+              FORMAT_SVG,
+              RoofTrussDiagramBuilder.buildApexTrussSvg(params, calc)));
+      stage.addDiagram(
+          new StageDiagram(
+              "Birdsmouth Notch & Eaves Seat Detail",
+              FORMAT_SVG,
+              RoofTrussDiagramBuilder.buildBirdsmouthDetailSvg(params, calc)));
+      stage.addDiagram(
+          new StageDiagram(
+              "Roof Truss Spacing & Bracing Plan",
+              FORMAT_SVG,
+              RoofTrussDiagramBuilder.buildRoofLayoutPlanSvg(params, calc)));
+    }
     return stage;
   }
 
@@ -289,26 +427,40 @@ public class BasePlanGenerator {
       ShedProject project,
       ShedParameters params,
       ShedCalculationResult calc,
-      Map<String, CatalogMaterial> catalog) {
+      Map<String, CatalogMaterial> catalog,
+      List<PreviewCostCategoryDto> breakdown,
+      BigDecimal structuralScrewCost) {
     BuildStage stage =
         new BuildStage(
             5,
             "Breather Membrane & Exterior Cladding",
             StageInstructionBuilder.buildCladdingInstructions(params, calc));
-    addItem(
-        project,
-        stage,
-        catalog,
-        "breather_membrane",
-        BigDecimal.valueOf(calc.breatherMembraneRolls()));
-    addItem(
-        project,
-        stage,
-        catalog,
-        resolveCladdingKey(params.cladding()),
-        BigDecimal.valueOf(calc.claddingAreaM2()));
-    addItem(
-        project, stage, catalog, "cladding_nails", BigDecimal.valueOf(calc.claddingNailPacks()));
+    BigDecimal cost =
+        addItem(
+            project,
+            stage,
+            catalog,
+            "breather_membrane",
+            BigDecimal.valueOf(calc.breatherMembraneRolls()));
+    cost =
+        cost.add(
+            addItem(
+                project,
+                stage,
+                catalog,
+                resolveCladdingKey(params.cladding()),
+                BigDecimal.valueOf(calc.claddingAreaM2())));
+    cost =
+        cost.add(
+            addItem(
+                project,
+                stage,
+                catalog,
+                "cladding_nails",
+                BigDecimal.valueOf(calc.claddingNailPacks())));
+    cost = cost.add(structuralScrewCost);
+    breakdown.add(
+        new PreviewCostCategoryDto("Cladding & Fixings", cost.setScale(2, RoundingMode.HALF_UP)));
     stage.addDiagram(
         new StageDiagram(
             "Wall Build-Up & Cladding Section",

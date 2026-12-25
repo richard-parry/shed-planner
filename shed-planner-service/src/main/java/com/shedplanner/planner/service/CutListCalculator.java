@@ -15,8 +15,6 @@ import java.util.Locale;
 /** Produces an itemized cut list covering framing timber, noggins, sheathing, and rafters. */
 final class CutListCalculator {
 
-  private static final int DOOR_ROUGH_HEIGHT_MM = 1900;
-  private static final int DOOR_ROUGH_WIDTH_MM = 850;
   private static final String STAGE_BASE = "Stage 1: Base";
   private static final String STAGE_FLOOR = "Stage 2: Floor";
   private static final String STAGE_WALLS = "Stage 3: Walls";
@@ -193,53 +191,7 @@ final class CutListCalculator {
       }
     }
 
-    int jackLen = Math.min(DOOR_ROUGH_HEIGHT_MM, ws.lowStudCutMm());
-    int headerLen = DOOR_ROUGH_WIDTH_MM + 2 * studThickness;
-    items.add(
-        new CutListItemDto(
-            STAGE_WALLS,
-            "Door Jack Studs",
-            studLabel,
-            2,
-            jackLen + MILLIMETRE_UNIT,
-            FULL_STOCK_LABEL,
-            "Supports door lintel header on "
-                + params.doorPlacement()
-                + " (approx. 850mm opening)."));
-    items.add(
-        new CutListItemDto(
-            STAGE_WALLS,
-            "Door Header / Lintel",
-            studLabel,
-            1,
-            headerLen + MILLIMETRE_UNIT,
-            FULL_STOCK_LABEL,
-            "Doubled header over rough doorway opening."));
-    if (calc.windowCount() > 0) {
-      int winHeaderLen = WallPlanCalculator.WINDOW_OPENING_WIDTH_MM + 2 * studThickness;
-      items.add(
-          new CutListItemDto(
-              STAGE_WALLS,
-              "Window Headers & Sills",
-              studLabel,
-              calc.windowCount() * 2,
-              winHeaderLen + "mm / " + WallPlanCalculator.WINDOW_OPENING_WIDTH_MM + MILLIMETRE_UNIT,
-              FULL_STOCK_LABEL,
-              "Frames "
-                  + calc.windowCount()
-                  + "x 600x600mm glazed window opening(s) on "
-                  + WallFrameSpec.describeWindowPlacement(params)
-                  + "."));
-      items.add(
-          new CutListItemDto(
-              STAGE_WALLS,
-              "Window Trimmer Studs",
-              studLabel,
-              calc.windowCount() * 2,
-              WallPlanCalculator.WINDOW_OPENING_HEIGHT_MM + MILLIMETRE_UNIT,
-              FULL_STOCK_LABEL,
-              "Vertical side trimmers for window opening(s)."));
-    }
+    OpeningsCutListSupport.addItems(items, params, calc, studLabel, studThickness, ws);
     items.add(
         new CutListItemDto(
             STAGE_WALLS,
@@ -544,6 +496,15 @@ final class CutListCalculator {
             formatRunPieces(splitRunToStock((int) Math.round(widthMm * 0.75))),
             FULL_STOCK_LABEL,
             "Prevents spread at knuckle joints."));
+    items.add(
+        new CutListItemDto(
+            STAGE_ROOF,
+            "Truss Gusset Plates",
+            "12–18mm OSB/Ply Gussets",
+            pairs * 6,
+            "350x200mm (12–18mm OSB/Ply)",
+            "Roof sheathing offcuts (18mm OSB3)",
+            "6 per truss (both faces of 2 knuckles + 1 peak); glue & fix min. 6 fasteners/leg."));
   }
 
   private static void addApexRoofItems(
@@ -582,6 +543,15 @@ final class CutListCalculator {
             formatRunPieces(splitRunToStock(widthMm)),
             FULL_STOCK_LABEL,
             "Stops opposing walls spreading under roof load."));
+    items.add(
+        new CutListItemDto(
+            STAGE_ROOF,
+            "Truss Gusset Plates",
+            "12–18mm OSB/Ply Gussets",
+            pairs * 2,
+            "350x180mm (12–18mm OSB/Ply)",
+            "Roof sheathing offcuts (18mm OSB3)",
+            "2 per truss (both faces of peak); glue & screw/nail."));
   }
 
   private static String formatNogginSource(TimberFramePlan plan) {

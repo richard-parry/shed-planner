@@ -3,6 +3,8 @@ package com.shedplanner.planner.controller;
 import com.shedplanner.planner.dto.CreateProjectRequest;
 import com.shedplanner.planner.dto.DiyChecklistDto;
 import com.shedplanner.planner.dto.ProjectDetailDto;
+import com.shedplanner.planner.dto.ProjectPreviewDto;
+import com.shedplanner.planner.dto.ProjectPreviewRequest;
 import com.shedplanner.planner.dto.ProjectSummaryDto;
 import com.shedplanner.planner.dto.UpdateChecklistItemRequest;
 import com.shedplanner.planner.security.AuthenticatedUser;
@@ -33,6 +35,12 @@ public class ProjectController {
   public ResponseEntity<List<ProjectSummaryDto>> listProjects(
       @AuthenticationPrincipal AuthenticatedUser user) {
     return ResponseEntity.ok(projectService.listProjectsForUser(user.userId()));
+  }
+
+  @PostMapping("/preview")
+  public ResponseEntity<ProjectPreviewDto> previewProject(
+      @Valid @RequestBody ProjectPreviewRequest request) {
+    return ResponseEntity.ok(projectService.previewProject(request));
   }
 
   @PostMapping

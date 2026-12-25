@@ -89,5 +89,26 @@ class ShedVisualPromptBuilderTest {
         ShedVisualPromptBuilder.buildViewPrompt(
             project, flatWin, "Garden", ShedVisualPromptBuilder.geminiViews().get(3));
     assertThat(interiorTowardDoor).contains("looking back toward the open entrance doorway");
+
+    ShedParameters doubleDoor =
+        new ShedParameters(
+            2.4,
+            3.0,
+            2.2,
+            "Paving Slabs",
+            "Apex Roof",
+            "Tongue and Groove",
+            "Felt",
+            400,
+            "18mm OSB",
+            "Deeper Timber Joists",
+            "Width",
+            "Front Center",
+            false,
+            "Width",
+            "",
+            "Double");
+    assertThat(ShedVisualPromptBuilder.buildPrompt(project, doubleDoor, "Garden"))
+        .contains("double timber ledged-and-braced shed doors positioned on the Front Center");
   }
 }

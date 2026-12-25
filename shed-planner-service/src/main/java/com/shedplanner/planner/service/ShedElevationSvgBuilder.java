@@ -269,23 +269,7 @@ final class ShedElevationSvgBuilder {
     int doorX = positions.doorX();
     int winX = positions.winX();
     if (doorX >= 0) {
-      svg.append(RECT_OPEN)
-          .append(doorX)
-          .append(
-              "' y='68' width='38' height='44' fill='#8d5b34' stroke='#3e2715'"
-                  + " stroke-width='1.5'/>")
-          .append(LINE_OPEN)
-          .append(doorX + 4)
-          .append("' y1='72' x2='")
-          .append(doorX + 34)
-          .append("' y2='108' stroke='#5a3a1e' stroke-width='1.2'/>")
-          .append(LINE_OPEN)
-          .append(doorX + 34)
-          .append("' y1='72' x2='")
-          .append(doorX + 4)
-          .append("' y2='90' stroke='#5a3a1e' stroke-width='1.2'/><circle cx='")
-          .append(doorX + 32)
-          .append("' cy='90' r='2' fill='#e2e8f0'/>");
+      OpeningsDiagramBuilder.appendElevationDoor(svg, doorX, positions.doubleDoor());
     }
     if (winX >= 0) {
       svg.append(RECT_OPEN)

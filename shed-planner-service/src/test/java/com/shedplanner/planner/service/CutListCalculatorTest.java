@@ -190,7 +190,14 @@ class CutListCalculatorTest {
     assertThat(apexCutList)
         .extracting(CutListItemDto::component)
         .doesNotContain("Bearer Beams", "High Wall Studs (Tall Side)")
-        .contains("Wall Studs", "Apex Rafters", "Ridge Board", "Ceiling / Eaves Ties");
+        .contains(
+            "Wall Studs",
+            "Apex Rafters",
+            "Ridge Board",
+            "Ceiling / Eaves Ties",
+            "Truss Gusset Plates");
+    assertThat(findItem(apexCutList, "Truss Gusset Plates").cutDimensions())
+        .isEqualTo("350x180mm (12–18mm OSB/Ply)");
     SheetMaterialPlan roofPlan = apexCalc.roofSheathingPlan();
     assertThat(roofPlan.purchasedAreaM2()).isGreaterThan(roofPlan.netCoveredAreaM2());
 
@@ -210,7 +217,15 @@ class CutListCalculatorTest {
     List<CutListItemDto> barnCutList = CutListCalculator.buildCutList(barn, barnCalc);
     assertThat(barnCutList)
         .extracting(CutListItemDto::component)
-        .contains("Lower Gambrel Rafters", "Upper Gambrel Rafters", "Ridge Board", "Collar Ties");
+        .contains(
+            "Lower Gambrel Rafters",
+            "Upper Gambrel Rafters",
+            "Ridge Board",
+            "Collar Ties",
+            "Truss Gusset Plates");
+    assertThat(findItem(barnCutList, "Truss Gusset Plates").cutDimensions())
+        .isEqualTo("350x200mm (12–18mm OSB/Ply)");
+    assertThat(findItem(barnCutList, "Truss Gusset Plates").notes()).contains("6 per truss");
 
     ShedParameters flatLengthWin =
         new ShedParameters(
@@ -267,6 +282,32 @@ class CutListCalculatorTest {
         .doesNotContain("Bearer Beams");
     assertThat(findItem(qjCutList, "QuickJack Pro Steel Frame Brackets").cutDimensions())
         .isEqualTo("4 Corner / 6 T / 2 Cross");
+
+    ShedParameters doubleDoor =
+        new ShedParameters(
+            2.4,
+            3.0,
+            2.2,
+            "Paving Slabs",
+            "Apex Roof",
+            "Tongue and Groove",
+            "Felt",
+            400,
+            "18mm OSB",
+            "Deeper Timber Joists",
+            "Width",
+            "Front Center",
+            true,
+            "Width",
+            "Front",
+            "Double");
+    List<CutListItemDto> ddCutList =
+        CutListCalculator.buildCutList(doubleDoor, ShedPlanCalculator.calculate(doubleDoor));
+    CutListItemDto ddHeader = findItem(ddCutList, "Door Header / Lintel");
+    assertThat(ddHeader.quantity()).isEqualTo(2);
+    assertThat(ddHeader.cutDimensions()).isEqualTo("1594mm");
+    assertThat(findItem(ddCutList, "Door Ledges & Z-Braces").quantity()).isEqualTo(10);
+    assertThat(findItem(ddCutList, "Window Timber Frame & Drip Sill").quantity()).isEqualTo(1);
   }
 
   private static CutListItemDto findItem(List<CutListItemDto> items, String component) {

@@ -88,16 +88,19 @@ enum ElevationSlope {
 
   private static OpeningPositions resolveFrontOpenings(ShedParameters params) {
     boolean hasWin = WallFrameSpec.windowCountForFace(params, WallFace.FRONT) > 0;
+    if (!params.isDoorOnFront()) {
+      return new OpeningPositions(-1, hasWin ? 120 : -1, false);
+    }
+    boolean dbl = params.isDoubleDoor();
     if (params.isDoorFrontLeft()) {
-      return new OpeningPositions(78, hasWin ? 148 : -1);
+      return opening(dbl, 72, 162, 78, 148, hasWin);
     }
     if (params.isDoorFrontRight()) {
-      return new OpeningPositions(164, hasWin ? 86 : -1);
+      return opening(dbl, 148, 74, 164, 86, hasWin);
     }
-    if (params.isDoorOnFront()) {
-      return new OpeningPositions(121, hasWin ? 74 : -1);
-    }
-    return new OpeningPositions(-1, hasWin ? 120 : -1);
+    return dbl
+        ? new OpeningPositions(hasWin ? 122 : 110, hasWin ? 72 : -1, true)
+        : new OpeningPositions(121, hasWin ? 74 : -1, false);
   }
 
   private static OpeningPositions resolveSideOpenings(ShedParameters params) {
@@ -105,10 +108,19 @@ enum ElevationSlope {
     boolean hasWin = WallFrameSpec.windowCountForFace(params, sideFace) > 0;
     boolean hasDoor =
         sideFace == WallFace.LEFT_SIDE ? params.isDoorOnLeftSide() : params.isDoorOnRightSide();
-    if (hasDoor) {
-      return new OpeningPositions(hasWin ? 84 : 121, hasWin ? 146 : -1);
+    if (!hasDoor) {
+      return new OpeningPositions(-1, hasWin ? 120 : -1, false);
     }
-    return new OpeningPositions(-1, hasWin ? 120 : -1);
+    boolean dbl = params.isDoubleDoor();
+    int doorX = dbl ? (hasWin ? 74 : 110) : hasWin ? 84 : 121;
+    int winX = hasWin ? (dbl ? 154 : 146) : -1;
+    return new OpeningPositions(doorX, winX, dbl);
+  }
+
+  private static OpeningPositions opening(
+      boolean dbl, int dblDoorX, int dblWinX, int singleDoorX, int singleWinX, boolean hasWin) {
+    int winX = hasWin ? (dbl ? dblWinX : singleWinX) : -1;
+    return new OpeningPositions(dbl ? dblDoorX : singleDoorX, winX, dbl);
   }
 
   private static WallFace visibleSideFace(ShedParameters params) {
@@ -124,7 +136,7 @@ enum ElevationSlope {
     return leftOnlyWin ? WallFace.LEFT_SIDE : WallFace.RIGHT_SIDE;
   }
 
-  record OpeningPositions(int doorX, int winX) {}
+  record OpeningPositions(int doorX, int winX, boolean doubleDoor) {}
 
   static String claddingFill(String cladding) {
     String lower = cladding.toLowerCase(Locale.ROOT);

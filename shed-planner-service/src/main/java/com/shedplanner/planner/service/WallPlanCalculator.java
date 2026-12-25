@@ -15,8 +15,10 @@ final class WallPlanCalculator {
   private static final double STANDARD_WASTE_FACTOR = 1.10;
   private static final double FEATHER_BOARD_WASTE_FACTOR = 1.15;
   private static final double DOOR_OPENING_AREA_M2 = 0.85 * 1.90;
-  private static final int DOOR_ROUGH_HEIGHT_MM = 1900;
-  private static final int DOOR_ROUGH_WIDTH_MM = 850;
+  private static final double DOUBLE_DOOR_OPENING_AREA_M2 = 1.50 * 1.90;
+  static final int DOOR_ROUGH_HEIGHT_MM = 1900;
+  static final int SINGLE_DOOR_ROUGH_WIDTH_MM = 850;
+  static final int DOUBLE_DOOR_ROUGH_WIDTH_MM = 1500;
   static final int WINDOW_OPENING_WIDTH_MM = 600;
   static final int WINDOW_OPENING_HEIGHT_MM = 600;
   private static final double WINDOW_OPENING_AREA_M2 = 0.60 * 0.60;
@@ -24,6 +26,10 @@ final class WallPlanCalculator {
   private static final double CLADDING_NAILS_M2_PER_PACK = 25.0;
 
   private WallPlanCalculator() {}
+
+  static int doorRoughWidthMm(ShedParameters params) {
+    return params.isDoubleDoor() ? DOUBLE_DOOR_ROUGH_WIDTH_MM : SINGLE_DOOR_ROUGH_WIDTH_MM;
+  }
 
   static WallCalc computeWalls(
       ShedParameters params,
@@ -41,23 +47,16 @@ final class WallPlanCalculator {
 
     int taperedWallStuds = roof.slopeAlongLength() ? lengthWallStuds : widthWallStuds;
     WallHeightSpec heightSpec = computeWallHeightSpec(height, studSection, roof, taperedWallStuds);
+    boolean doubleDoor = params.isDoubleDoor();
     TimberFramePlan wallTimberPlan =
         computeWallTimberPlan(
-            studSection,
-            width,
-            length,
-            spacingMm,
-            spacingM,
-            lengthWallStuds,
-            widthWallStuds,
-            roof,
-            heightSpec,
-            windowCount);
+            params, studSection, lengthWallStuds, widthWallStuds, roof, heightSpec, windowCount);
 
     double perimeter = 2.0 * (width + length);
     double grossWallArea = perimeter * height + roof.gableExtraAreaM2();
+    double doorArea = doubleDoor ? DOUBLE_DOOR_OPENING_AREA_M2 : DOOR_OPENING_AREA_M2;
     double netWallArea =
-        Math.max(1.0, grossWallArea - DOOR_OPENING_AREA_M2 - windowCount * WINDOW_OPENING_AREA_M2);
+        Math.max(1.0, grossWallArea - doorArea - windowCount * WINDOW_OPENING_AREA_M2);
     int osb9Sheets =
         Math.max(1, (int) Math.ceil(netWallArea * STANDARD_WASTE_FACTOR / OSB_SHEET_AREA_M2));
 
@@ -105,16 +104,18 @@ final class WallPlanCalculator {
   }
 
   private static TimberFramePlan computeWallTimberPlan(
+      ShedParameters params,
       TimberSection studSection,
-      double width,
-      double length,
-      int spacingMm,
-      double spacingM,
       int lengthWallStuds,
       int widthWallStuds,
       RoofCalc roof,
       WallHeightSpec heightSpec,
       int windowCount) {
+    double width = params.widthMeters();
+    double length = params.lengthMeters();
+    int spacingMm = params.studSpacingMm();
+    double spacingM = spacingMm / 1000.0;
+    boolean doubleDoor = params.isDoubleDoor();
     List<Integer> cuts = new ArrayList<>();
     int endInnerWidth = Math.max(100, (int) Math.round(width * 1000.0) - 2 * studSection.depthMm());
     if (roof.isMonoPitch() && roof.slopeAlongLength()) {
@@ -141,7 +142,12 @@ final class WallPlanCalculator {
     int jackLen = Math.min(DOOR_ROUGH_HEIGHT_MM, heightSpec.lowStudCutMm());
     cuts.add(jackLen);
     cuts.add(jackLen);
-    cuts.add(DOOR_ROUGH_WIDTH_MM + 2 * studSection.thicknessMm());
+    int doorRoughWidth = doubleDoor ? DOUBLE_DOOR_ROUGH_WIDTH_MM : SINGLE_DOOR_ROUGH_WIDTH_MM;
+    int headerLen = doorRoughWidth + 2 * studSection.thicknessMm();
+    cuts.add(headerLen);
+    if (doubleDoor) {
+      cuts.add(headerLen);
+    }
     addWindowFramingCuts(cuts, windowCount, studSection.thicknessMm());
 
     double perimeter = 2.0 * (width + length);

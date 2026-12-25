@@ -335,10 +335,58 @@ class ShedElevationSvgBuilderTest {
         "rect x='84' y='68'");
     assertThat(ShedElevationSvgBuilder.buildSideViewSvg(flatLenFrontLen, flflCalc))
         .contains("rect x='146' y='70'");
+
+    ShedParameters doubleFront =
+        new ShedParameters(
+            2.4,
+            3.0,
+            2.2,
+            "Paving Slabs",
+            "Apex Roof",
+            "Tongue and Groove",
+            "Felt",
+            400,
+            "18mm OSB",
+            "Deeper Timber Joists",
+            "Width",
+            "Front Center",
+            true,
+            "Width",
+            "Front",
+            "Double");
+    ShedCalculationResult dfCalc = ShedPlanCalculator.calculate(doubleFront);
+    assertValid(
+        ShedElevationSvgBuilder.buildFrontViewSvg(doubleFront, dfCalc),
+        "rect x='122' y='68' width='60'",
+        "rect x='72' y='70'");
+
+    ShedParameters doubleSide =
+        new ShedParameters(
+            1.83,
+            2.44,
+            2.2,
+            "Paving Slabs",
+            "Apex Roof",
+            "Tongue and Groove",
+            "Felt",
+            400,
+            "18mm OSB",
+            "Deeper Timber Joists",
+            "Width",
+            "Left Side",
+            true,
+            "Width",
+            "Left Side",
+            "Double");
+    ShedCalculationResult dsCalc = ShedPlanCalculator.calculate(doubleSide);
+    assertValid(
+        ShedElevationSvgBuilder.buildSideViewSvg(doubleSide, dsCalc),
+        "rect x='74' y='68' width='60'",
+        "rect x='154' y='70'");
   }
 
   private void assertValid(String svg, String tokenA, String tokenB) {
     assertThat(svg).startsWith("<svg").endsWith("</svg>").contains(tokenA, tokenB);
-    assertThat(svg.length()).isLessThan(4000);
+    assertThat(svg.length()).isLessThan(32_000);
   }
 }

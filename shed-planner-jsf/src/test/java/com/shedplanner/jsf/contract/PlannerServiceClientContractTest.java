@@ -11,6 +11,8 @@ import com.shedplanner.jsf.dto.CreateProjectRequest;
 import com.shedplanner.jsf.dto.DiyChecklistDto;
 import com.shedplanner.jsf.dto.ProjectDetailDto;
 import com.shedplanner.jsf.dto.ProjectParameterDto;
+import com.shedplanner.jsf.dto.ProjectPreviewDto;
+import com.shedplanner.jsf.dto.ProjectPreviewRequest;
 import com.shedplanner.jsf.dto.ProjectSummaryDto;
 import com.shedplanner.jsf.dto.SupplierDto;
 import com.shedplanner.jsf.dto.UpdateChecklistItemRequest;
@@ -47,6 +49,29 @@ class PlannerServiceClientContractTest {
     assertThat(projects.get(0).name()).isEqualTo("Garden Tool Shed");
     assertThat(projects.get(0).frontViewSvg()).isEqualTo("<svg/>");
     assertThat(projects.get(0).sideViewSvg()).isEqualTo("<svg/>");
+
+    ProjectPreviewDto preview =
+        client.previewProject(
+            "valid-token",
+            new ProjectPreviewRequest(
+                List.of(
+                    new ProjectParameterDto("width", "2.4", "m"),
+                    new ProjectParameterDto("length", "3.0", "m"),
+                    new ProjectParameterDto("height", "2.2", "m"),
+                    new ProjectParameterDto("roof_type", "Apex Roof", ""),
+                    new ProjectParameterDto("base_material", "Paving Slabs", ""),
+                    new ProjectParameterDto("uk_planning_check", "true", ""),
+                    new ProjectParameterDto("uk_planning_boundary", "over_2m", ""))));
+    assertThat(preview.frontViewSvg()).isEqualTo("<svg/>");
+    assertThat(preview.sideViewSvg()).isEqualTo("<svg/>");
+    assertThat(preview.floorFramingSvg()).isEqualTo("<svg/>");
+    assertThat(preview.footprintAreaM2()).isEqualTo(7.2);
+    assertThat(preview.eavesHeightMeters()).isEqualTo(2.2);
+    assertThat(preview.ridgeHeightMeters()).isEqualTo(2.69);
+    assertThat(preview.estimatedTotalCost()).isEqualByComparingTo("1120.50");
+    assertThat(preview.costBreakdown()).hasSize(5);
+    assertThat(preview.planningStatus().enabled()).isTrue();
+    assertThat(preview.planningStatus().level()).isEqualTo("PASS");
 
     CreateProjectRequest request =
         new CreateProjectRequest(
