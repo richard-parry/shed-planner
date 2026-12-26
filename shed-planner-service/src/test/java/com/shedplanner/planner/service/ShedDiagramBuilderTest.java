@@ -154,8 +154,9 @@ class ShedDiagramBuilderTest {
     assertValidSvg(ShedDiagramBuilder.buildRoofProfileSvg(leanTo, leanCalc), "Lean-To");
     assertThat(ShedDiagramBuilder.buildRoofProfileSvg(leanTo, leanCalc))
         .contains(
-            "polygon points='64,68 216,46 216,102 64,102'",
-            "polygon points='48,62 232,36 232,44 48,70'");
+            "<line x1='64' y1='32' x2='64' y2='104'",
+            "polygon points='64,46 216,68 216,102 64,102'",
+            "polygon points='64,38 232,62 232,70 64,46'");
 
     ShedParameters flatLeftWin =
         new ShedParameters(

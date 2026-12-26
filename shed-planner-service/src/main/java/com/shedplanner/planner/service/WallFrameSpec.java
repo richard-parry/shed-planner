@@ -1,7 +1,6 @@
 package com.shedplanner.planner.service;
 
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Pure geometry and opening layout helper computing per-wall dimensions, slope heights, stud
@@ -26,6 +25,7 @@ record WallFrameSpec(
   private static final int HIGH_TOP_Y = 28;
   private static final int FLAT_LOW_TOP_Y = 34;
   private static final int PITCH_LOW_TOP_Y = 40;
+  private static final int SINGLE_WINDOW = 1;
   private static final int MULTI_WINDOW_MIN = 2;
 
   enum DoorSlot {
@@ -98,10 +98,19 @@ record WallFrameSpec(
     if (windowCount <= 0) {
       return List.of();
     }
-    if (windowCount >= MULTI_WINDOW_MIN) {
+    if (windowCount == SINGLE_WINDOW) {
+      return List.of(singleWindowX());
+    }
+    if (windowCount == MULTI_WINDOW_MIN) {
       return doorSlot == DoorSlot.NONE ? List.of(68, 176) : List.of(60, 184);
     }
-    return List.of(singleWindowX());
+    int count = Math.min(4, windowCount);
+    int span = FRAME_WIDTH_PX - 36;
+    List<Integer> xs = new java.util.ArrayList<>(count);
+    for (int i = 0; i < count; i++) {
+      xs.add(FRAME_LEFT_X + 6 + i * (span - 12) / (count - 1));
+    }
+    return List.copyOf(xs);
   }
 
   private int singleWindowX() {
@@ -126,12 +135,30 @@ record WallFrameSpec(
   }
 
   private static DoorSlot doorSlotForFace(ShedParameters params, WallFace face) {
+    if (params.isWallBlockedForOpenings(face)) {
+      return DoorSlot.NONE;
+    }
+    if (face == WallFace.FRONT) {
+      return isConfiguredDoorWallBlocked(params) ? DoorSlot.CENTER : frontDoorSlot(params);
+    }
+    return isSideOrBackDoor(params, face) ? DoorSlot.CENTER : DoorSlot.NONE;
+  }
+
+  private static boolean isSideOrBackDoor(ShedParameters params, WallFace face) {
     return switch (face) {
-      case FRONT -> frontDoorSlot(params);
-      case BACK -> params.isDoorOnBack() ? DoorSlot.CENTER : DoorSlot.NONE;
-      case LEFT_SIDE -> params.isDoorOnLeftSide() ? DoorSlot.CENTER : DoorSlot.NONE;
-      case RIGHT_SIDE -> params.isDoorOnRightSide() ? DoorSlot.CENTER : DoorSlot.NONE;
+      case BACK -> params.isDoorOnBack();
+      case LEFT_SIDE -> params.isDoorOnLeftSide();
+      case RIGHT_SIDE -> params.isDoorOnRightSide();
+      default -> false;
     };
+  }
+
+  private static boolean isConfiguredDoorWallBlocked(ShedParameters params) {
+    WallFace blocked = params.leanToBlockedWall();
+    if (blocked == WallFace.LEFT_SIDE) {
+      return params.isDoorOnLeftSide();
+    }
+    return blocked == WallFace.BACK && params.isDoorOnBack();
   }
 
   private static DoorSlot frontDoorSlot(ShedParameters params) {
@@ -166,7 +193,7 @@ record WallFrameSpec(
       WallHeights low,
       WallHeights highLow,
       WallHeights lowHigh) {
-    boolean isLeanTo = params.roofType().toLowerCase(Locale.ROOT).contains("lean");
+    boolean isLeanTo = params.isLeanToRoof();
     if (params.isFrontOnLengthWall()) {
       if (params.isFlatRoofAlongLength()) {
         return new MonoPitchProfile(highLow, lowHigh, high, low);
@@ -178,8 +205,6 @@ record WallFrameSpec(
     if (params.isFlatRoofAlongLength()) {
       return new MonoPitchProfile(high, low, lowHigh, highLow);
     }
-    return isLeanTo
-        ? new MonoPitchProfile(lowHigh, highLow, low, high)
-        : new MonoPitchProfile(highLow, lowHigh, high, low);
+    return new MonoPitchProfile(highLow, lowHigh, high, low);
   }
 }

@@ -56,6 +56,11 @@ final class ProjectPreviewBuilder {
     UkPlanningAssessmentDto assessment =
         UkPlanningPermissionEvaluator.evaluate(params, calc, planningInputs);
     PreviewPlanningStatusDto planningStatus = toPlanningStatus(assessment);
+    var geometry3d = Shed3dGeometryBuilder.build(params, calc);
+    var validationIssues =
+        params.openingsConfig().manualMode()
+            ? OpeningLayoutEngine.validate(params.openingsConfig().manualOpenings(), params, calc)
+            : List.<com.shedplanner.planner.dto.OpeningValidationIssueDto>of();
 
     return new ProjectPreviewDto(
         frontViewSvg,
@@ -70,7 +75,9 @@ final class ProjectPreviewBuilder {
         roofPitchSummary,
         totalCost,
         costBreakdown,
-        planningStatus);
+        planningStatus,
+        geometry3d,
+        validationIssues);
   }
 
   private static String formatRoofPitchSummary(

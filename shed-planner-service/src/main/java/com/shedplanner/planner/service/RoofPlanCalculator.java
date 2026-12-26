@@ -42,7 +42,9 @@ final class RoofPlanCalculator {
       geometry =
           computeFlatRoof(width, length, spacingMm, spacingM, params.isFlatRoofAlongLength());
     } else if (lowerRoof.contains("pent") || lowerRoof.contains("lean")) {
-      geometry = computeMonoPitchRoof(width, length, roofLength, spacingMm, rafterBays);
+      geometry =
+          computeMonoPitchRoof(
+              width, length, roofLength, spacingMm, rafterBays, params.isLeanToRoof());
     } else if (lowerRoof.contains("barn") || lowerRoof.contains("gambrel")) {
       geometry = computeGambrelRoof(width, roofLength, spacingMm, rafterBays);
     } else {
@@ -146,11 +148,16 @@ final class RoofPlanCalculator {
   }
 
   private static RoofCalc computeMonoPitchRoof(
-      double width, double length, double roofLength, int spacingMm, int rafterCount) {
+      double width,
+      double length,
+      double roofLength,
+      int spacingMm,
+      int rafterCount,
+      boolean leanTo) {
     double pitchRad = Math.toRadians(FLAT_PITCH_DEG);
     double rise = width * Math.tan(pitchRad);
     double overhangAlongSlope = ROOF_OVERHANG_M / Math.cos(pitchRad);
-    double slopeLength = Math.hypot(width, rise) + 2.0 * overhangAlongSlope;
+    double slopeLength = Math.hypot(width, rise) + (leanTo ? 1.0 : 2.0) * overhangAlongSlope;
     double roofArea = slopeLength * roofLength;
     TimberSection section = UkSpanTables.selectFlatRoofJoist(width, spacingMm);
     boolean purlin = UkSpanTables.exceedsFlatRoofSingleSpan(width, spacingMm);

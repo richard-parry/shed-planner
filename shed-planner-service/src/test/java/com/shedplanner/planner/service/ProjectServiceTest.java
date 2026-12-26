@@ -337,4 +337,41 @@ class ProjectServiceTest {
             .reduce(BigDecimal.ZERO, BigDecimal::add);
     assertThat(preview.estimatedTotalCost()).isEqualByComparingTo(createdTotal);
   }
+
+  @Test
+  void rejectsInvalidManualOpeningsAndDefaultsLegacyProjectsCleanly() {
+    CreateProjectRequest invalidManual =
+        new CreateProjectRequest(
+            "Bad Manual Shed",
+            "Corner violation",
+            List.of(
+                new ProjectParameterDto("width", "2.4", "m"),
+                new ProjectParameterDto("length", "3.0", "m"),
+                new ProjectParameterDto("openings_mode", "Manual", ""),
+                new ProjectParameterDto("opening_d1", "FRONT|10|850|1900|0", "")));
+
+    assertThatThrownBy(() -> projectService.createProject("u1", invalidManual))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("150mm");
+
+    ProjectPreviewDto preview =
+        projectService.previewProject(new ProjectPreviewRequest(invalidManual.parameters()));
+    assertThat(preview.openingValidationIssues()).isNotEmpty();
+
+    // Legacy project lacking all Priority 4 parameters keeps 5 stages and valid 3D geometry
+    when(projectRepository.save(any(ShedProject.class))).thenAnswer(inv -> inv.getArgument(0));
+    ProjectDetailDto legacy =
+        projectService.createProject(
+            "u1",
+            new CreateProjectRequest(
+                "Legacy Shed",
+                "Only width & length",
+                List.of(
+                    new ProjectParameterDto("width", "2.4", "m"),
+                    new ProjectParameterDto("length", "3.0", "m"))));
+    assertThat(legacy.stages()).hasSize(5);
+    assertThat(legacy.geometry3d()).isNotNull();
+    assertThat(legacy.geometry3d().appearance().finishType()).isEqualTo("Clear Preservative");
+    assertThat(legacy.geometry3d().appearance().claddingHex()).isEqualTo("#d6ab7c");
+  }
 }

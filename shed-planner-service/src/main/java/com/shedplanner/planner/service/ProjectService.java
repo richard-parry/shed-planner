@@ -61,6 +61,7 @@ public class ProjectService {
         new ShedProject(ownerId, request.name().trim(), request.description().trim(), now, now);
 
     ProjectUpdateSupport.applyParameters(project, request.parameters());
+    ProjectUpdateSupport.validateManualOpenings(project);
 
     basePlanGenerator.populateStarterPlan(project);
     ShedProject saved = projectRepository.save(project);
@@ -92,6 +93,7 @@ public class ProjectService {
 
     project.clearDesignData();
     ProjectUpdateSupport.applyParameters(project, request.parameters());
+    ProjectUpdateSupport.validateManualOpenings(project);
     basePlanGenerator.populateStarterPlan(project);
 
     if (ProjectUpdateSupport.designParametersChanged(previousParams, project)) {

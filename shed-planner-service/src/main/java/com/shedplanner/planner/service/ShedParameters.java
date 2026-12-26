@@ -2,7 +2,9 @@ package com.shedplanner.planner.service;
 
 import com.shedplanner.planner.domain.ProjectParameter;
 import com.shedplanner.planner.domain.ShedProject;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -23,7 +25,10 @@ public record ShedParameters(
     boolean includeWindows,
     String frontWall,
     String windowPlacement,
-    String doorType) {
+    String doorType,
+    ShedOpeningsConfig openingsConfig,
+    ShedInsulationSpec insulationSpec,
+    ShedFinishSpec finishSpec) {
 
   public static final double DEFAULT_WIDTH_M = 2.4;
   public static final double DEFAULT_LENGTH_M = 3.0;
@@ -43,6 +48,7 @@ public record ShedParameters(
   public static final String DEFAULT_WINDOW_PLACEMENT = "";
   public static final String DEFAULT_DOOR_TYPE = "Single";
   public static final String DOUBLE_DOOR_TYPE = "Double";
+  public static final String STABLE_DOOR_TYPE = "Stable Door";
   public static final double MIN_DOUBLE_DOOR_WALL_M = 2.1;
 
   private static final double MIN_DIMENSION_M = 1.0;
@@ -52,6 +58,12 @@ public record ShedParameters(
   private static final double MAX_HEIGHT_M = 4.0;
   private static final double METER_THRESHOLD = 1.0;
   private static final int SPACING_CUTOFF_MM = 500;
+
+  public ShedParameters {
+    openingsConfig = openingsConfig == null ? ShedOpeningsConfig.DEFAULT : openingsConfig;
+    insulationSpec = insulationSpec == null ? ShedInsulationSpec.NONE : insulationSpec;
+    finishSpec = finishSpec == null ? ShedFinishSpec.DEFAULT : finishSpec;
+  }
 
   public ShedParameters(
       double widthMeters,
@@ -80,7 +92,10 @@ public record ShedParameters(
         DEFAULT_INCLUDE_WINDOWS,
         DEFAULT_FRONT_WALL,
         DEFAULT_WINDOW_PLACEMENT,
-        DEFAULT_DOOR_TYPE);
+        DEFAULT_DOOR_TYPE,
+        ShedOpeningsConfig.DEFAULT,
+        ShedInsulationSpec.NONE,
+        ShedFinishSpec.DEFAULT);
   }
 
   @SuppressWarnings("PMD.ExcessiveParameterList")
@@ -116,16 +131,90 @@ public record ShedParameters(
         includeWindows,
         frontWall,
         windowPlacement,
-        DEFAULT_DOOR_TYPE);
+        DEFAULT_DOOR_TYPE,
+        ShedOpeningsConfig.DEFAULT,
+        ShedInsulationSpec.NONE,
+        ShedFinishSpec.DEFAULT);
+  }
+
+  @SuppressWarnings("PMD.ExcessiveParameterList")
+  public ShedParameters(
+      double widthMeters,
+      double lengthMeters,
+      double heightMeters,
+      String baseMaterial,
+      String roofType,
+      String cladding,
+      String roofingMaterial,
+      int studSpacingMm,
+      String floorDecking,
+      String floorSupportStrategy,
+      String flatRoofFallDirection,
+      String doorPlacement,
+      boolean includeWindows,
+      String frontWall,
+      String windowPlacement,
+      String doorType) {
+    this(
+        widthMeters,
+        lengthMeters,
+        heightMeters,
+        baseMaterial,
+        roofType,
+        cladding,
+        roofingMaterial,
+        studSpacingMm,
+        floorDecking,
+        floorSupportStrategy,
+        flatRoofFallDirection,
+        doorPlacement,
+        includeWindows,
+        frontWall,
+        windowPlacement,
+        doorType,
+        ShedOpeningsConfig.DEFAULT,
+        ShedInsulationSpec.NONE,
+        ShedFinishSpec.DEFAULT);
   }
 
   public static ShedParameters fromProject(ShedProject project) {
     Map<String, String> values = new HashMap<>();
     for (ProjectParameter parameter : project.getParameters()) {
-      String key = parameter.getParamKey().trim().toLowerCase(Locale.ROOT);
+      String key = UkPlanningInputs.normalizeAsciiLower(parameter.getParamKey());
       String value = parameter.getParamValue() == null ? "" : parameter.getParamValue().trim();
       values.put(key, value);
     }
+
+    String doorTypeRaw = textOrDefault(values.get("door_type"), DEFAULT_DOOR_TYPE);
+    ShedDoorType parsedDoorType = ShedDoorType.parse(doorTypeRaw);
+    ShedWindowType windowType =
+        ShedWindowType.parse(values.get(ShedOpeningsConfig.KEY_WINDOW_TYPE));
+    Integer explicitWindowCount =
+        parseOptionalWindowCount(values.get(ShedOpeningsConfig.KEY_WINDOW_COUNT));
+    boolean manualMode =
+        "manual"
+            .equals(
+                UkPlanningInputs.normalizeAsciiLower(
+                    values.getOrDefault(ShedOpeningsConfig.KEY_OPENINGS_MODE, "")));
+    List<ShedOpening> manualOpenings =
+        manualMode ? parseManualOpenings(values, parsedDoorType, windowType) : List.of();
+    ShedOpeningsConfig openingsConfig =
+        new ShedOpeningsConfig(explicitWindowCount, windowType, manualMode, manualOpenings);
+
+    boolean includeWindows = resolveIncludeWindows(values, explicitWindowCount, manualOpenings);
+    String thicknessRaw =
+        values.getOrDefault(
+            ShedInsulationSpec.KEY_INSULATION_THICKNESS,
+            values.getOrDefault("insulation_thickness", ""));
+    ShedInsulationSpec insulationSpec =
+        ShedInsulationSpec.fromValues(
+            values.get(ShedInsulationSpec.KEY_INSULATION_SCOPE),
+            thicknessRaw,
+            values.get(ShedInsulationSpec.KEY_INTERNAL_LINING));
+    ShedFinishSpec finishSpec =
+        new ShedFinishSpec(
+            values.get(ShedFinishSpec.KEY_EXTERIOR_FINISH),
+            values.get(ShedFinishSpec.KEY_FINISH_COLOUR));
 
     return new ShedParameters(
         parseDimension(values.get("width"), DEFAULT_WIDTH_M, MIN_DIMENSION_M, MAX_WIDTH_M),
@@ -140,10 +229,13 @@ public record ShedParameters(
         textOrDefault(values.get("floor_support_strategy"), DEFAULT_FLOOR_SUPPORT_STRATEGY),
         textOrDefault(values.get("flat_roof_fall_direction"), DEFAULT_FLAT_ROOF_FALL_DIRECTION),
         textOrDefault(values.get("door_placement"), DEFAULT_DOOR_PLACEMENT),
-        parseIncludeWindows(values.get("include_windows")),
+        includeWindows,
         textOrDefault(values.get("front_wall"), DEFAULT_FRONT_WALL),
         textOrDefault(values.get("window_placement"), DEFAULT_WINDOW_PLACEMENT),
-        textOrDefault(values.get("door_type"), DEFAULT_DOOR_TYPE));
+        doorTypeRaw,
+        openingsConfig,
+        insulationSpec,
+        finishSpec);
   }
 
   public boolean isSolidBase() {
@@ -179,6 +271,21 @@ public record ShedParameters(
 
   public boolean isFlatRoof() {
     return roofType != null && roofType.toLowerCase(Locale.ROOT).contains("flat");
+  }
+
+  public boolean isLeanToRoof() {
+    return roofType != null && UkPlanningInputs.normalizeAsciiLower(roofType).contains("lean");
+  }
+
+  public WallFace leanToBlockedWall() {
+    if (!isLeanToRoof()) {
+      return null;
+    }
+    return isFrontOnLengthWall() ? WallFace.BACK : WallFace.LEFT_SIDE;
+  }
+
+  public boolean isWallBlockedForOpenings(WallFace face) {
+    return face != null && face == leanToBlockedWall();
   }
 
   public boolean isFlatRoofAlongLength() {
@@ -238,8 +345,55 @@ public record ShedParameters(
         && doorType.toLowerCase(Locale.ROOT).contains("double");
   }
 
+  public boolean isStableDoor() {
+    return ShedDoorType.parse(doorType) == ShedDoorType.STABLE;
+  }
+
+  public ShedDoorType parsedDoorType() {
+    ShedDoorType parsed = ShedDoorType.parse(doorType);
+    if (parsed == ShedDoorType.DOUBLE && !isDoubleDoorAllowed()) {
+      return ShedDoorType.SINGLE;
+    }
+    return parsed;
+  }
+
   private String normalizedDoorPlacement() {
     return doorPlacement == null ? "" : doorPlacement.toLowerCase(Locale.ROOT);
+  }
+
+  private static boolean resolveIncludeWindows(
+      Map<String, String> values, Integer explicitWindowCount, List<ShedOpening> manualOpenings) {
+    if (!manualOpenings.isEmpty()) {
+      return manualOpenings.stream().anyMatch(ShedOpening::isWindow);
+    }
+    if (explicitWindowCount != null) {
+      return explicitWindowCount > 0;
+    }
+    return parseIncludeWindows(values.get("include_windows"));
+  }
+
+  private static Integer parseOptionalWindowCount(String raw) {
+    if (raw == null || raw.isBlank()) {
+      return null;
+    }
+    try {
+      int parsed = Integer.parseInt(raw.trim());
+      return Math.max(0, Math.min(ShedOpeningsConfig.MAX_WINDOWS, parsed));
+    } catch (NumberFormatException ex) {
+      return null;
+    }
+  }
+
+  private static List<ShedOpening> parseManualOpenings(
+      Map<String, String> values, ShedDoorType doorType, ShedWindowType windowType) {
+    List<ShedOpening> result = new ArrayList<>();
+    ShedOpening.parseParameter("opening_d1", values.get("opening_d1"), doorType, windowType)
+        .ifPresent(result::add);
+    for (int i = 1; i <= ShedOpeningsConfig.MAX_WINDOWS; i++) {
+      String key = "opening_w" + i;
+      ShedOpening.parseParameter(key, values.get(key), doorType, windowType).ifPresent(result::add);
+    }
+    return List.copyOf(result);
   }
 
   private static boolean parseIncludeWindows(String raw) {

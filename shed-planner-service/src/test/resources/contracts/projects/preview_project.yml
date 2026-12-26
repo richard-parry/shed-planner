@@ -60,3 +60,52 @@ response:
       level: PASS
       status: LIKELY_PERMITTED_DEVELOPMENT
       headline: Likely Permitted Development (No Planning Permission Needed)
+    geometry3d:
+      dimensions:
+        widthMeters: 2.4
+        lengthMeters: 3.0
+        eavesHeightMeters: 2.2
+        ridgeHeightMeters: 2.69
+        frontOnLengthWall: false
+      roof:
+        roofType: Apex Roof
+        pitchDegrees: 22.5
+        riseMeters: 0.497
+        overhangMeters: 0.3
+        monoPitch: false
+        flatRoof: false
+        slopeAlongLength: false
+        gambrel: false
+      base:
+        baseMaterial: Paving Slabs
+        solidBase: true
+        groundScrews: false
+        quickJack: false
+        bearerRows: 0
+        supportsPerBearer: 0
+      framing:
+        studSpacingMm: 400
+        studThicknessMm: 47
+        studDepthMm: 75
+        floorJoistDepthMm: 100
+        rafterDepthMm: 75
+        insulated: false
+        internalLining: None
+      appearance:
+        cladding: Tongue and Groove
+        roofingMaterial: Felt
+        finishType: Clear Preservative
+        finishColour: Natural
+        claddingHex: "#d6ab7c"
+        roofHex: "#3f4a56"
+        trimHex: "#8d5b34"
+      openings:
+        - id: D1
+          kind: DOOR
+          wall: FRONT
+          offsetFromLeftMm: 775
+          widthMm: 850
+          heightMm: 1900
+          sillHeightMm: 0
+          style: Single Door
+    openingValidationIssues: []

@@ -114,9 +114,22 @@ class NewProjectWizardIntegrationTest {
           .contains("Advanced Framing Options")
           .contains("£1,145.00")
           .contains("UK Planning: Off")
+          .contains("3D Model")
           .contains("Floor / Framing")
+          .contains("Framing X-Ray")
+          .contains("Lift Roof")
+          .contains("Open Door")
+          .contains("1.75m Scale")
+          .contains("wizardGeometryPayload")
           .contains("data:image/svg+xml;base64,")
           .contains("Apex Shed 2.4 × 3.0m");
+
+      // Self-contained Three.js assets serve with HTTP 200
+      HttpResponse<String> viewerJs = get(client, "/js/shed-3d-viewer.js");
+      assertThat(viewerJs.statusCode()).isEqualTo(HttpStatus.OK.value());
+      HttpResponse<String> threeJs =
+          get(client, "/webjars/three/0.167.1/build/three.module.min.js");
+      assertThat(threeJs.statusCode()).isEqualTo(HttpStatus.OK.value());
 
       String viewState = extractMatch(VIEW_STATE_PATTERN, page.body(), "wizard ViewState");
 
@@ -352,8 +365,10 @@ class NewProjectWizardIntegrationTest {
       assertThat(narrowResp.statusCode()).isEqualTo(HttpStatus.OK.value());
       assertThat(narrowResp.body())
           .doesNotContain("<error>")
-          .doesNotContain("id=\"createProjectForm:doorType\"")
-          .contains("double doors require a &gt;= 2.1m wall");
+          .contains("Single Door")
+          .contains("Stable Door")
+          .doesNotContain("value=\"Double Doors\"")
+          .contains("Double Doors require a &gt;= 2.1m wall");
 
       // Move door to Left Side (2.44m >= 2.1m) -> Double Doors option appears!
       Map<String, String> wideAjax =
@@ -373,9 +388,9 @@ class NewProjectWizardIntegrationTest {
       assertThat(wideResp.body())
           .doesNotContain("<error>")
           .contains("id=\"createProjectForm:doorType\"")
-          .contains("Double Doors (1.5m)");
+          .contains("value=\"Double Doors\"");
 
-      // Select Double Doors -> sends door_type=Double in preview request
+      // Select Double Doors -> sends door_type=Double Doors in preview request
       Map<String, String> doubleAjax =
           baseWizardAjax(
               viewState,
@@ -388,7 +403,7 @@ class NewProjectWizardIntegrationTest {
       doubleAjax.put("createProjectForm:width", "1.83");
       doubleAjax.put("createProjectForm:length", "2.44");
       doubleAjax.put("createProjectForm:doorPlacement", "Left Side");
-      doubleAjax.put("createProjectForm:doorType", "Double");
+      doubleAjax.put("createProjectForm:doorType", "Double Doors");
       HttpResponse<String> doubleResp = postAjax(client, "/new-project.xhtml", doubleAjax);
       assertThat(doubleResp.statusCode()).isEqualTo(HttpStatus.OK.value());
       assertThat(doubleResp.body()).doesNotContain("<error>");
@@ -399,7 +414,9 @@ class NewProjectWizardIntegrationTest {
           .previewProject(eq("tok"), previewCaptor.capture());
       assertThat(previewCaptor.getAllValues())
           .anyMatch(
-              req -> req.parameters().contains(new ProjectParameterDto("door_type", "Double", "")));
+              req ->
+                  req.parameters()
+                      .contains(new ProjectParameterDto("door_type", "Double Doors", "")));
     }
   }
 

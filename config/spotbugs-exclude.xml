@@ -57,6 +57,7 @@
             <Class name="com.shedplanner.jsf.web.AuthBean"/>
             <Class name="com.shedplanner.jsf.web.CreateProjectBean"/>
             <Class name="com.shedplanner.jsf.web.GeminiSettingsBean"/>
+            <Class name="com.shedplanner.jsf.web.OpeningsAndRoofForm"/>
             <Class name="com.shedplanner.jsf.web.ProjectChecklistBean"/>
             <Class name="com.shedplanner.jsf.web.ProjectCoachBean"/>
             <Class name="com.shedplanner.jsf.web.ProjectEngineeringBean"/>
@@ -87,6 +88,8 @@
     <!-- Diagram and PDF HTML builders escape all interpolated dynamic values (&, <, >, ", ') and validate Base64 data URIs before embedding into static markup. -->
     <Match>
         <Or>
+            <Class name="com.shedplanner.planner.service.ElevationOpeningSvgRenderer"/>
+            <Class name="com.shedplanner.planner.service.InsulationPlanSupport"/>
             <Class name="com.shedplanner.planner.service.OpeningsDiagramBuilder"/>
             <Class name="com.shedplanner.planner.service.RoofTrussDiagramBuilder"/>
             <Class name="com.shedplanner.planner.service.ShedDiagramBuilder"/>

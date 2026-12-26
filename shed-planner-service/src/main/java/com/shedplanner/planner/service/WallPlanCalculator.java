@@ -54,9 +54,9 @@ final class WallPlanCalculator {
 
     double perimeter = 2.0 * (width + length);
     double grossWallArea = perimeter * height + roof.gableExtraAreaM2();
-    double doorArea = doubleDoor ? DOUBLE_DOOR_OPENING_AREA_M2 : DOOR_OPENING_AREA_M2;
-    double netWallArea =
-        Math.max(1.0, grossWallArea - doorArea - windowCount * WINDOW_OPENING_AREA_M2);
+    double doorArea = computeDoorOpeningArea(params, doubleDoor);
+    double windowArea = computeWindowOpeningArea(params, windowCount);
+    double netWallArea = Math.max(1.0, grossWallArea - doorArea - windowArea);
     int osb9Sheets =
         Math.max(1, (int) Math.ceil(netWallArea * STANDARD_WASTE_FACTOR / OSB_SHEET_AREA_M2));
 
@@ -231,6 +231,26 @@ final class WallPlanCalculator {
         cuts.add((int) Math.round(heightSpec.highStudCutMm() - ratio * studDelta));
       }
     }
+  }
+
+  private static double computeDoorOpeningArea(ShedParameters params, boolean doubleDoor) {
+    if (params.openingsConfig().hasActiveManualOpenings()) {
+      return params.openingsConfig().manualOpenings().stream()
+          .filter(ShedOpening::isDoor)
+          .mapToDouble(ShedOpening::areaM2)
+          .sum();
+    }
+    return doubleDoor ? DOUBLE_DOOR_OPENING_AREA_M2 : DOOR_OPENING_AREA_M2;
+  }
+
+  private static double computeWindowOpeningArea(ShedParameters params, int windowCount) {
+    if (params.openingsConfig().hasActiveManualOpenings()) {
+      return params.openingsConfig().manualOpenings().stream()
+          .filter(ShedOpening::isWindow)
+          .mapToDouble(ShedOpening::areaM2)
+          .sum();
+    }
+    return windowCount * WINDOW_OPENING_AREA_M2;
   }
 
   private static void addUniformWallCuts(

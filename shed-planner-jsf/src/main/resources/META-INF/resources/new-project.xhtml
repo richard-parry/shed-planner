@@ -466,68 +466,233 @@
                                 <div class="wizard-section-block form-grid">
                                     <div class="wizard-subhead">
                                         <h3>Door &amp; Windows</h3>
-                                        <span class="wizard-subhead-hint">Updates Front &amp; Side views live</span>
+                                        <span class="wizard-subhead-hint">Updates 2D &amp; 3D views live</span>
                                     </div>
 
-                                    <div class="field">
-                                        <h:outputLabel for="doorPlacement" value="Door Placement"/>
-                                        <h:selectOneMenu id="doorPlacement" value="#{createProjectBean.doorPlacement}">
-                                            <f:selectItem itemLabel="-- Default (Front Center) --" itemValue=""/>
-                                            <f:selectItems value="#{createProjectBean.doorPlacementOptions}" var="doorOpt"
-                                                           itemLabel="#{doorOpt}" itemValue="#{doorOpt}"/>
-                                            <f:ajax event="change" execute="@form"
-                                                    listener="#{projectWizardBean.onDesignChanged}"
+                                    <div class="openings-mode-toggle" role="tablist" aria-label="Opening placement mode">
+                                        <h:commandLink id="openingsModeAutoBtn"
+                                                       styleClass="unit-btn #{not openingsAndRoofForm.manualMode ? 'unit-btn-active' : ''}"
+                                                       action="#{projectWizardBean.toggleOpeningsMode('Auto')}"
+                                                       value="Auto Layout"
+                                                       pt:role="tab"
+                                                       pt:aria-selected="#{not openingsAndRoofForm.manualMode ? 'true' : 'false'}">
+                                            <f:ajax execute="@form"
                                                     render=":createProjectForm:wizardStepsBody :createProjectForm:livePreviewWorkspace"
-                                                    onevent="window.shedWizardOnAjax"/>
-                                        </h:selectOneMenu>
+                                                    onevent="window.shedWizardOnAjax"
+                                                    onerror="window.shedWizardOnAjax"/>
+                                        </h:commandLink>
+                                        <h:commandLink id="openingsModeManualBtn"
+                                                       styleClass="unit-btn #{openingsAndRoofForm.manualMode ? 'unit-btn-active' : ''}"
+                                                       action="#{projectWizardBean.toggleOpeningsMode('Manual')}"
+                                                       value="Manual Placement"
+                                                       pt:role="tab"
+                                                       pt:aria-selected="#{openingsAndRoofForm.manualMode ? 'true' : 'false'}">
+                                            <f:ajax execute="@form"
+                                                    render=":createProjectForm:wizardStepsBody :createProjectForm:livePreviewWorkspace"
+                                                    onevent="window.shedWizardOnAjax"
+                                                    onerror="window.shedWizardOnAjax"/>
+                                        </h:commandLink>
                                     </div>
 
-                                    <h:panelGroup id="doorStylePanel" layout="block">
-                                        <h:panelGroup layout="block" styleClass="field"
-                                                      rendered="#{openingsAndRoofForm.isDoubleDoorAllowed(createProjectBean.widthMeters, createProjectBean.lengthMeters)}">
-                                            <h:outputLabel for="doorType" value="Door Style"/>
+                                    <h:panelGroup id="doorStylePanel" layout="block" styleClass="form-grid">
+                                        <div class="field">
+                                            <h:outputLabel for="doorType" value="Door Type"/>
                                             <h:selectOneMenu id="doorType" value="#{openingsAndRoofForm.doorType}">
-                                                <f:selectItem itemLabel="Single Door (0.85m)" itemValue="Single"/>
-                                                <f:selectItem itemLabel="Double Doors (1.5m)" itemValue="Double"/>
+                                                <f:selectItems value="#{openingsAndRoofForm.getAvailableDoorTypes(createProjectBean.widthMeters, createProjectBean.lengthMeters)}"
+                                                               var="dt" itemLabel="#{dt}" itemValue="#{dt}"/>
                                                 <f:ajax event="change" execute="@form"
                                                         listener="#{projectWizardBean.onDesignChanged}"
                                                         render=":createProjectForm:wizardStepsBody :createProjectForm:livePreviewWorkspace"
-                                                        onevent="window.shedWizardOnAjax"/>
+                                                        onevent="window.shedWizardOnAjax"
+                                                        onerror="window.shedWizardOnAjax"/>
                                             </h:selectOneMenu>
-                                        </h:panelGroup>
+                                        </div>
                                         <div class="option-tooltip">
                                             #{openingsAndRoofForm.getDoorWallHint(createProjectBean.widthMeters, createProjectBean.lengthMeters)}
                                         </div>
                                     </h:panelGroup>
 
-                                    <div class="field">
-                                        <h:outputLabel for="includeWindows" value="Include Windows"/>
-                                        <h:selectOneMenu id="includeWindows" value="#{createProjectBean.includeWindows}">
-                                            <f:selectItem itemLabel="-- Default (No Windows) --" itemValue=""/>
-                                            <f:selectItem itemLabel="Yes (Include Windows)" itemValue="Yes"/>
-                                            <f:selectItem itemLabel="No (Windowless)" itemValue="No"/>
-                                            <f:ajax event="change" execute="@form"
-                                                    listener="#{projectWizardBean.onDesignChanged}"
-                                                    render=":createProjectForm:windowPlacementPanel :createProjectForm:livePreviewWorkspace"
-                                                    onevent="window.shedWizardOnAjax"/>
-                                        </h:selectOneMenu>
-                                    </div>
+                                    <h:panelGroup layout="block" styleClass="option-tooltip"
+                                                  rendered="#{not empty openingsAndRoofForm.getLeanToBlockedWall(createProjectBean.roofType)}">
+                                        Lean-To note: The tall supporting wall (#{openingsAndRoofForm.getLeanToBlockedWallLabel(createProjectBean.roofType)}) abuts the adjoining building and cannot contain doors or windows.
+                                    </h:panelGroup>
 
-                                    <h:panelGroup id="windowPlacementPanel" layout="block">
-                                        <h:panelGroup layout="block" styleClass="field"
-                                                      rendered="#{openingsAndRoofForm.windowsSelected}">
-                                            <h:outputLabel for="windowPlacement" value="Window Placement"/>
-                                            <h:selectOneMenu id="windowPlacement"
-                                                             value="#{openingsAndRoofForm.windowPlacement}">
-                                                <f:selectItem itemLabel="-- Default (Auto by Door &amp; Size) --" itemValue=""/>
-                                                <f:selectItems value="#{openingsAndRoofForm.windowPlacementOptions}"
-                                                               var="winOpt" itemLabel="#{winOpt}" itemValue="#{winOpt}"/>
+                                    <h:panelGroup id="autoOpeningsPanel" layout="block" styleClass="form-grid"
+                                                  rendered="#{not openingsAndRoofForm.manualMode}">
+                                        <div class="field">
+                                            <h:outputLabel for="doorPlacement" value="Door Placement"/>
+                                            <h:selectOneMenu id="doorPlacement" value="#{createProjectBean.doorPlacement}">
+                                                <f:selectItem itemLabel="-- Default (Front Center) --" itemValue=""/>
+                                                <f:selectItems value="#{openingsAndRoofForm.getAvailableDoorPlacements(createProjectBean.roofType)}" var="doorOpt"
+                                                               itemLabel="#{doorOpt}" itemValue="#{doorOpt}"/>
+                                                <f:ajax event="change" execute="@form"
+                                                        listener="#{projectWizardBean.onDesignChanged}"
+                                                        render=":createProjectForm:wizardStepsBody :createProjectForm:livePreviewWorkspace"
+                                                        onevent="window.shedWizardOnAjax"
+                                                        onerror="window.shedWizardOnAjax"/>
+                                            </h:selectOneMenu>
+                                        </div>
+
+                                        <div class="form-row-two">
+                                            <div class="field">
+                                                <h:outputLabel for="windowCount" value="Window Count"/>
+                                                <h:selectOneMenu id="windowCount" value="#{openingsAndRoofForm.windowCount}">
+                                                    <f:selectItems value="#{openingsAndRoofForm.windowCountOptions}"
+                                                                   var="wc" itemLabel="#{wc eq '0' ? '0 (None)' : wc}" itemValue="#{wc}"/>
+                                                    <f:ajax event="change" execute="@form"
+                                                            listener="#{projectWizardBean.onDesignChanged}"
+                                                            render=":createProjectForm:autoOpeningsPanel :createProjectForm:livePreviewWorkspace"
+                                                            onevent="window.shedWizardOnAjax"
+                                                            onerror="window.shedWizardOnAjax"/>
+                                                </h:selectOneMenu>
+                                            </div>
+                                            <h:panelGroup layout="block" styleClass="field"
+                                                          rendered="#{openingsAndRoofForm.windowsSelected}">
+                                                <h:outputLabel for="windowType" value="Window Type"/>
+                                                <h:selectOneMenu id="windowType" value="#{openingsAndRoofForm.windowType}">
+                                                    <f:selectItems value="#{openingsAndRoofForm.windowTypeOptions}"
+                                                                   var="wt" itemLabel="#{wt}" itemValue="#{wt}"/>
+                                                    <f:ajax event="change" execute="@form"
+                                                            listener="#{projectWizardBean.onDesignChanged}"
+                                                            render=":createProjectForm:livePreviewWorkspace"
+                                                            onevent="window.shedWizardOnAjax"
+                                                            onerror="window.shedWizardOnAjax"/>
+                                                </h:selectOneMenu>
+                                            </h:panelGroup>
+                                        </div>
+
+                                        <h:panelGroup id="windowPlacementPanel" layout="block">
+                                            <h:panelGroup layout="block" styleClass="field"
+                                                          rendered="#{openingsAndRoofForm.windowsSelected}">
+                                                <h:outputLabel for="windowPlacement" value="Window Placement"/>
+                                                <h:selectOneMenu id="windowPlacement"
+                                                                 value="#{openingsAndRoofForm.windowPlacement}">
+                                                    <f:selectItem itemLabel="-- Default (Auto by Door &amp; Size) --" itemValue=""/>
+                                                    <f:selectItems value="#{openingsAndRoofForm.getAvailableWindowPlacements(createProjectBean.roofType)}"
+                                                                   var="winOpt" itemLabel="#{winOpt}" itemValue="#{winOpt}"/>
+                                                    <f:ajax event="change" execute="@form"
+                                                            listener="#{projectWizardBean.onDesignChanged}"
+                                                            render=":createProjectForm:livePreviewWorkspace"
+                                                            onevent="window.shedWizardOnAjax"
+                                                            onerror="window.shedWizardOnAjax"/>
+                                                </h:selectOneMenu>
+                                            </h:panelGroup>
+                                        </h:panelGroup>
+                                    </h:panelGroup>
+
+                                    <h:panelGroup id="manualOpeningsPanel" layout="block" styleClass="form-grid"
+                                                  rendered="#{openingsAndRoofForm.manualMode}">
+                                        <div class="field">
+                                            <h:outputLabel for="manualWindowType" value="Window Glazing Type"/>
+                                            <h:selectOneMenu id="manualWindowType" value="#{openingsAndRoofForm.windowType}">
+                                                <f:selectItems value="#{openingsAndRoofForm.windowTypeOptions}"
+                                                               var="wt" itemLabel="#{wt}" itemValue="#{wt}"/>
                                                 <f:ajax event="change" execute="@form"
                                                         listener="#{projectWizardBean.onDesignChanged}"
                                                         render=":createProjectForm:livePreviewWorkspace"
-                                                        onevent="window.shedWizardOnAjax"/>
+                                                        onevent="window.shedWizardOnAjax"
+                                                        onerror="window.shedWizardOnAjax"/>
                                             </h:selectOneMenu>
-                                        </h:panelGroup>
+                                        </div>
+
+                                        <div class="manual-openings-list">
+                                            <ui:repeat value="#{openingsAndRoofForm.manualOpenings}" var="op">
+                                                <div class="manual-opening-card #{not empty projectPreviewBean.getIssuesForOpening(op.id) ? 'manual-opening-card-error' : ''}">
+                                                    <div class="manual-opening-header">
+                                                        <span class="opening-badge #{op.door ? 'opening-badge-door' : 'opening-badge-win'}">#{op.badgeLabel}</span>
+                                                        <h:commandLink value="Remove"
+                                                                       rendered="#{op.window}"
+                                                                       styleClass="btn-text-link opening-remove-link"
+                                                                       action="#{projectWizardBean.removeManualWindow(op.id)}">
+                                                            <f:ajax execute="@form"
+                                                                    render=":createProjectForm:wizardStepsBody :createProjectForm:livePreviewWorkspace"
+                                                                    onevent="window.shedWizardOnAjax"
+                                                                    onerror="window.shedWizardOnAjax"/>
+                                                        </h:commandLink>
+                                                    </div>
+                                                    <div class="manual-opening-grid">
+                                                        <div class="field">
+                                                            <label>Wall</label>
+                                                            <h:selectOneMenu value="#{op.wall}">
+                                                                <f:selectItems value="#{openingsAndRoofForm.getAvailableManualWallOptions(createProjectBean.roofType)}"/>
+                                                                <f:ajax event="change" execute="@form"
+                                                                        listener="#{projectWizardBean.onDesignChanged}"
+                                                                        render=":createProjectForm:manualOpeningsPanel :createProjectForm:livePreviewWorkspace"
+                                                                        onevent="window.shedWizardOnAjax"
+                                                                        onerror="window.shedWizardOnAjax"/>
+                                                            </h:selectOneMenu>
+                                                        </div>
+                                                        <div class="field">
+                                                            <label>Offset from Left (mm)</label>
+                                                            <h:inputText value="#{op.offsetMm}">
+                                                                <f:ajax event="change" execute="@form"
+                                                                        listener="#{projectWizardBean.onDesignChanged}"
+                                                                        render=":createProjectForm:manualOpeningsPanel :createProjectForm:livePreviewWorkspace"
+                                                                        onevent="window.shedWizardOnAjax"
+                                                                        onerror="window.shedWizardOnAjax"/>
+                                                            </h:inputText>
+                                                        </div>
+                                                        <div class="field">
+                                                            <label>Width (mm)</label>
+                                                            <h:inputText value="#{op.widthMm}">
+                                                                <f:ajax event="change" execute="@form"
+                                                                        listener="#{projectWizardBean.onDesignChanged}"
+                                                                        render=":createProjectForm:manualOpeningsPanel :createProjectForm:livePreviewWorkspace"
+                                                                        onevent="window.shedWizardOnAjax"
+                                                                        onerror="window.shedWizardOnAjax"/>
+                                                            </h:inputText>
+                                                        </div>
+                                                        <div class="field">
+                                                            <label>Height (mm)</label>
+                                                            <h:inputText value="#{op.heightMm}">
+                                                                <f:ajax event="change" execute="@form"
+                                                                        listener="#{projectWizardBean.onDesignChanged}"
+                                                                        render=":createProjectForm:manualOpeningsPanel :createProjectForm:livePreviewWorkspace"
+                                                                        onevent="window.shedWizardOnAjax"
+                                                                        onerror="window.shedWizardOnAjax"/>
+                                                            </h:inputText>
+                                                        </div>
+                                                        <h:panelGroup layout="block" styleClass="field" rendered="#{op.window}">
+                                                            <label>Sill Height (mm)</label>
+                                                            <h:inputText value="#{op.sillHeightMm}">
+                                                                <f:ajax event="change" execute="@form"
+                                                                        listener="#{projectWizardBean.onDesignChanged}"
+                                                                        render=":createProjectForm:manualOpeningsPanel :createProjectForm:livePreviewWorkspace"
+                                                                        onevent="window.shedWizardOnAjax"
+                                                                        onerror="window.shedWizardOnAjax"/>
+                                                            </h:inputText>
+                                                        </h:panelGroup>
+                                                    </div>
+                                                    <h:panelGroup layout="block" styleClass="opening-validation-list"
+                                                                  rendered="#{not empty projectPreviewBean.getIssuesForOpening(op.id)}">
+                                                        <ui:repeat value="#{projectPreviewBean.getIssuesForOpening(op.id)}" var="issue">
+                                                            <div class="msg-error opening-inline-error">#{issue.message()}</div>
+                                                        </ui:repeat>
+                                                    </h:panelGroup>
+                                                </div>
+                                            </ui:repeat>
+                                        </div>
+
+                                        <div class="manual-opening-actions">
+                                            <h:commandLink id="addManualWindowBtn"
+                                                           value="+ Add Window"
+                                                           rendered="#{openingsAndRoofForm.canAddManualWindow}"
+                                                           styleClass="btn btn-secondary btn-compact"
+                                                           action="#{projectWizardBean.addManualWindow}">
+                                                <f:ajax execute="@form"
+                                                        render=":createProjectForm:wizardStepsBody :createProjectForm:livePreviewWorkspace"
+                                                        onevent="window.shedWizardOnAjax"
+                                                        onerror="window.shedWizardOnAjax"/>
+                                            </h:commandLink>
+                                            <h:commandLink value="Reset to Auto"
+                                                           styleClass="btn-text-link"
+                                                           action="#{projectWizardBean.toggleOpeningsMode('Auto')}">
+                                                <f:ajax execute="@form"
+                                                        render=":createProjectForm:wizardStepsBody :createProjectForm:livePreviewWorkspace"
+                                                        onevent="window.shedWizardOnAjax"
+                                                        onerror="window.shedWizardOnAjax"/>
+                                            </h:commandLink>
+                                        </div>
                                     </h:panelGroup>
                                 </div>
                             </div>
@@ -568,6 +733,92 @@
                                             </h:selectOneMenu>
                                         </div>
                                     </div>
+                                </div>
+
+                                <!-- Insulation & Internal Lining -->
+                                <div class="wizard-section-block form-grid">
+                                    <div class="wizard-subhead">
+                                        <h3>Insulation &amp; Internal Lining</h3>
+                                        <span class="wizard-subhead-hint">PIR boards, VCL &amp; lining</span>
+                                    </div>
+                                    <div class="field">
+                                        <h:outputLabel for="insulationScope" value="Insulation Scope"/>
+                                        <h:selectOneMenu id="insulationScope" value="#{materialsFinishForm.insulationScope}">
+                                            <f:selectItems value="#{materialsFinishForm.insulationScopeOptions}" var="insOpt"
+                                                           itemLabel="#{insOpt}" itemValue="#{insOpt}"/>
+                                            <f:ajax event="change" execute="@form"
+                                                    listener="#{projectWizardBean.onDesignChanged}"
+                                                    render=":createProjectForm:insulationDetailPanel :createProjectForm:livePreviewWorkspace"
+                                                    onevent="window.shedWizardOnAjax"/>
+                                        </h:selectOneMenu>
+                                    </div>
+                                    <h:panelGroup id="insulationDetailPanel" layout="block">
+                                        <h:panelGroup layout="block" styleClass="form-row-two"
+                                                      rendered="#{materialsFinishForm.insulationEnabled}">
+                                            <div class="field">
+                                                <h:outputLabel for="insulationThickness" value="PIR Thickness"/>
+                                                <h:selectOneMenu id="insulationThickness" value="#{materialsFinishForm.insulationThickness}">
+                                                    <f:selectItems value="#{materialsFinishForm.insulationThicknessOptions}" var="thk"
+                                                                   itemLabel="#{thk}" itemValue="#{thk}"/>
+                                                    <f:ajax event="change" execute="@form"
+                                                            listener="#{projectWizardBean.onDesignChanged}"
+                                                            render=":createProjectForm:livePreviewWorkspace"
+                                                            onevent="window.shedWizardOnAjax"/>
+                                                </h:selectOneMenu>
+                                            </div>
+                                            <div class="field">
+                                                <h:outputLabel for="internalLining" value="Internal Lining"/>
+                                                <h:selectOneMenu id="internalLining" value="#{materialsFinishForm.internalLining}">
+                                                    <f:selectItems value="#{materialsFinishForm.internalLiningOptions}" var="lin"
+                                                                   itemLabel="#{lin}" itemValue="#{lin}"/>
+                                                    <f:ajax event="change" execute="@form"
+                                                            listener="#{projectWizardBean.onDesignChanged}"
+                                                            render=":createProjectForm:livePreviewWorkspace"
+                                                            onevent="window.shedWizardOnAjax"/>
+                                                </h:selectOneMenu>
+                                            </div>
+                                        </h:panelGroup>
+                                    </h:panelGroup>
+                                </div>
+
+                                <!-- Exterior Finish & Colour Swatches -->
+                                <div class="wizard-section-block form-grid">
+                                    <div class="wizard-subhead">
+                                        <h3>Exterior Finish &amp; Colour</h3>
+                                        <span class="wizard-subhead-hint">Synced to 2D, 3D &amp; AI renders</span>
+                                    </div>
+                                    <div class="field">
+                                        <h:outputLabel for="exteriorFinish" value="Finish Type"/>
+                                        <h:selectOneMenu id="exteriorFinish" value="#{materialsFinishForm.exteriorFinish}">
+                                            <f:selectItems value="#{materialsFinishForm.exteriorFinishOptions}" var="fin"
+                                                           itemLabel="#{fin}" itemValue="#{fin}"/>
+                                            <f:ajax event="change" execute="@form"
+                                                    listener="#{projectWizardBean.onDesignChanged}"
+                                                    render=":createProjectForm:colourSwatchPanel :createProjectForm:livePreviewWorkspace"
+                                                    onevent="window.shedWizardOnAjax"/>
+                                        </h:selectOneMenu>
+                                    </div>
+                                    <h:panelGroup id="colourSwatchPanel" layout="block">
+                                        <h:panelGroup layout="block" styleClass="swatch-picker-wrap"
+                                                      rendered="#{materialsFinishForm.colourSwatchVisible}">
+                                            <span class="swatch-label">Colour Swatch: <strong>#{materialsFinishForm.finishColour}</strong></span>
+                                            <div class="colour-swatch-grid" role="radiogroup" aria-label="Exterior colour swatches">
+                                                <ui:repeat value="#{materialsFinishForm.finishColourOptions}" var="sw">
+                                                    <h:commandLink styleClass="colour-swatch-btn #{materialsFinishForm.finishColour eq sw.name() ? 'colour-swatch-selected' : ''}"
+                                                                   action="#{projectWizardBean.selectFinishColour(sw.name())}"
+                                                                   pt:role="radio"
+                                                                   pt:aria-checked="#{materialsFinishForm.finishColour eq sw.name() ? 'true' : 'false'}"
+                                                                   pt:title="#{sw.name()}">
+                                                        <span class="colour-swatch-chip" style="background-color: #{sw.hex()};"></span>
+                                                        <span class="colour-swatch-name">#{sw.name()}</span>
+                                                        <f:ajax execute="@form"
+                                                                render=":createProjectForm:colourSwatchPanel :createProjectForm:livePreviewWorkspace"
+                                                                onevent="window.shedWizardOnAjax"/>
+                                                    </h:commandLink>
+                                                </ui:repeat>
+                                            </div>
+                                        </h:panelGroup>
+                                    </h:panelGroup>
                                 </div>
 
                                 <details class="wizard-accordion wizard-section-block">
@@ -824,56 +1075,78 @@
                                 </h:panelGroup>
                             </section>
 
-                            <!-- Live Multi-View SVG Preview Panel -->
-                            <h:panelGroup id="previewViewportPanel" layout="block" styleClass="card preview-viewport-card">
-                                <div class="preview-viewport-header">
-                                    <div class="preview-tabs-bar" role="tablist" aria-label="Preview angles">
-                                        <h:commandLink id="previewTabFront"
-                                                       styleClass="preview-tab-btn #{projectPreviewBean.activePreviewTab eq 'front' ? 'preview-tab-active' : ''}"
-                                                       action="#{projectPreviewBean.selectPreviewTab('front')}"
-                                                       value="Front"
-                                                       pt:role="tab"
-                                                       pt:aria-selected="#{projectPreviewBean.activePreviewTab eq 'front' ? 'true' : 'false'}">
-                                            <f:ajax execute="@this" render=":createProjectForm:previewViewportPanel"/>
-                                        </h:commandLink>
-                                        <h:commandLink id="previewTabSide"
-                                                       styleClass="preview-tab-btn #{projectPreviewBean.activePreviewTab eq 'side' ? 'preview-tab-active' : ''}"
-                                                       action="#{projectPreviewBean.selectPreviewTab('side')}"
-                                                       value="Side"
-                                                       pt:role="tab"
-                                                       pt:aria-selected="#{projectPreviewBean.activePreviewTab eq 'side' ? 'true' : 'false'}">
-                                            <f:ajax execute="@this" render=":createProjectForm:previewViewportPanel"/>
-                                        </h:commandLink>
-                                        <h:commandLink id="previewTabFloor"
-                                                       styleClass="preview-tab-btn #{projectPreviewBean.activePreviewTab eq 'floor' ? 'preview-tab-active' : ''}"
-                                                       action="#{projectPreviewBean.selectPreviewTab('floor')}"
-                                                       value="Floor / Framing"
-                                                       pt:role="tab"
-                                                       pt:aria-selected="#{projectPreviewBean.activePreviewTab eq 'floor' ? 'true' : 'false'}">
-                                            <f:ajax execute="@this" render=":createProjectForm:previewViewportPanel"/>
-                                        </h:commandLink>
-                                    </div>
-                                    <span class="preview-pitch-tag">#{projectPreviewBean.roofPitchSummary}</span>
-                                </div>
-
-                                <div class="preview-svg-stage">
-                                    <h:panelGroup rendered="#{projectPreviewBean.hasPreviewSvg}">
-                                        <img src="#{projectPreviewBean.activePreviewSvgDataUri}"
-                                             alt="#{projectPreviewBean.activePreviewAltText}"
-                                             class="wizard-preview-svg"/>
-                                    </h:panelGroup>
-                                    <h:panelGroup layout="block" styleClass="preview-svg-empty"
-                                                  rendered="#{not projectPreviewBean.hasPreviewSvg}">
-                                        Adjust your dimensions or options to generate a live SVG preview.
-                                    </h:panelGroup>
-                                </div>
-                            </h:panelGroup>
+                            <!-- Hidden live geometry + 2D SVG payload synced into persistent 3D viewport on AJAX -->
+                            <div id="wizardGeometryPayload"
+                                 hidden="hidden"
+                                 data-front-uri="#{projectPreviewBean.frontViewSvgDataUri}"
+                                 data-side-uri="#{projectPreviewBean.sideViewSvgDataUri}"
+                                 data-floor-uri="#{projectPreviewBean.floorFramingSvgDataUri}">#{projectPreviewBean.geometry3dJson}</div>
                         </h:panelGroup>
+
+                        <!-- Persistent 3D & 2D Preview Viewport (outside AJAX replace subtree so WebGL stays alive!) -->
+                        <section id="wizard3dViewport"
+                                 class="card preview-viewport-card"
+                                 data-shed-3d-root="true"
+                                 data-sync-source="wizardGeometryPayload">
+                            <div class="preview-viewport-header">
+                                <div class="preview-tabs-bar" role="tablist" aria-label="Preview angles">
+                                    <button type="button" class="preview-tab-btn preview-tab-active"
+                                            data-view-tab="3d" role="tab" aria-selected="true"
+                                            onclick="window.Shed3dViewer &amp;&amp; window.Shed3dViewer.switchViewTab('wizard3dViewport','3d')">3D Model</button>
+                                    <button type="button" class="preview-tab-btn"
+                                            data-view-tab="front" role="tab" aria-selected="false"
+                                            onclick="window.Shed3dViewer &amp;&amp; window.Shed3dViewer.switchViewTab('wizard3dViewport','front')">Front</button>
+                                    <button type="button" class="preview-tab-btn"
+                                            data-view-tab="side" role="tab" aria-selected="false"
+                                            onclick="window.Shed3dViewer &amp;&amp; window.Shed3dViewer.switchViewTab('wizard3dViewport','side')">Side</button>
+                                    <button type="button" class="preview-tab-btn"
+                                            data-view-tab="floor" role="tab" aria-selected="false"
+                                            onclick="window.Shed3dViewer &amp;&amp; window.Shed3dViewer.switchViewTab('wizard3dViewport','floor')">Floor / Framing</button>
+                                </div>
+                            </div>
+
+                            <div class="viewer-3d-fallback" data-role="webgl-fallback" hidden="hidden">
+                                3D preview requires WebGL — showing 2D blueprint views.
+                            </div>
+
+                            <div class="viewer-3d-pane" data-view-pane="3d">
+                                <div class="viewer-3d-toolbar">
+                                    <div class="viewer-toolbar-group" role="group" aria-label="Camera presets">
+                                        <button type="button" class="viewer-pill-btn" onclick="window.Shed3dViewer &amp;&amp; window.Shed3dViewer.setPreset('wizard3dViewport','frontCorner')">Front Corner</button>
+                                        <button type="button" class="viewer-pill-btn" onclick="window.Shed3dViewer &amp;&amp; window.Shed3dViewer.setPreset('wizard3dViewport','backCorner')">Back Corner</button>
+                                        <button type="button" class="viewer-pill-btn" onclick="window.Shed3dViewer &amp;&amp; window.Shed3dViewer.setPreset('wizard3dViewport','front')">Front</button>
+                                        <button type="button" class="viewer-pill-btn" onclick="window.Shed3dViewer &amp;&amp; window.Shed3dViewer.setPreset('wizard3dViewport','side')">Side</button>
+                                        <button type="button" class="viewer-pill-btn" onclick="window.Shed3dViewer &amp;&amp; window.Shed3dViewer.setPreset('wizard3dViewport','top')">Top</button>
+                                    </div>
+                                    <div class="viewer-toolbar-group" role="group" aria-label="Inspection toggles">
+                                        <button type="button" class="viewer-pill-btn" data-toggle="xray" aria-pressed="false" onclick="window.Shed3dViewer &amp;&amp; window.Shed3dViewer.toggleOption('wizard3dViewport','xray')">Framing X-Ray</button>
+                                        <button type="button" class="viewer-pill-btn" data-toggle="liftRoof" aria-pressed="false" onclick="window.Shed3dViewer &amp;&amp; window.Shed3dViewer.toggleOption('wizard3dViewport','liftRoof')">Lift Roof</button>
+                                        <button type="button" class="viewer-pill-btn" data-toggle="openDoor" aria-pressed="false" onclick="window.Shed3dViewer &amp;&amp; window.Shed3dViewer.toggleOption('wizard3dViewport','openDoor')">Open Door</button>
+                                        <button type="button" class="viewer-pill-btn" data-toggle="scale" aria-pressed="false" onclick="window.Shed3dViewer &amp;&amp; window.Shed3dViewer.toggleOption('wizard3dViewport','scale')">1.75m Scale</button>
+                                    </div>
+                                </div>
+                                <div class="viewer-3d-canvas-wrap">
+                                    <div class="viewer-3d-canvas-host" data-role="canvas-host"></div>
+                                    <div class="viewer-zoom-hint" data-role="zoom-hint" aria-live="polite">Use Ctrl + scroll to zoom</div>
+                                </div>
+                            </div>
+
+                            <div class="preview-svg-stage" data-view-pane="front" hidden="hidden">
+                                <img src="#{projectPreviewBean.frontViewSvgDataUri}" data-svg-img="front" alt="Live front elevation preview" class="wizard-preview-svg"/>
+                            </div>
+                            <div class="preview-svg-stage" data-view-pane="side" hidden="hidden">
+                                <img src="#{projectPreviewBean.sideViewSvgDataUri}" data-svg-img="side" alt="Live side elevation preview" class="wizard-preview-svg"/>
+                            </div>
+                            <div class="preview-svg-stage" data-view-pane="floor" hidden="hidden">
+                                <img src="#{projectPreviewBean.floorFramingSvgDataUri}" data-svg-img="floor" alt="Live floor framing plan preview" class="wizard-preview-svg"/>
+                            </div>
+                        </section>
                     </aside>
                 </div>
             </h:form>
         </div>
 
+        <script type="module" src="#{request.contextPath}/js/shed-3d-viewer.js?v=2"></script>
         <script type="text/javascript">
             //<![CDATA[
             window.shedWizardOnAjax = function (data) {
@@ -885,6 +1158,9 @@
                     col.classList.add('is-loading');
                 } else {
                     col.classList.remove('is-loading');
+                    if (data && data.status === 'success' && window.Shed3dViewer && typeof window.Shed3dViewer.syncFromDom === 'function') {
+                        window.Shed3dViewer.syncFromDom();
+                    }
                 }
             };
 

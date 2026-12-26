@@ -36,6 +36,7 @@ public class CreateProjectBean {
   private final UserSessionBean userSession;
   private final FacesNotifier notifier;
   private final OpeningsAndRoofForm openingsAndRoof;
+  private final MaterialsAndFinishForm materialsFinish;
 
   @Getter @Setter private String editId;
   @Getter @Setter private String name;
@@ -231,6 +232,7 @@ public class CreateProjectBean {
     ShedFormOptions.addParameterIfPresent(parameters, "floor_decking", floorDecking, "");
     ShedFormOptions.addParameterIfPresent(
         parameters, "floor_support_strategy", floorSupportStrategy, "");
+    materialsFinish.appendTo(parameters);
     ukPlanning.appendIfEnabled(parameters);
     return List.copyOf(parameters);
   }
@@ -262,6 +264,7 @@ public class CreateProjectBean {
     floorDecking = values.getOrDefault("floor_decking", "");
     floorSupportStrategy = values.getOrDefault("floor_support_strategy", "");
     openingsAndRoof.apply(values);
+    materialsFinish.apply(values);
     ukPlanning.apply(values);
   }
 

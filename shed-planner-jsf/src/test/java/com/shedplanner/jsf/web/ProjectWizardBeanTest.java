@@ -30,6 +30,8 @@ class ProjectWizardBeanTest {
   private ProjectTemplateBean templateBean;
   private ProjectPreviewBean previewBean;
   private WizardDimensionBean dimensionBean;
+  private OpeningsAndRoofForm openingsAndRoofForm;
+  private MaterialsAndFinishForm materialsFinishForm;
   private ProjectWizardBean wizard;
 
   @BeforeEach
@@ -37,11 +39,21 @@ class ProjectWizardBeanTest {
     client = mock(PlannerServiceClient.class);
     session = new UserSessionBean("admin");
     FacesNotifier notifier = mock(FacesNotifier.class);
-    createProjectBean = new CreateProjectBean(client, session, notifier, new OpeningsAndRoofForm());
+    openingsAndRoofForm = new OpeningsAndRoofForm();
+    materialsFinishForm = new MaterialsAndFinishForm();
+    createProjectBean =
+        new CreateProjectBean(client, session, notifier, openingsAndRoofForm, materialsFinishForm);
     templateBean = new ProjectTemplateBean(client, session, notifier, createProjectBean);
     previewBean = new ProjectPreviewBean(client, session);
     dimensionBean = new WizardDimensionBean(createProjectBean, previewBean);
-    wizard = new ProjectWizardBean(createProjectBean, templateBean, previewBean, dimensionBean);
+    wizard =
+        new ProjectWizardBean(
+            createProjectBean,
+            templateBean,
+            previewBean,
+            dimensionBean,
+            openingsAndRoofForm,
+            materialsFinishForm);
 
     when(client.previewProject(eq("tok"), any(ProjectPreviewRequest.class)))
         .thenReturn(
@@ -236,5 +248,41 @@ class ProjectWizardBeanTest {
     }
     assertThat(optionCards.roofUri(null)).isEmpty();
     assertThat(optionCards.baseUri(null)).isEmpty();
+
+    // Lean-To filters and sanitizes blocked supporting wall for auto and manual openings
+    openingsAndRoofForm.setFrontWall("Width");
+    createProjectBean.setDoorPlacement("Left Side");
+    openingsAndRoofForm.setWindowPlacement("Both Sides");
+    wizard.selectOption("roofType", "Lean-To");
+    assertThat(openingsAndRoofForm.getLeanToBlockedWall("Lean-To")).isEqualTo("LEFT_SIDE");
+    assertThat(openingsAndRoofForm.getLeanToBlockedWallLabel("Lean-To")).isEqualTo("Left Side");
+    assertThat(openingsAndRoofForm.getAvailableDoorPlacements("Lean-To"))
+        .doesNotContain("Left Side");
+    assertThat(openingsAndRoofForm.getAvailableWindowPlacements("Lean-To"))
+        .doesNotContain("Left Side", "Front & Left Side", "Both Sides");
+    assertThat(openingsAndRoofForm.getAvailableManualWallOptions("Lean-To"))
+        .extracting(jakarta.faces.model.SelectItem::getValue)
+        .containsExactly("FRONT", "BACK", "RIGHT_SIDE");
+    assertThat(createProjectBean.getDoorPlacement()).isEmpty();
+    assertThat(openingsAndRoofForm.getWindowPlacement()).isEmpty();
+
+    openingsAndRoofForm.setFrontWall("Length");
+    createProjectBean.setDoorPlacement("Back Center");
+    openingsAndRoofForm.setWindowPlacement("Back");
+    wizard.toggleOpeningsMode("Manual");
+    wizard.addManualWindow();
+    openingsAndRoofForm.getManualOpenings().get(0).setWall("BACK");
+    wizard.onDesignChanged();
+    assertThat(openingsAndRoofForm.getLeanToBlockedWall("Lean-To")).isEqualTo("BACK");
+    assertThat(openingsAndRoofForm.getLeanToBlockedWallLabel("Lean-To")).isEqualTo("Back");
+    assertThat(openingsAndRoofForm.getAvailableDoorPlacements("Lean-To"))
+        .doesNotContain("Back Center");
+    assertThat(openingsAndRoofForm.getAvailableWindowPlacements("Lean-To")).doesNotContain("Back");
+    assertThat(openingsAndRoofForm.getAvailableManualWallOptions("Lean-To"))
+        .extracting(jakarta.faces.model.SelectItem::getValue)
+        .containsExactly("FRONT", "LEFT_SIDE", "RIGHT_SIDE");
+    assertThat(openingsAndRoofForm.getManualOpenings().get(0).getWall()).isEqualTo("FRONT");
+    assertThat(openingsAndRoofForm.getManualOpenings())
+        .noneMatch(entry -> "BACK".equals(entry.getWall()));
   }
 }

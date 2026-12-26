@@ -135,6 +135,34 @@ class OpeningsDiagramBuilderTest {
     StringBuilder dbl = new StringBuilder();
     OpeningsDiagramBuilder.appendElevationDoor(dbl, 110, true);
     assertThat(dbl.toString()).contains("width='60'", "x1='140'", "cx='136'", "cx='144'");
+
+    StringBuilder stable = new StringBuilder();
+    OpeningsDiagramBuilder.appendElevationDoor(stable, 121, false, true, "#243b2f");
+    assertThat(stable.toString()).contains("fill='#243b2f'", "y1='90'", "y2='90'");
+
+    ShedParameters stableParams =
+        new ShedParameters(
+            2.4,
+            3.0,
+            2.2,
+            "Paving Slabs",
+            "Apex Roof",
+            "Tongue and Groove",
+            "Felt",
+            400,
+            "18mm OSB",
+            "Deeper Timber Joists",
+            "Width",
+            "Front Center",
+            false,
+            "Width",
+            "",
+            "Stable Door");
+    String stableSvg =
+        OpeningsDiagramBuilder.buildDoorConstructionSvg(
+            stableParams, ShedPlanCalculator.calculate(stableParams));
+    assertValidSvg(stableSvg);
+    assertThat(stableSvg).contains("Split Stable (Dutch) Door", "Stable Door on Front Center");
   }
 
   private void assertValidSvg(String svg) {

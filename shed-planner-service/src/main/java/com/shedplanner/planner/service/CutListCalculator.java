@@ -33,6 +33,7 @@ final class CutListCalculator {
     addFloorCutListItems(items, calc, widthMm, lengthMm);
     addWallCutListItems(items, params, calc, widthMm, lengthMm);
     addRoofCutListItems(items, params, calc, widthMm);
+    InsulationPlanSupport.addCutListItems(items, params, calc);
     return List.copyOf(items);
   }
 

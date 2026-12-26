@@ -91,6 +91,20 @@ public final class ShedPlanCalculator {
                 supportsPerBearer)
             : null;
 
+    ShedInsulationSpec ins = params.insulationSpec();
+    double insulatedArea = ins.insulatedAreaM2(wall.netWallAreaM2(), roof.roofAreaM2(), floorArea);
+    int pirBoards = ins.pirBoardCount(insulatedArea);
+    int vclRolls = ins.vclRollCount(insulatedArea);
+    int foilTapeRolls = ins.foilTapeRolls(pirBoards);
+    double liningArea = ins.liningAreaM2(wall.netWallAreaM2(), roof.roofAreaM2());
+    int liningSheets = ins.liningSheetCount(liningArea);
+    ShedCalculationResult.InsulationCalc insulationCalc =
+        ins.hasInsulationOrLining()
+            ? new ShedCalculationResult.InsulationCalc(
+                insulatedArea, pirBoards, vclRolls, foilTapeRolls, liningArea, liningSheets)
+            : ShedCalculationResult.InsulationCalc.NONE;
+    int finishCoatingTins = params.finishSpec().coatingTinCount(wall.netWallAreaM2());
+
     return new ShedCalculationResult(
         floorArea,
         supportsPerBearer,
@@ -138,7 +152,9 @@ public final class ShedPlanCalculator {
         wallSheathingPlan,
         roofSheathingPlan,
         wall.windowCount(),
-        quickJackSpec);
+        quickJackSpec,
+        insulationCalc,
+        finishCoatingTins);
   }
 
   private static TimberFramePlan computeBearerTimberPlan(int activeBearerRows, double lengthM) {

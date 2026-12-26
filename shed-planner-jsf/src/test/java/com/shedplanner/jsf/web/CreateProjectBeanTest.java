@@ -29,6 +29,7 @@ class CreateProjectBeanTest {
   private UserSessionBean session;
   private FacesNotifier notifier;
   private OpeningsAndRoofForm openingsForm;
+  private MaterialsAndFinishForm materialsFinishForm;
   private CreateProjectBean bean;
 
   @BeforeEach
@@ -37,7 +38,8 @@ class CreateProjectBeanTest {
     session = new UserSessionBean("admin");
     notifier = mock(FacesNotifier.class);
     openingsForm = new OpeningsAndRoofForm();
-    bean = new CreateProjectBean(client, session, notifier, openingsForm);
+    materialsFinishForm = new MaterialsAndFinishForm();
+    bean = new CreateProjectBean(client, session, notifier, openingsForm, materialsFinishForm);
   }
 
   @Test
@@ -177,7 +179,9 @@ class CreateProjectBeanTest {
             new ProjectParameterDto("flat_roof_fall_direction", "Length", ""),
             new ProjectParameterDto("front_wall", "Length", ""),
             new ProjectParameterDto("door_placement", "Front Left", ""),
+            new ProjectParameterDto("door_type", "Single Door", ""),
             new ProjectParameterDto("include_windows", "Yes", ""),
+            new ProjectParameterDto("window_type", "Fixed", ""),
             new ProjectParameterDto("window_placement", "Front & Right Side", ""),
             new ProjectParameterDto("cladding", "Tongue and Groove", ""),
             new ProjectParameterDto("roofing_material", "EPDM", ""),
@@ -210,6 +214,7 @@ class CreateProjectBeanTest {
     assertThat(captor.getValue().parameters())
         .containsExactly(
             new ProjectParameterDto("base_material", "Paving Slabs", ""),
+            new ProjectParameterDto("door_type", "Single Door", ""),
             new ProjectParameterDto("include_windows", "No", ""));
   }
 
@@ -542,15 +547,16 @@ class CreateProjectBeanTest {
     bean.setDoorPlacement("Left Side");
     openingsForm.setDoorType("Double");
     assertThat(openingsForm.isDoubleDoorAllowed("1.83", "2.44")).isTrue();
-    assertThat(bean.buildParameters()).contains(new ProjectParameterDto("door_type", "Double", ""));
+    assertThat(bean.buildParameters())
+        .contains(new ProjectParameterDto("door_type", "Double Doors", ""));
 
-    // Move door to narrow front wall (1.83m < 2.1m) -> automatically downgrades to Single
+    // Move door to narrow front wall (1.83m < 2.1m) -> automatically downgrades to Single Door
     bean.setDoorPlacement("Front Center");
     assertThat(openingsForm.isDoubleDoorAllowed("1.83", "2.44")).isFalse();
     assertThat(bean.buildParameters())
-        .contains(new ProjectParameterDto("door_type", "Single", ""))
-        .noneMatch(p -> "door_type".equals(p.key()) && "Double".equals(p.value()));
-    assertThat(openingsForm.getDoorType()).isEqualTo("Single");
+        .contains(new ProjectParameterDto("door_type", "Single Door", ""))
+        .noneMatch(p -> "door_type".equals(p.key()) && "Double Doors".equals(p.value()));
+    assertThat(openingsForm.getDoorType()).isEqualTo("Single Door");
 
     // Edit mode loads door_type cleanly
     bean.applyParameters(
@@ -558,6 +564,9 @@ class CreateProjectBeanTest {
             new ProjectParameterDto("width", "2.44", "m"),
             new ProjectParameterDto("length", "3.05", "m"),
             new ProjectParameterDto("door_type", "Double", "")));
-    assertThat(openingsForm.getDoorType()).isEqualTo("Double");
+    assertThat(openingsForm.getDoorType()).isEqualTo("Double Doors");
+
+    bean.applyParameters(List.of(new ProjectParameterDto("door_type", "Stable Door", "")));
+    assertThat(openingsForm.getDoorType()).isEqualTo("Stable Door");
   }
 }

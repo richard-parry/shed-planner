@@ -395,8 +395,9 @@ public final class ShedDiagramBuilder {
               + "<polygon points='48,36 232,62 232,70 48,44' fill='#4a5568' stroke='#1a202c'/>";
     } else if (lowerRoof.contains("lean")) {
       profile =
-          "<polygon points='64,68 216,46 216,102 64,102' fill='#e8d5b7' stroke='#8b5a2b'/>"
-              + "<polygon points='48,62 232,36 232,44 48,70' fill='#4a5568' stroke='#1a202c'/>";
+          "<line x1='64' y1='32' x2='64' y2='104' stroke='#64748b' stroke-width='2.5'/>"
+              + "<polygon points='64,46 216,68 216,102 64,102' fill='#e8d5b7' stroke='#8b5a2b'/>"
+              + "<polygon points='64,38 232,62 232,70 64,46' fill='#4a5568' stroke='#1a202c'/>";
     } else if (lowerRoof.contains("barn") || lowerRoof.contains("gambrel")) {
       profile =
           "<polygon points='50,70 78,38 140,26 202,38 230,70' fill='#4a5568' stroke='#1a202c'/>"

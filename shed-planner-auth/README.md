@@ -59,8 +59,11 @@ Returns `401 Unauthorized` if missing, malformed, or expired.
 From the repository root:
 
 ```bash
-# Build, run tests, contracts, and all quality checks
+# Build, run tests, contracts, and JaCoCo coverage check
 mvn -pl shed-planner-auth clean install
+
+# Run static analysis and mutation testing (Spotless, SpotBugs, PMD, PITest)
+mvn -pl shed-planner-auth verify -Pstatic-analysis
 
 # Run the service locally
 mvn -pl shed-planner-auth spring-boot:run
@@ -68,8 +71,8 @@ mvn -pl shed-planner-auth spring-boot:run
 # Auto-format Java source files to Google Java Format
 mvn -pl shed-planner-auth spotless:apply
 
-# Skip PITest during quick iteration
-mvn -pl shed-planner-auth verify -Dpitest.skip=true
+# Run static analysis without PITest during quick iteration
+mvn -pl shed-planner-auth verify -Pstatic-analysis -Dpitest.skip=true
 
 # Run OWASP Dependency-Check (recommended with NVD_API_KEY set)
 mvn -pl shed-planner-auth verify -Powasp

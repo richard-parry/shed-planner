@@ -14,7 +14,18 @@ final class MaterialCategoryClassifier {
   static final String CATEGORY_CLADDING = "Cladding";
   static final String CATEGORY_ROOFING = "Roofing";
   static final String CATEGORY_OPENINGS = "Openings";
+  static final String CATEGORY_INSULATION_LINING = "Insulation & Lining";
   static final String CATEGORY_FIXINGS = "Fixings & Hardware";
+
+  private static final List<String> INSULATION_KEYWORDS =
+      List.of(
+          "pir ",
+          "insulation",
+          "vapour control",
+          "vapour barrier",
+          "foil ",
+          "internal lining",
+          "plywood");
 
   private static final List<String> FIXINGS_KEYWORDS =
       List.of(
@@ -86,6 +97,9 @@ final class MaterialCategoryClassifier {
   }
 
   private static String classifyByKeyword(String lower) {
+    if (containsAny(lower, INSULATION_KEYWORDS)) {
+      return CATEGORY_INSULATION_LINING;
+    }
     if (containsAny(lower, FIXINGS_KEYWORDS)) {
       return CATEGORY_FIXINGS;
     }
@@ -143,6 +157,7 @@ final class MaterialCategoryClassifier {
       case 3 -> CATEGORY_WALL_FRAMING;
       case 4 -> CATEGORY_ROOF_STRUCTURE;
       case 5 -> CATEGORY_CLADDING;
+      case 6 -> CATEGORY_INSULATION_LINING;
       default -> CATEGORY_BASE_FLOOR;
     };
   }

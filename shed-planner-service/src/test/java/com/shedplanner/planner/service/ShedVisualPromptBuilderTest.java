@@ -110,5 +110,59 @@ class ShedVisualPromptBuilderTest {
             "Double");
     assertThat(ShedVisualPromptBuilder.buildPrompt(project, doubleDoor, "Garden"))
         .contains("double timber ledged-and-braced shed doors positioned on the Front Center");
+
+    ShedParameters fullP4 =
+        new ShedParameters(
+            2.4,
+            3.6,
+            2.2,
+            "Paving Slabs",
+            "Apex Roof",
+            "Tongue and Groove",
+            "EPDM",
+            400,
+            "22mm Flooring Boards",
+            "Deeper Timber Joists",
+            "Width",
+            "Front Center",
+            true,
+            "Width",
+            "Both Sides",
+            "Stable Door",
+            new ShedOpeningsConfig(2, ShedWindowType.OPENING, false, java.util.List.of()),
+            new ShedInsulationSpec("Walls & Roof", 50, "12mm Plywood"),
+            new ShedFinishSpec("Shed Paint", "Forest Green"));
+    String extFront =
+        ShedVisualPromptBuilder.buildViewPrompt(
+            project, fullP4, "Garden", ShedVisualPromptBuilder.geminiViews().get(0));
+    assertThat(extFront)
+        .contains("stable (Dutch) shed door")
+        .contains("2 opening casement glazed timber shed windows")
+        .contains("forest green")
+        .contains("exterior shed paint");
+    String extRear =
+        ShedVisualPromptBuilder.buildViewPrompt(
+            project, fullP4, "Garden", ShedVisualPromptBuilder.geminiViews().get(1));
+    assertThat(extRear).contains("Forest Green shed paint finish");
+    String intFromDoor =
+        ShedVisualPromptBuilder.buildViewPrompt(
+            project, fullP4, "Garden", ShedVisualPromptBuilder.geminiViews().get(2));
+    assertThat(intFromDoor).contains("12mm Plywood lined interior walls", "50mm PIR insulation");
+
+    ShedParameters leanTo =
+        new ShedParameters(
+            2.4,
+            3.0,
+            2.2,
+            "Paving Slabs",
+            "Lean-To",
+            "Tongue and Groove",
+            "Felt",
+            400,
+            "18mm OSB",
+            "Deeper Timber Joists");
+    assertThat(ShedVisualPromptBuilder.buildPrompt(project, leanTo, "Garden"))
+        .contains("no roof overhang")
+        .contains("no doors or windows on the tall supporting wall");
   }
 }

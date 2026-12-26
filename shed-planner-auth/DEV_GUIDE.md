@@ -68,9 +68,9 @@ During `mvn install`, `spring-cloud-contract-maven-plugin`:
 | :--- | :--- | :--- |
 | **JUnit 5 + Mockito + MockMvc** | Unit tests (`AuthServiceTest`, `JwtServiceTest`, `AdminH2ConsoleFilterTest`), controller slice tests (`AuthControllerTest`, `H2ConsoleAuthControllerTest`), and H2 integration tests (`AuthControllerIntegrationTest`, `H2ConsoleSecurityIntegrationTest`) | `src/test/java/` |
 | **ArchUnit** | Layering, `*Controller`/`*Service` naming, no `@Autowired` field injection, no `System.out`, no generic exceptions, no package cycles | `ArchitectureTest.java` |
-| **Spotless** | Google Java Format check/format (`mvn spotless:apply`) | Root `pom.xml` |
-| **SpotBugs + FindSecBugs** | Bytecode bugs and security findings | Root `pom.xml`, `config/spotbugs-exclude.xml` |
-| **PMD** | Code smells and best-practice violations | Root `pom.xml`, `config/pmd-ruleset.xml` |
-| **JaCoCo** | Enforces >= 80% line coverage (excluding Lombok `@Generated`) | Root `pom.xml`, `lombok.config` |
-| **PITest** | Mutation testing (>= 65% threshold; skip with `-Dpitest.skip=true`) | Root `pom.xml` |
+| **Spotless** | Google Java Format check/format (runs under `-Pstatic-analysis`, or `mvn spotless:apply`) | Root `pom.xml` |
+| **SpotBugs + FindSecBugs** | Bytecode bugs and security findings (runs under `-Pstatic-analysis`) | Root `pom.xml`, `config/spotbugs-exclude.xml` |
+| **PMD** | Code smells and best-practice violations (runs under `-Pstatic-analysis`) | Root `pom.xml`, `config/pmd-ruleset.xml` |
+| **JaCoCo** | Enforces >= 80% line coverage by default (excluding Lombok `@Generated`) | Root `pom.xml`, `lombok.config` |
+| **PITest** | Mutation testing (>= 65% threshold; runs under `-Pstatic-analysis`, skip with `-Dpitest.skip=true`) | Root `pom.xml` |
 | **OWASP Dependency-Check** | CVE scanning when run with `-Powasp` (set `NVD_API_KEY`) | Root `pom.xml`, `config/owasp-suppressions.xml` |

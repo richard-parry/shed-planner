@@ -2,6 +2,7 @@ package com.shedplanner.jsf.web;
 
 import com.shedplanner.jsf.client.PlannerServiceClient;
 import com.shedplanner.jsf.client.RemoteServiceException;
+import com.shedplanner.jsf.dto.OpeningValidationIssueDto;
 import com.shedplanner.jsf.dto.PreviewCostCategoryDto;
 import com.shedplanner.jsf.dto.ProjectParameterDto;
 import com.shedplanner.jsf.dto.ProjectPreviewDto;
@@ -21,6 +22,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class ProjectPreviewBean {
 
+  static final String TAB_3D = "3d";
   static final String TAB_FRONT = "front";
   static final String TAB_SIDE = "side";
   static final String TAB_FLOOR = "floor";
@@ -68,11 +70,56 @@ public class ProjectPreviewBean {
   }
 
   public void selectPreviewTab(String tab) {
-    if (TAB_SIDE.equals(tab) || TAB_FLOOR.equals(tab)) {
+    if (TAB_3D.equals(tab) || TAB_SIDE.equals(tab) || TAB_FLOOR.equals(tab)) {
       activePreviewTab = tab;
     } else {
       activePreviewTab = TAB_FRONT;
     }
+  }
+
+  public String getGeometry3dJson() {
+    return preview == null ? "" : ShedGeometryJsonSupport.toJson(preview.geometry3d());
+  }
+
+  public String getFrontViewSvgDataUri() {
+    return preview == null ? "" : SvgDataUriHelper.toDataUri(preview.frontViewSvg());
+  }
+
+  public String getSideViewSvgDataUri() {
+    return preview == null ? "" : SvgDataUriHelper.toDataUri(preview.sideViewSvg());
+  }
+
+  public String getFloorFramingSvgDataUri() {
+    return preview == null ? "" : SvgDataUriHelper.toDataUri(preview.floorFramingSvg());
+  }
+
+  public boolean isHasFrontSvg() {
+    return preview != null && SvgDataUriHelper.isSvgContent(preview.frontViewSvg());
+  }
+
+  public boolean isHasSideSvg() {
+    return preview != null && SvgDataUriHelper.isSvgContent(preview.sideViewSvg());
+  }
+
+  public boolean isHasFloorSvg() {
+    return preview != null && SvgDataUriHelper.isSvgContent(preview.floorFramingSvg());
+  }
+
+  public List<OpeningValidationIssueDto> getOpeningValidationIssues() {
+    return preview == null ? List.of() : preview.openingValidationIssues();
+  }
+
+  public boolean isHasOpeningValidationIssues() {
+    return !getOpeningValidationIssues().isEmpty();
+  }
+
+  public List<OpeningValidationIssueDto> getIssuesForOpening(String openingId) {
+    if (openingId == null || preview == null) {
+      return List.of();
+    }
+    return preview.openingValidationIssues().stream()
+        .filter(issue -> DoorOptionSupport.equalsAsciiIgnoreCase(openingId, issue.openingId()))
+        .toList();
   }
 
   public boolean isHasPreviewSvg() {
@@ -85,6 +132,7 @@ public class ProjectPreviewBean {
 
   public String getActivePreviewAltText() {
     return switch (activePreviewTab) {
+      case TAB_3D -> "Interactive 3D shed preview";
       case TAB_SIDE -> "Live side elevation preview";
       case TAB_FLOOR -> "Live floor framing plan preview";
       default -> "Live front elevation preview";

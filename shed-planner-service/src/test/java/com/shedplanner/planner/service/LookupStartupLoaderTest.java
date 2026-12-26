@@ -42,7 +42,7 @@ class LookupStartupLoaderTest {
         .containsExactly(2400, 3000, 3600, 4200, 4800);
     assertThat(QuickJackPlanCalculator.DATA.get().basePlates()).hasSize(4);
     assertThat(CatalogDataSeeder.defaults().suppliers()).hasSize(6);
-    assertThat(CatalogDataSeeder.defaults().materials()).hasSize(44);
+    assertThat(CatalogDataSeeder.defaults().materials()).hasSize(59);
     assertThat(UkPlanningPermissionEvaluator.RULES.get().advisoryNotes()).hasSize(3);
   }
 

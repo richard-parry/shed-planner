@@ -55,12 +55,12 @@ public final class ShedVisualPromptBuilder {
             params.lengthMeters(),
             params.heightMeters());
     String roofDescription = describeRoof(params);
-    String windowDescription =
-        params.includeWindows()
-            ? "glazed timber-framed shed windows on the "
-                + WallFrameSpec.describeWindowPlacement(params)
-                + " letting natural daylight inside"
-            : "windowless solid walls with no windows";
+    String windowDescription = buildWindowDescription(params);
+    String doorDescription = buildDoorDescription(params);
+    String finishClause =
+        params.finishSpec().isDefaultAppearance()
+            ? ""
+            : ", " + params.finishSpec().promptDescription(params.cladding());
     String frontOrientation =
         params.isFrontOnLengthWall()
             ? String.format(
@@ -69,23 +69,22 @@ public final class ShedVisualPromptBuilder {
                 params.lengthMeters())
             : "";
 
-    StringBuilder prompt = new StringBuilder(640);
+    StringBuilder prompt = new StringBuilder(720);
     prompt
         .append(buildCompositionLead(view, project.getName(), dimensions))
         .append("Structure: ")
         .append(roofDescription)
         .append(", ")
         .append(params.cladding())
-        .append(" wall cladding, ")
+        .append(" wall cladding")
+        .append(finishClause)
+        .append(", ")
         .append(params.roofingMaterial())
         .append(" roof covering, resting on a ")
         .append(params.baseMaterial())
         .append(" base, ")
         .append(frontOrientation)
-        .append(
-            params.isDoubleDoor()
-                ? "double timber ledged-and-braced shed doors positioned on the "
-                : "entrance door positioned on the ")
+        .append(doorDescription)
         .append(params.doorPlacement())
         .append(", with ")
         .append(windowDescription)
@@ -105,6 +104,11 @@ public final class ShedVisualPromptBuilder {
   }
 
   private static String describeRoof(ShedParameters params) {
+    if (params.isLeanToRoof()) {
+      return params.roofType()
+          + ", pitched cleanly away from the tall supporting wall with no roof overhang and no doors"
+          + " or windows on the tall supporting wall";
+    }
     if (!params.isFlatRoof()) {
       return params.roofType();
     }
@@ -151,16 +155,58 @@ public final class ShedVisualPromptBuilder {
     };
   }
 
+  private static String buildDoorDescription(ShedParameters params) {
+    return switch (params.parsedDoorType()) {
+      case DOUBLE -> "double timber ledged-and-braced shed doors positioned on the ";
+      case STABLE ->
+          "a split horizontal timber stable (Dutch) shed door with upper and lower opening leaves"
+              + " positioned on the ";
+      case SINGLE -> "entrance door positioned on the ";
+    };
+  }
+
+  private static String buildWindowDescription(ShedParameters params) {
+    int count = WallFrameSpec.totalWindowCount(params);
+    if (count <= 0) {
+      return "windowless solid walls with no windows";
+    }
+    ShedWindowType winType = params.openingsConfig().windowType();
+    String countPrefix =
+        params.openingsConfig().explicitWindowCount() != null
+                || params.openingsConfig().hasActiveManualOpenings()
+            ? count + " "
+            : "";
+    return countPrefix
+        + winType.promptPhrase()
+        + " on the "
+        + WallFrameSpec.describeWindowPlacement(params)
+        + " letting natural daylight inside";
+  }
+
   private static String buildCompositionTail(VisualView view, ShedParameters params) {
+    String interiorWalls =
+        params.insulationSpec().hasInsulationOrLining()
+            ? params.insulationSpec().interiorPromptDescription()
+            : "exposed timber wall studs lined with 9mm OSB3 sheathing";
+    String exteriorColourNote =
+        params.finishSpec().isDefaultAppearance()
+            ? "Keep identical cladding color, timber finish, roof material, slope, base, and garden"
+            : "Keep identical "
+                + params.finishSpec().finishColour()
+                + " "
+                + UkPlanningInputs.normalizeAsciiLower(params.finishSpec().finishType())
+                + " finish, cladding, roof material, slope, base, and garden";
     return switch (view.viewKey()) {
       case VIEW_EXTERIOR_REAR ->
-          "Keep identical cladding color, timber finish, roof material, slope, base, and garden"
+          exteriorColourNote
               + " surroundings as the reference image, clearly showing the back and opposite side"
               + " elevations.";
       case VIEW_INTERIOR_FROM_DOOR ->
           "Show the clean "
               + params.floorDecking()
-              + " floor deck, exposed timber wall studs lined with 9mm OSB3 sheathing, underside of"
+              + " floor deck, "
+              + interiorWalls
+              + ", underside of"
               + " the "
               + params.roofType()
               + " rafters and roof decking, and natural light entering through "
@@ -168,15 +214,15 @@ public final class ShedVisualPromptBuilder {
       case VIEW_INTERIOR_TOWARD_DOOR ->
           "Show the "
               + params.floorDecking()
-              + " floor space, exposed timber wall studs with 9mm OSB3 sheathing, ceiling slope"
+              + " floor space, "
+              + interiorWalls
+              + ", ceiling slope"
               + " headroom, and the garden setting glimpsed outside through the "
               + params.doorPlacement()
               + (params.includeWindows() ? " doorway and glazed windows." : " doorway.");
       default ->
           "Composition: three-quarter exterior view clearly showing the front elevation, "
-              + (params.isDoubleDoor()
-                  ? "double timber ledged-and-braced shed doors positioned on the "
-                  : "entrance door positioned on the ")
+              + buildDoorDescription(params)
               + params.doorPlacement()
               + ", and side elevation.";
     };

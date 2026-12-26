@@ -83,7 +83,8 @@ public class ProjectMapper {
         UkPlanningPermissionEvaluator.evaluate(params, calc, planningInputs),
         DiyChecklistBuilder.build(params, calc, completedChecklistKeys),
         StructuralScreeningEvaluator.evaluate(params, calc),
-        StockCuttingBarBuilder.build(calc));
+        StockCuttingBarBuilder.build(calc),
+        Shed3dGeometryBuilder.build(params, calc));
   }
 
   public DiyChecklistDto toDiyChecklist(ShedProject project, Set<String> completedChecklistKeys) {

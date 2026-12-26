@@ -13,6 +13,7 @@ import org.springframework.stereotype.Component;
 @Component("projectWizardBean")
 @Scope(value = "view", proxyMode = ScopedProxyMode.TARGET_CLASS)
 @RequiredArgsConstructor
+@SuppressWarnings("PMD.TooManyMethods")
 public class ProjectWizardBean {
 
   private static final int MIN_STEP = 1;
@@ -25,6 +26,8 @@ public class ProjectWizardBean {
   private final ProjectTemplateBean projectTemplateBean;
   private final ProjectPreviewBean previewBean;
   private final WizardDimensionBean dimensionBean;
+  private final OpeningsAndRoofForm openingsAndRoofForm;
+  private final MaterialsAndFinishForm materialsFinishForm;
 
   @Getter private int activeStep = MIN_STEP;
   @Getter private String selectedPresetId = "";
@@ -57,6 +60,7 @@ public class ProjectWizardBean {
     String normalized = value == null ? "" : value.trim();
     if (FIELD_ROOF_TYPE.equals(field)) {
       createProjectBean.setRoofType(normalized);
+      openingsAndRoofForm.sanitizeForRoofType(normalized);
       selectedPresetId = "";
     } else if (FIELD_BASE_MATERIAL.equals(field)) {
       createProjectBean.setBaseMaterial(normalized);
@@ -72,6 +76,7 @@ public class ProjectWizardBean {
       return;
     }
     createProjectBean.applyParameters(preset.parameters());
+    openingsAndRoofForm.sanitizeForRoofType(createProjectBean.getRoofType());
     selectedPresetId = preset.id();
     dimensionBean.syncFromCanonical();
     suggestions.refreshIfUncustomized(createProjectBean);
@@ -95,6 +100,7 @@ public class ProjectWizardBean {
   }
 
   public void onDesignChanged() {
+    openingsAndRoofForm.sanitizeForRoofType(createProjectBean.getRoofType());
     suggestions.detectManualEdit(createProjectBean);
     suggestions.refreshIfUncustomized(createProjectBean);
     dimensionBean.syncFromCanonical();
@@ -103,9 +109,36 @@ public class ProjectWizardBean {
 
   public void onTemplateProjectSelected() {
     projectTemplateBean.loadFromExistingProject();
+    openingsAndRoofForm.sanitizeForRoofType(createProjectBean.getRoofType());
     selectedPresetId = "";
     dimensionBean.syncFromCanonical();
     suggestions.refreshIfUncustomized(createProjectBean);
+    previewBean.refreshPreview(createProjectBean.buildParameters());
+  }
+
+  public void toggleOpeningsMode(String mode) {
+    if (DoorOptionSupport.equalsAsciiIgnoreCase(OpeningsAndRoofForm.MODE_MANUAL, mode)) {
+      var geometry =
+          previewBean.getPreview() == null ? null : previewBean.getPreview().geometry3d();
+      openingsAndRoofForm.switchToManualMode(geometry);
+    } else {
+      openingsAndRoofForm.switchToAutoMode();
+    }
+    previewBean.refreshPreview(createProjectBean.buildParameters());
+  }
+
+  public void addManualWindow() {
+    openingsAndRoofForm.addManualWindow(createProjectBean.getRoofType());
+    previewBean.refreshPreview(createProjectBean.buildParameters());
+  }
+
+  public void removeManualWindow(String id) {
+    openingsAndRoofForm.removeManualWindow(id);
+    previewBean.refreshPreview(createProjectBean.buildParameters());
+  }
+
+  public void selectFinishColour(String colour) {
+    materialsFinishForm.selectFinishColour(colour);
     previewBean.refreshPreview(createProjectBean.buildParameters());
   }
 

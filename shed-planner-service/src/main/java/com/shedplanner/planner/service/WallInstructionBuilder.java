@@ -170,7 +170,7 @@ final class WallInstructionBuilder {
       wallHeightNote = windowSummaryNote;
     }
 
-    String doorLeafStep = buildDoorLeafStep(doubleDoor);
+    String doorLeafStep = buildDoorLeafStep(doubleDoor, params.isStableDoor());
 
     return String.format(
         Locale.ROOT,
@@ -241,12 +241,18 @@ final class WallInstructionBuilder {
         params.doorPlacement());
   }
 
-  private static String buildDoorLeafStep(boolean doubleDoor) {
+  private static String buildDoorLeafStep(boolean doubleDoor, boolean stableDoor) {
     if (doubleDoor) {
       return "Build twin ledged-and-braced door leaves (~740x1885mm each) from vertical T&G boards,"
           + " 3 horizontal ledges, and mirrored diagonal Z-braces sloping UP from outer bottom"
           + " hinge corners toward the top centre meeting stile. Fit heavy T-hinges, central"
           + " overlapping cover strip, top/bottom shoot bolts on passive leaf, and padbolt.";
+    }
+    if (stableDoor) {
+      return "Build the split stable (Dutch) door as two independent leaves (~834x940mm each) from"
+          + " vertical T&G boards with 2 horizontal ledges and 1 upward diagonal brace per leaf."
+          + " Fit a chamfered weather drip bar along the upper leaf bottom edge, 4 T-hinges, dual"
+          + " latches, and an internal slide bolt uniting both halves.";
     }
     return "Build the ledged-and-braced door leaf (~834x1885mm, 3mm perimeter gap) from vertical"
         + " T&G boards, 3 horizontal ledges, and diagonal Z-braces sloping UP from the bottom"

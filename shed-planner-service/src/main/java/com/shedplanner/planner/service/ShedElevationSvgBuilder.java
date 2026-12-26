@@ -62,8 +62,8 @@ final class ShedElevationSvgBuilder {
             UnitFormatSupport.formatFeetInches(frontSpan),
             axisTag,
             UnitFormatSupport.formatFeetInches(ridgeHeight));
-    String claddingColor = ElevationSlope.claddingFill(params.cladding());
-    String roofColor = ElevationSlope.roofFill(params.roofingMaterial());
+    String claddingColor = params.finishSpec().resolveCladdingHex(params.cladding());
+    String roofColor = params.finishSpec().resolveRoofHex(params.roofingMaterial());
     int supportCount =
         params.isFrontOnLengthWall() ? calc.supportsPerBearer() : calc.activeBearerRows();
     String roofSvg =
@@ -100,8 +100,8 @@ final class ShedElevationSvgBuilder {
             UnitFormatSupport.formatFeetInches(sideSpan),
             axisTag,
             UnitFormatSupport.formatFeetInches(params.heightMeters()));
-    String claddingColor = ElevationSlope.claddingFill(params.cladding());
-    String roofColor = ElevationSlope.roofFill(params.roofingMaterial());
+    String claddingColor = params.finishSpec().resolveCladdingHex(params.cladding());
+    String roofColor = params.finishSpec().resolveRoofHex(params.roofingMaterial());
     int supportCount =
         params.isFrontOnLengthWall() ? calc.activeBearerRows() : calc.supportsPerBearer();
     String roofSvg =
@@ -134,7 +134,7 @@ final class ShedElevationSvgBuilder {
     svg.append(SVG_OPEN).append(GROUND_LINE);
     appendBase(svg, params, supportCount);
     appendWall(svg, slope, claddingColor, params.cladding());
-    appendOpenings(svg, ElevationSlope.resolveOpenings(params, frontView));
+    ElevationOpeningSvgRenderer.appendOpenings(svg, params, calc, frontView);
     svg.append(roofSvg);
     appendElevationDimensions(svg, params, calc, slope, frontView);
     svg.append("<text x='140' y='158' text-anchor='middle' font-size='8.5' fill='#1a202c'>")
@@ -265,31 +265,6 @@ final class ShedElevationSvgBuilder {
     }
   }
 
-  private static void appendOpenings(StringBuilder svg, ElevationSlope.OpeningPositions positions) {
-    int doorX = positions.doorX();
-    int winX = positions.winX();
-    if (doorX >= 0) {
-      OpeningsDiagramBuilder.appendElevationDoor(svg, doorX, positions.doubleDoor());
-    }
-    if (winX >= 0) {
-      svg.append(RECT_OPEN)
-          .append(winX)
-          .append(
-              "' y='70' width='40' height='24' fill='#cfe8f7' stroke='#3e2715'"
-                  + " stroke-width='1.5'/>")
-          .append(LINE_OPEN)
-          .append(winX + 20)
-          .append("' y1='70' x2='")
-          .append(winX + 20)
-          .append("' y2='94' stroke='#3e2715' stroke-width='1'/>")
-          .append(LINE_OPEN)
-          .append(winX)
-          .append("' y1='82' x2='")
-          .append(winX + 40)
-          .append("' y2='82' stroke='#3e2715' stroke-width='1'/>");
-    }
-  }
-
   private static void appendBase(StringBuilder svg, ShedParameters params, int supportCount) {
     if (params.isSolidBase()) {
       svg.append(
@@ -367,8 +342,10 @@ final class ShedElevationSvgBuilder {
     if (lowerRoof.contains("pent")) {
       return "<polygon points='53,28 227,54 227,60 53,34' fill='" + roofColor + ROOF_STROKE_END;
     }
-    if (lowerRoof.contains("lean")) {
-      return "<polygon points='53,54 227,28 227,34 53,60' fill='" + roofColor + ROOF_STROKE_END;
+    if (params.isLeanToRoof()) {
+      return params.isFrontOnLengthWall()
+          ? "<polygon points='53,54 215,30 215,36 53,60' fill='" + roofColor + ROOF_STROKE_END
+          : "<polygon points='65,30 227,54 227,60 65,36' fill='" + roofColor + ROOF_STROKE_END;
     }
     if (lowerRoof.contains("barn") || lowerRoof.contains("gambrel")) {
       return "<polygon points='56,58 86,30 140,18 194,30 224,58' fill='"

@@ -97,8 +97,10 @@ class MaterialCategoryClassifierTest {
     cladding.addMaterial(new StageMaterial("Custom Exterior Trim", BigDecimal.ONE, "m"));
     BuildStage extra = new BuildStage(6, "Extra", "");
     extra.addMaterial(new StageMaterial("Misc Item", BigDecimal.ONE, "units"));
+    BuildStage unknown = new BuildStage(7, "Unknown", "");
+    unknown.addMaterial(new StageMaterial("Other Misc", BigDecimal.ONE, "units"));
 
-    List<BuildStage> stages = List.of(roof, walls, foundation, floor, cladding, extra);
+    List<BuildStage> stages = List.of(roof, walls, foundation, floor, cladding, extra, unknown);
 
     assertThat(
             MaterialCategoryClassifier.classify("18mm OSB3 Structural Sheet (2440x1220mm)", stages))
@@ -109,7 +111,9 @@ class MaterialCategoryClassifierTest {
         .isEqualTo("Roof Structure");
     assertThat(MaterialCategoryClassifier.classify("Custom Exterior Trim", stages))
         .isEqualTo("Cladding");
-    assertThat(MaterialCategoryClassifier.classify("Misc Item", stages)).isEqualTo("Base & Floor");
+    assertThat(MaterialCategoryClassifier.classify("Misc Item", stages))
+        .isEqualTo("Insulation & Lining");
+    assertThat(MaterialCategoryClassifier.classify("Other Misc", stages)).isEqualTo("Base & Floor");
 
     // Fallbacks without matching stage materials
     assertThat(MaterialCategoryClassifier.classify("Intermediate Roof Purlin", List.of()))

@@ -35,13 +35,18 @@ class DoorOptionSupportTest {
   @Test
   void formatsHelpfulHintsAndNormalizesDoorTypes() {
     assertThat(DoorOptionSupport.formatDoorWallHint("2.44", "3.0", "Width", "Front Center"))
-        .contains("2.44m", "double (1.5m)");
+        .contains("2.44m", "Single Door", "Stable Door", "Double Doors (1.5m)");
     assertThat(DoorOptionSupport.formatDoorWallHint("1.83", "2.44", "Width", "Front Center"))
-        .contains("Single door (0.85m) only", ">= 2.1m", "1.83m");
+        .contains("Single or Stable door (0.85m) only", ">= 2.1m", "1.83m");
+    assertThat(DoorOptionSupport.availableDoorTypes("1.83", "2.44", "Width", "Front Center"))
+        .containsExactly("Single Door", "Stable Door");
+    assertThat(DoorOptionSupport.availableDoorTypes("2.44", "3.0", "Width", "Front Center"))
+        .containsExactly("Single Door", "Double Doors", "Stable Door");
 
-    assertThat(DoorOptionSupport.normalizeDoorType("Double")).isEqualTo("Double");
-    assertThat(DoorOptionSupport.normalizeDoorType("  double doors ")).isEqualTo("Double");
-    assertThat(DoorOptionSupport.normalizeDoorType("SINGLE")).isEqualTo("Single");
+    assertThat(DoorOptionSupport.normalizeDoorType("Double")).isEqualTo("Double Doors");
+    assertThat(DoorOptionSupport.normalizeDoorType("  double doors ")).isEqualTo("Double Doors");
+    assertThat(DoorOptionSupport.normalizeDoorType("Stable")).isEqualTo("Stable Door");
+    assertThat(DoorOptionSupport.normalizeDoorType("SINGLE")).isEqualTo("Single Door");
     assertThat(DoorOptionSupport.normalizeDoorType("")).isEmpty();
     assertThat(DoorOptionSupport.normalizeDoorType(null)).isEmpty();
     assertThat(DoorOptionSupport.normalizeDoorType("sliding")).isEmpty();

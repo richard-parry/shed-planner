@@ -224,6 +224,11 @@ final class RoofInstructionBuilder {
     SheetMaterialPlan roofSheath = calc.roofSheathingPlan();
     BirdsmouthSpec bm = calc.birdsmouthSpec();
     int spacingMm = params.studSpacingMm();
+    String overhangPhrase =
+        params.isLeanToRoof()
+            ? "flush against the tall supporting wall (0mm overhang) with a 300mm (1 ft) overhang"
+                + " on the low eaves and gable ends"
+            : "a 300mm (1 ft) overhang on every side";
     String framingStep =
         params.isFlatRoof()
             ? String.format(
@@ -234,21 +239,25 @@ final class RoofInstructionBuilder {
                 spacingMm,
                 calc.roofPitchDegrees(),
                 params.isFlatRoofAlongLength() ? "length" : "width")
-            : "Fix roof joists at "
-                + spacingMm
-                + "mm centres with 300mm (1 ft) overhangs on every side, and fit solid blocking"
-                + " over the high and low plates.";
+            : params.isLeanToRoof()
+                ? "Fix roof joists at "
+                    + spacingMm
+                    + "mm centres flush against the tall supporting wall (0mm overhang) with a"
+                    + " 300mm (1 ft) overhang on the low eaves and gable ends, and fit solid"
+                    + " blocking over the high and low plates."
+                : "Fix roof joists at "
+                    + spacingMm
+                    + "mm centres with 300mm (1 ft) overhangs on every side, and fit solid blocking"
+                    + " over the high and low plates.";
 
     return String.format(
         Locale.ROOT,
         OVERVIEW_HEADING
-            + "Construct the %s (%.1f deg pitch, %.2fm rise, %.2fm clear span) with a 300mm (1 ft)"
-            + " overhang on every side using %s timber sized to UK C24 span tables, decked in 18mm"
-            + " OSB3 and finished with %s."
+            + "Construct the %s (%.1f deg pitch, %.2fm rise, %.2fm clear span) with %s using %s"
+            + " timber sized to UK C24 span tables, decked in 18mm OSB3 and finished with %s."
             + STEPS_HEADING
-            + "1. Cut %d rafters/roof joists (%dm total ordered incl. 300mm overhangs on all"
-            + " sides) and %d eaves blocking noggins (%dmm; %d from offcuts, %d from new stock)"
-            + " from %s.%n"
+            + "1. Cut %d rafters/roof joists (%dm total ordered, %s) and %d eaves blocking noggins"
+            + " (%dmm; %d from offcuts, %d from new stock) from %s.%n"
             + "2. %s%n"
             + "3. %s%n"
             + "4. Fix fascia and bargeboards flush with rafter tails, then install %d x 18mm OSB3"
@@ -259,16 +268,18 @@ final class RoofInstructionBuilder {
             + " (%.1f%%).%n"
             + "- Birdsmouth spec: %dmm from end | %.1f deg seat / %.1f deg plumb | %dmm deep"
             + " (%dmm vert x %dmm seat).%n"
-            + "- Roof sheathing (300mm overhang all sides): %d sheets (%.2f m2 bought vs %.2f m2"
-            + " net; waste %.2f m2 / %.1f%%).%s",
+            + "- Roof sheathing (%s): %d sheets (%.2f m2 bought vs %.2f m2 net; waste %.2f m2 /"
+            + " %.1f%%).%s",
         params.roofType(),
         calc.roofPitchDegrees(),
         calc.roofRiseM(),
         calc.roofClearSpanM(),
+        overhangPhrase,
         calc.rafterSection().displayLabel(),
         params.roofingMaterial(),
         calc.rafterMemberCount(),
         calc.roofTimberLinearMeters(),
+        overhangPhrase,
         roofTimber.totalNogginsRequired(),
         roofTimber.nogginLengthMm(),
         roofTimber.nogginsFromOffcuts(),
@@ -289,6 +300,7 @@ final class RoofInstructionBuilder {
         bm.perpendicularDepthMm(),
         bm.plumbCutDepthMm(),
         bm.seatCutLengthMm(),
+        overhangPhrase,
         roofSheath.sheetsRequired(),
         roofSheath.purchasedAreaM2(),
         roofSheath.netCoveredAreaM2(),

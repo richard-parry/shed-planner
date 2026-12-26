@@ -194,6 +194,15 @@ final class StageInstructionBuilder {
         params.includeWindows()
             ? ", window trim, and exterior silicone sealant around window frames"
             : "";
+    String finishNote =
+        params.finishSpec().requiresCoatingTins()
+            ? String.format(
+                Locale.ROOT,
+                "%n- Exterior coating: apply 2 coats of %s (%s) — %d x 2.5L tin(s) included.",
+                params.finishSpec().finishColour(),
+                params.finishSpec().finishType(),
+                calc.finishCoatingTins())
+            : "";
     return String.format(
         Locale.ROOT,
         OVERVIEW_HEADING
@@ -210,7 +219,7 @@ final class StageInstructionBuilder {
             + "corrosion staining, then fit corner trim strips, door architrave%s neatly."
             + NOTES_HEADING
             + "- Cladding allowance: %.2f m2 net wall/gable area plus %s cutting/overlap waste = %d m2 ordered.%n"
-            + "- Maintain a minimum 150mm clearance between bottom cladding edge and surrounding soil.",
+            + "- Maintain a minimum 150mm clearance between bottom cladding edge and surrounding soil.%s",
         params.cladding(),
         calc.netWallAreaM2(),
         calc.breatherMembraneRolls(),
@@ -220,7 +229,8 @@ final class StageInstructionBuilder {
         windowSealNote,
         calc.netWallAreaM2(),
         wasteLabel,
-        calc.claddingAreaM2());
+        calc.claddingAreaM2(),
+        finishNote);
   }
 
   private static String buildQuickJackFoundationInstructions(

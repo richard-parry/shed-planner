@@ -41,9 +41,9 @@ public class ShedSilhouetteSvgs {
                   + "<polyline points='9,22 20,11 32,7 44,11 55,22' fill='none'"
                   + ROOF_STROKE;
           case "Lean-To" ->
-              "<line x1='54' y1='6' x2='54' y2='35' stroke='#64748b' stroke-width='2.5'/>"
-                  + "<polygon points='10,21 53,12 53,34 10,34' fill='#e8d5b7' stroke='#5a3a1e'"
-                  + " stroke-width='1.4'/><polyline points='7,22 54,12' fill='none'"
+              "<line x1='10' y1='6' x2='10' y2='35' stroke='#64748b' stroke-width='2.5'/>"
+                  + "<polygon points='11,12 54,21 54,34 11,34' fill='#e8d5b7' stroke='#5a3a1e'"
+                  + " stroke-width='1.4'/><polyline points='10,12 57,22' fill='none'"
                   + ROOF_STROKE;
           case "Flat Roof" ->
               "<polygon points='10,16 54,18 54,34 10,34' fill='#e8d5b7' stroke='#5a3a1e'"

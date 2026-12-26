@@ -71,6 +71,7 @@ public class BasePlanGenerator {
     project.addStage(walls);
     project.addStage(roof);
     project.addStage(cladding);
+    InsulationPlanSupport.buildStageIfNeeded(project, params, calc, catalog, breakdown);
 
     long halfBoxes = Math.max(1, calc.structuralScrewBoxes() / 2);
     long remaining = Math.max(1, calc.structuralScrewBoxes() - halfBoxes);
@@ -303,8 +304,14 @@ public class BasePlanGenerator {
                   project,
                   stage,
                   catalog,
-                  "shed_window_600",
+                  params.openingsConfig().windowType().materialKey(),
                   BigDecimal.valueOf(calc.windowCount())));
+    }
+    ShedDoorType doorType = params.parsedDoorType();
+    if (doorType.hasExtraHardware()) {
+      cost =
+          cost.add(
+              addItem(project, stage, catalog, doorType.hardwareMaterialKey(), BigDecimal.ONE));
     }
     breakdown.add(
         new PreviewCostCategoryDto("Walls & Openings", cost.setScale(2, RoundingMode.HALF_UP)));
@@ -458,6 +465,16 @@ public class BasePlanGenerator {
                 catalog,
                 "cladding_nails",
                 BigDecimal.valueOf(calc.claddingNailPacks())));
+    if (params.finishSpec().requiresCoatingTins() && calc.finishCoatingTins() > 0) {
+      cost =
+          cost.add(
+              addItem(
+                  project,
+                  stage,
+                  catalog,
+                  params.finishSpec().coatingMaterialKey(),
+                  BigDecimal.valueOf(calc.finishCoatingTins())));
+    }
     cost = cost.add(structuralScrewCost);
     breakdown.add(
         new PreviewCostCategoryDto("Cladding & Fixings", cost.setScale(2, RoundingMode.HALF_UP)));

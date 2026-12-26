@@ -37,6 +37,8 @@ import com.shedplanner.planner.dto.ProjectPriceCheckDto;
 import com.shedplanner.planner.dto.ProjectSummaryDto;
 import com.shedplanner.planner.dto.ProjectVisualDto;
 import com.shedplanner.planner.dto.ProjectVisualViewDto;
+import com.shedplanner.planner.dto.Shed3dGeometryDto;
+import com.shedplanner.planner.dto.ShedOpeningDto;
 import com.shedplanner.planner.dto.StageDiagramDto;
 import com.shedplanner.planner.dto.StageMaterialDto;
 import com.shedplanner.planner.dto.StockCutSegmentDto;
@@ -206,7 +208,8 @@ public abstract class BaseContractTest {
                         new StockCutSegmentDto("1906mm", 1906, false),
                         new StockCutSegmentDto("Noggin 353mm", 353, true)),
                     1341,
-                    37.3)));
+                    37.3)),
+            sampleGeometry(2.0, 3.0, 2.61, 0.414, 575));
 
     DiyChecklistDto updatedChecklist =
         new DiyChecklistDto(
@@ -278,7 +281,9 @@ public abstract class BaseContractTest {
                 true,
                 "PASS",
                 "LIKELY_PERMITTED_DEVELOPMENT",
-                "Likely Permitted Development (No Planning Permission Needed)"));
+                "Likely Permitted Development (No Planning Permission Needed)"),
+            sampleGeometry(2.4, 3.0, 2.69, 0.497, 775),
+            List.of());
     when(projectService.previewProject(any(ProjectPreviewRequest.class))).thenReturn(previewDto);
     ProjectDetailDto updatedDetail =
         new ProjectDetailDto(
@@ -350,7 +355,8 @@ public abstract class BaseContractTest {
                         new StockCutSegmentDto("1906mm", 1906, false),
                         new StockCutSegmentDto("Noggin 353mm", 353, true)),
                     1341,
-                    37.3)));
+                    37.3)),
+            sampleGeometry(3.0, 4.0, 2.82, 0.621, 1075));
     when(projectService.updateProject(eq(PROJECT_ID), eq(USER_ID), any(CreateProjectRequest.class)))
         .thenReturn(updatedDetail);
     when(projectService.getProjectForUser(PROJECT_ID, USER_ID)).thenReturn(detail);
@@ -475,5 +481,24 @@ public abstract class BaseContractTest {
         .thenReturn(coachConversation);
 
     RestAssuredMockMvc.mockMvc(mockMvc);
+  }
+
+  private static Shed3dGeometryDto sampleGeometry(
+      double widthM, double lengthM, double ridgeM, double riseM, int doorOffsetMm) {
+    return new Shed3dGeometryDto(
+        new Shed3dGeometryDto.Dimensions3d(widthM, lengthM, 2.2, ridgeM, false),
+        new Shed3dGeometryDto.Roof3d("Apex Roof", 22.5, riseM, 0.3, false, false, false, false),
+        new Shed3dGeometryDto.Base3d("Paving Slabs", true, false, false, 0, 0),
+        new Shed3dGeometryDto.Framing3d(400, 47, 75, 100, 75, false, "None"),
+        new Shed3dGeometryDto.Appearance3d(
+            "Tongue and Groove",
+            "Felt",
+            "Clear Preservative",
+            "Natural",
+            "#d6ab7c",
+            "#3f4a56",
+            "#8d5b34"),
+        List.of(
+            new ShedOpeningDto("D1", "DOOR", "FRONT", doorOffsetMm, 850, 1900, 0, "Single Door")));
   }
 }

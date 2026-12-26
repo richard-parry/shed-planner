@@ -72,6 +72,10 @@ class PlannerServiceClientContractTest {
     assertThat(preview.costBreakdown()).hasSize(5);
     assertThat(preview.planningStatus().enabled()).isTrue();
     assertThat(preview.planningStatus().level()).isEqualTo("PASS");
+    assertThat(preview.geometry3d()).isNotNull();
+    assertThat(preview.geometry3d().appearance().claddingHex()).isEqualTo("#d6ab7c");
+    assertThat(preview.geometry3d().openings()).hasSize(1);
+    assertThat(preview.openingValidationIssues()).isEmpty();
 
     CreateProjectRequest request =
         new CreateProjectRequest(
@@ -94,6 +98,8 @@ class PlannerServiceClientContractTest {
     assertThat(created.ukPlanningAssessment().status()).isEqualTo("NOT_CHECKED");
     assertThat(created.diyChecklist()).isNotNull();
     assertThat(created.diyChecklist().toolsAndPpe()).isNotEmpty();
+    assertThat(created.geometry3d()).isNotNull();
+    assertThat(created.geometry3d().dimensions().widthMeters()).isEqualTo(2.0);
 
     ProjectDetailDto fetched = client.getProject("valid-token", PROJECT_ID);
     assertThat(fetched.id()).isEqualTo(PROJECT_ID);
@@ -115,6 +121,8 @@ class PlannerServiceClientContractTest {
     assertThat(fetched.diyChecklist().costTips()).isNotEmpty();
     assertThat(fetched.diyChecklist().toolsAndPpe().get(0).itemKey()).isEqualTo("ppe_eyes_ears");
     assertThat(fetched.diyChecklist().toolsAndPpe().get(0).completed()).isFalse();
+    assertThat(fetched.geometry3d()).isNotNull();
+    assertThat(fetched.geometry3d().openings().get(0).id()).isEqualTo("D1");
 
     CreateProjectRequest updateRequest =
         new CreateProjectRequest(
@@ -132,6 +140,8 @@ class PlannerServiceClientContractTest {
     assertThat(updated.structuralChecks()).hasSize(1);
     assertThat(updated.stockCuttingBars()).hasSize(1);
     assertThat(updated.diyChecklist().toolsAndPpe().get(0).completed()).isTrue();
+    assertThat(updated.geometry3d()).isNotNull();
+    assertThat(updated.geometry3d().dimensions().widthMeters()).isEqualTo(3.0);
 
     DiyChecklistDto updatedChecklist =
         client.updateChecklistItem(

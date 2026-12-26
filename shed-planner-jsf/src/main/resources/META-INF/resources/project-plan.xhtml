@@ -144,8 +144,80 @@
                      aria-labelledby="tab-design"
                      data-tab-panel="design">
 
-                <h:panelGroup rendered="#{projectPlanBean.project != null and (projectPlanBean.hasSvg(projectPlanBean.project.frontViewSvg()) or projectPlanBean.hasSvg(projectPlanBean.project.sideViewSvg()))}">
-                    <section class="card">
+                <h:panelGroup rendered="#{projectPlanBean.project != null and (projectPlanBean.hasGeometry3d or projectPlanBean.hasSvg(projectPlanBean.project.frontViewSvg()) or projectPlanBean.hasSvg(projectPlanBean.project.sideViewSvg()))}">
+                    <section id="plan3dViewport"
+                             class="card no-print"
+                             data-shed-3d-root="true">
+                        <div class="preview-viewport-header">
+                            <h3 style="margin: 0;">Interactive 3D &amp; 2D Design</h3>
+                            <div class="preview-tabs-bar" role="tablist" aria-label="Design views">
+                                <button type="button" class="preview-tab-btn preview-tab-active"
+                                        data-view-tab="3d" role="tab" aria-selected="true"
+                                        onclick="window.Shed3dViewer &amp;&amp; window.Shed3dViewer.switchViewTab('plan3dViewport','3d')">3D Model</button>
+                                <button type="button" class="preview-tab-btn"
+                                        data-view-tab="front" role="tab" aria-selected="false"
+                                        onclick="window.Shed3dViewer &amp;&amp; window.Shed3dViewer.switchViewTab('plan3dViewport','front')">Front</button>
+                                <button type="button" class="preview-tab-btn"
+                                        data-view-tab="side" role="tab" aria-selected="false"
+                                        onclick="window.Shed3dViewer &amp;&amp; window.Shed3dViewer.switchViewTab('plan3dViewport','side')">Side</button>
+                                <button type="button" class="preview-tab-btn"
+                                        data-view-tab="floor" role="tab" aria-selected="false"
+                                        onclick="window.Shed3dViewer &amp;&amp; window.Shed3dViewer.switchViewTab('plan3dViewport','floor')">Floor / Framing</button>
+                            </div>
+                        </div>
+
+                        <div data-role="geometry-json" hidden="hidden">#{projectPlanBean.geometry3dJson}</div>
+                        <div class="viewer-3d-fallback" data-role="webgl-fallback" hidden="hidden">
+                            3D preview requires WebGL — showing 2D blueprint views.
+                        </div>
+
+                        <div class="viewer-3d-pane" data-view-pane="3d">
+                            <div class="viewer-3d-toolbar">
+                                <div class="viewer-toolbar-group" role="group" aria-label="Camera presets">
+                                    <button type="button" class="viewer-pill-btn" onclick="window.Shed3dViewer &amp;&amp; window.Shed3dViewer.setPreset('plan3dViewport','frontCorner')">Front Corner</button>
+                                    <button type="button" class="viewer-pill-btn" onclick="window.Shed3dViewer &amp;&amp; window.Shed3dViewer.setPreset('plan3dViewport','backCorner')">Back Corner</button>
+                                    <button type="button" class="viewer-pill-btn" onclick="window.Shed3dViewer &amp;&amp; window.Shed3dViewer.setPreset('plan3dViewport','front')">Front</button>
+                                    <button type="button" class="viewer-pill-btn" onclick="window.Shed3dViewer &amp;&amp; window.Shed3dViewer.setPreset('plan3dViewport','side')">Side</button>
+                                    <button type="button" class="viewer-pill-btn" onclick="window.Shed3dViewer &amp;&amp; window.Shed3dViewer.setPreset('plan3dViewport','top')">Top</button>
+                                </div>
+                                <div class="viewer-toolbar-group" role="group" aria-label="Inspection toggles">
+                                    <button type="button" class="viewer-pill-btn" data-toggle="xray" aria-pressed="false" onclick="window.Shed3dViewer &amp;&amp; window.Shed3dViewer.toggleOption('plan3dViewport','xray')">Framing X-Ray</button>
+                                    <button type="button" class="viewer-pill-btn" data-toggle="liftRoof" aria-pressed="false" onclick="window.Shed3dViewer &amp;&amp; window.Shed3dViewer.toggleOption('plan3dViewport','liftRoof')">Lift Roof</button>
+                                    <button type="button" class="viewer-pill-btn" data-toggle="openDoor" aria-pressed="false" onclick="window.Shed3dViewer &amp;&amp; window.Shed3dViewer.toggleOption('plan3dViewport','openDoor')">Open Door</button>
+                                    <button type="button" class="viewer-pill-btn" data-toggle="scale" aria-pressed="false" onclick="window.Shed3dViewer &amp;&amp; window.Shed3dViewer.toggleOption('plan3dViewport','scale')">1.75m Scale</button>
+                                </div>
+                            </div>
+                            <div class="viewer-3d-canvas-wrap viewer-3d-canvas-plan">
+                                <div class="viewer-3d-canvas-host" data-role="canvas-host"></div>
+                                <div class="viewer-zoom-hint" data-role="zoom-hint" aria-live="polite">Use Ctrl + scroll to zoom</div>
+                            </div>
+                        </div>
+
+                        <div class="preview-svg-stage" data-view-pane="front" hidden="hidden">
+                            <h:panelGroup rendered="#{projectPlanBean.hasSvg(projectPlanBean.project.frontViewSvg())}">
+                                <img src="#{projectPlanBean.toSvgDataUri(projectPlanBean.project.frontViewSvg())}"
+                                     alt="#{projectPlanBean.project.name()} front view"
+                                     class="tile-diagram-svg"/>
+                            </h:panelGroup>
+                        </div>
+                        <div class="preview-svg-stage" data-view-pane="side" hidden="hidden">
+                            <h:panelGroup rendered="#{projectPlanBean.hasSvg(projectPlanBean.project.sideViewSvg())}">
+                                <img src="#{projectPlanBean.toSvgDataUri(projectPlanBean.project.sideViewSvg())}"
+                                     alt="#{projectPlanBean.project.name()} side view"
+                                     class="tile-diagram-svg"/>
+                            </h:panelGroup>
+                        </div>
+                        <div class="preview-svg-stage" data-view-pane="floor" hidden="hidden">
+                            <h:panelGroup rendered="#{projectPlanBean.hasSvg(projectPlanBean.floorFramingSvg)}">
+                                <img src="#{projectPlanBean.toSvgDataUri(projectPlanBean.floorFramingSvg)}"
+                                     alt="#{projectPlanBean.project.name()} floor framing view"
+                                     class="tile-diagram-svg"/>
+                            </h:panelGroup>
+                        </div>
+                    </section>
+
+                    <!-- Keep crisp 2D SVGs for @media print -->
+                    <section class="card print-only">
                         <h3>Finished Shed Elevations</h3>
                         <div class="elevation-grid">
                             <h:panelGroup layout="block" styleClass="tile-diagram-card"
@@ -164,6 +236,7 @@
                             </h:panelGroup>
                         </div>
                     </section>
+                    <script type="module" src="#{request.contextPath}/js/shed-3d-viewer.js?v=2"></script>
                 </h:panelGroup>
 
                 <h:panelGroup rendered="#{projectPlanBean.project != null and not empty projectPlanBean.project.parameters()}">
@@ -1557,6 +1630,9 @@
                     saveTab(target);
                     if (updateHistory && window.history && window.history.replaceState) {
                         window.history.replaceState(null, '', '#' + target);
+                    }
+                    if (target === 'design') {
+                        window.dispatchEvent(new Event('resize'));
                     }
                 };
 

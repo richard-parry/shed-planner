@@ -102,9 +102,9 @@ class ShedElevationSvgBuilderTest {
     assertThat(frontLean)
         .contains(
             "#2c5282",
-            "polygon points='65,58 215,36 215,112 65,112'",
-            "polygon points='53,54 227,28 227,34 53,60'",
-            "<line x1='188' y1='40' x2='215' y2='40'");
+            "polygon points='65,36 215,58 215,112 65,112'",
+            "polygon points='65,30 227,54 227,60 65,36'",
+            "<line x1='65' y1='40' x2='92' y2='40'");
     ShedParameters metalLean =
         new ShedParameters(
             2.4,
@@ -120,7 +120,30 @@ class ShedElevationSvgBuilderTest {
     assertThat(
             ShedElevationSvgBuilder.buildFrontViewSvg(
                 metalLean, ShedPlanCalculator.calculate(metalLean)))
-        .contains("<line x1='80' y1='56' x2='80' y2='112'");
+        .contains("<line x1='80' y1='38' x2='80' y2='112'");
+    ShedParameters leanLengthFront =
+        new ShedParameters(
+            2.4,
+            3.0,
+            2.2,
+            "Paving Slabs",
+            "Lean-To",
+            "Feather Board",
+            "Liquid Roof",
+            400,
+            "18mm OSB",
+            "Deeper Timber Joists",
+            "Width",
+            "Front Center",
+            false,
+            "Length",
+            "");
+    assertThat(
+            ShedElevationSvgBuilder.buildSideViewSvg(
+                leanLengthFront, ShedPlanCalculator.calculate(leanLengthFront)))
+        .contains(
+            "polygon points='65,58 215,36 215,112 65,112'",
+            "polygon points='53,54 215,30 215,36 53,60'");
     ShedParameters woodPent =
         new ShedParameters(
             2.4,
@@ -383,6 +406,92 @@ class ShedElevationSvgBuilderTest {
         ShedElevationSvgBuilder.buildSideViewSvg(doubleSide, dsCalc),
         "rect x='74' y='68' width='60'",
         "rect x='154' y='70'");
+
+    // Stable door + Shed Paint Forest Green + Opening window
+    ShedParameters stableGreen =
+        new ShedParameters(
+            2.4,
+            3.0,
+            2.2,
+            "Paving Slabs",
+            "Apex Roof",
+            "Tongue and Groove",
+            "Felt",
+            400,
+            "18mm OSB",
+            "Deeper Timber Joists",
+            "Width",
+            "Front Center",
+            true,
+            "Width",
+            "Front",
+            "Stable Door",
+            new ShedOpeningsConfig(1, ShedWindowType.OPENING, false, java.util.List.of()),
+            ShedInsulationSpec.NONE,
+            new ShedFinishSpec("Shed Paint", "Forest Green"));
+    String sgFront =
+        ShedElevationSvgBuilder.buildFrontViewSvg(
+            stableGreen, ShedPlanCalculator.calculate(stableGreen));
+    assertValid(sgFront, "#2f4f3e", "#243b2f");
+    assertThat(sgFront).contains("y1='90'", "y2='90'", "stroke='#2b6cb0'");
+
+    // Manual placement with 2 Styrene Panel windows on Front wall
+    ShedParameters manualStyrene =
+        new ShedParameters(
+            3.0,
+            3.6,
+            2.2,
+            "Paving Slabs",
+            "Apex Roof",
+            "Tongue and Groove",
+            "Felt",
+            400,
+            "18mm OSB",
+            "Deeper Timber Joists",
+            "Width",
+            "Front Center",
+            true,
+            "Width",
+            "Front",
+            "Single Door",
+            new ShedOpeningsConfig(
+                2,
+                ShedWindowType.STYRENE_PANEL,
+                true,
+                java.util.List.of(
+                    new ShedOpening(
+                        "D1",
+                        ShedOpening.OpeningKind.DOOR,
+                        WallFace.FRONT,
+                        1075,
+                        850,
+                        1900,
+                        0,
+                        "Single Door"),
+                    new ShedOpening(
+                        "W1",
+                        ShedOpening.OpeningKind.WINDOW,
+                        WallFace.FRONT,
+                        250,
+                        600,
+                        600,
+                        1050,
+                        "Styrene Panel"),
+                    new ShedOpening(
+                        "W2",
+                        ShedOpening.OpeningKind.WINDOW,
+                        WallFace.FRONT,
+                        2150,
+                        600,
+                        600,
+                        1050,
+                        "Styrene Panel"))),
+            ShedInsulationSpec.NONE,
+            new ShedFinishSpec("Wood Stain", "Duck Egg"));
+    String msFront =
+        ShedElevationSvgBuilder.buildFrontViewSvg(
+            manualStyrene, ShedPlanCalculator.calculate(manualStyrene));
+    assertValid(msFront, "#97aeb0", "#e6f4fb");
   }
 
   private void assertValid(String svg, String tokenA, String tokenB) {

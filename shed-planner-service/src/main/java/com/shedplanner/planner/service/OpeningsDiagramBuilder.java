@@ -30,6 +30,8 @@ final class OpeningsDiagramBuilder {
   private static final String MID_WOOD = "#8d5b34";
   private static final String BRACE_COLOR = "#5a3a1e";
   private static final String HARDWARE_COLOR = "#2d3748";
+  private static final String LATCH_COLOR = "#718096";
+  private static final String BRACE_STROKE_THIN = "1.1";
   private static final String DARK_TIMBER = "#3e2715";
   private static final String RECT_OPEN = "<rect x='";
   private static final String GROUP_STROKE = "<g stroke='";
@@ -42,18 +44,20 @@ final class OpeningsDiagramBuilder {
 
   static String buildDoorConstructionSvg(ShedParameters params, ShedCalculationResult calc) {
     boolean doubleDoor = params.isDoubleDoor();
+    boolean stableDoor = params.isStableDoor();
     int roughW = WallPlanCalculator.doorRoughWidthMm(params);
     int headerMm = roughW + 2 * calc.wallStudSection().thicknessMm();
     StringBuilder svg = new StringBuilder(SVG_CAPACITY);
     svg.append(SVG_OPEN).append(PANEL_DIVIDER);
     appendDoorOpeningPanel(svg, doubleDoor, roughW, headerMm);
-    appendDoorLeafPanel(svg, doubleDoor);
+    appendDoorLeafPanel(svg, doubleDoor, stableDoor);
 
+    String doorLabel = doubleDoor ? "Double" : stableDoor ? "Stable" : "Single";
     String line1 =
         String.format(
             Locale.ROOT,
             "%s Door on %s | Opening: %dx%dmm (%s)",
-            doubleDoor ? "Double" : "Single",
+            doorLabel,
             params.doorPlacement(),
             roughW,
             WallPlanCalculator.DOOR_ROUGH_HEIGHT_MM,
@@ -99,12 +103,28 @@ final class OpeningsDiagramBuilder {
   }
 
   static void appendElevationDoor(StringBuilder svg, int doorX, boolean doubleDoor) {
+    appendElevationDoor(svg, doorX, doubleDoor, false, "#8d5b34");
+  }
+
+  static void appendElevationDoor(
+      StringBuilder svg, int doorX, boolean doubleDoor, boolean stableDoor, String leafFill) {
     if (!doubleDoor) {
       svg.append(RECT_OPEN)
           .append(doorX)
-          .append(
-              "' y='68' width='38' height='44' fill='#8d5b34' stroke='#3e2715'"
-                  + " stroke-width='1.5'/>");
+          .append("' y='68' width='38' height='44' fill='")
+          .append(leafFill)
+          .append("' stroke='#3e2715' stroke-width='1.5'/>");
+      if (stableDoor) {
+        appendLine(svg, doorX, 90, doorX + 38, 90, DARK_TIMBER, "1.6");
+        appendLine(svg, doorX + 4, 88, doorX + 34, 71, BRACE_COLOR, BRACE_STROKE_THIN);
+        appendLine(svg, doorX + 4, 109, doorX + 34, 92, BRACE_COLOR, BRACE_STROKE_THIN);
+        svg.append("<circle cx='")
+            .append(doorX + 32)
+            .append("' cy='82' r='1.7' fill='#e2e8f0'/><circle cx='")
+            .append(doorX + 32)
+            .append("' cy='99' r='1.7' fill='#e2e8f0'/>");
+        return;
+      }
       appendLine(svg, doorX + 4, 72, doorX + 34, 108, BRACE_COLOR, "1.2");
       appendLine(svg, doorX + 34, 72, doorX + 4, 90, BRACE_COLOR, "1.2");
       svg.append("<circle cx='").append(doorX + 32).append("' cy='90' r='2' fill='#e2e8f0'/>");
@@ -113,12 +133,12 @@ final class OpeningsDiagramBuilder {
     int midX = doorX + 30;
     svg.append(RECT_OPEN)
         .append(doorX)
-        .append(
-            "' y='68' width='60' height='44' fill='#8d5b34' stroke='#3e2715'"
-                + " stroke-width='1.5'/>");
+        .append("' y='68' width='60' height='44' fill='")
+        .append(leafFill)
+        .append("' stroke='#3e2715' stroke-width='1.5'/>");
     appendLine(svg, midX, 68, midX, 112, DARK_TIMBER, "1.4");
-    appendLine(svg, doorX + 3, 108, midX - 3, 72, BRACE_COLOR, "1.1");
-    appendLine(svg, doorX + 57, 108, midX + 3, 72, BRACE_COLOR, "1.1");
+    appendLine(svg, doorX + 3, 108, midX - 3, 72, BRACE_COLOR, BRACE_STROKE_THIN);
+    appendLine(svg, doorX + 57, 108, midX + 3, 72, BRACE_COLOR, BRACE_STROKE_THIN);
     svg.append("<circle cx='")
         .append(midX - 4)
         .append("' cy='90' r='1.8' fill='#e2e8f0'/><circle cx='")
@@ -168,20 +188,35 @@ final class OpeningsDiagramBuilder {
         .append(txt(85, 94, FONT_LABEL, MUTED_COLOR, "after raising wall"));
   }
 
-  private static void appendDoorLeafPanel(StringBuilder svg, boolean doubleDoor) {
-    svg.append(
-        txt(
-            255,
-            16,
-            FONT_TITLE,
-            INK_COLOR,
-            doubleDoor ? "2. Twin Double Door Leaves" : "2. Ledged & Braced Door"));
+  private static void appendDoorLeafPanel(
+      StringBuilder svg, boolean doubleDoor, boolean stableDoor) {
+    String heading =
+        doubleDoor
+            ? "2. Twin Double Door Leaves"
+            : stableDoor ? "2. Split Stable (Dutch) Door" : "2. Ledged & Braced Door";
+    svg.append(txt(255, 16, FONT_TITLE, INK_COLOR, heading));
     if (!doubleDoor) {
       svg.append(GROUP_STROKE).append(BRACE_COLOR).append(STROKE_W_09);
       rect(svg, 224, 28, 62, 106, LEAF_FILL);
       svg.append(
           "<path d='M236 28V134M248 28V134M260 28V134M272 28V134' stroke='#8b5a2b'"
               + " stroke-width='.7'/>");
+      if (stableDoor) {
+        rect(svg, 227, 36, 56, 6, LEDGE_FILL);
+        rect(svg, 227, 71, 56, 6, LEDGE_FILL);
+        rect(svg, 222, 79, 66, 5, DARK_TIMBER);
+        rect(svg, 227, 87, 56, 6, LEDGE_FILL);
+        rect(svg, 227, 120, 56, 6, LEDGE_FILL);
+        svg.append(
+            "<path d='M230 71L280 42M230 120L280 93' stroke-width='4'/>"
+                + "<path d='M221 39H237M221 74H237M221 90H237M221 123H237' stroke='#2d3748'"
+                + " stroke-width='3.5'/></g>");
+        rect(svg, 276, 68, 12, 4, LATCH_COLOR);
+        rect(svg, 276, 98, 12, 4, LATCH_COLOR);
+        svg.append(txt(255, 144, FONT_LABEL, INK_COLOR, "2x ~834x940mm split leaves"))
+            .append(txt(255, 152, FONT_LABEL, ACCENT_BLUE, "Weather drip bar + dual latches"));
+        return;
+      }
       rect(svg, 227, 38, 56, 7, LEDGE_FILL);
       rect(svg, 227, 77, 56, 7, LEDGE_FILL);
       rect(svg, 227, 117, 56, 7, LEDGE_FILL);
@@ -189,7 +224,7 @@ final class OpeningsDiagramBuilder {
           "<path d='M230 77L280 45M230 117L280 84' stroke-width='4'/>"
               + "<path d='M221 41H237M221 80H237M221 120H237' stroke='#2d3748' stroke-width='4'/>"
               + "</g>");
-      rect(svg, 276, 79, 12, 4, "#718096");
+      rect(svg, 276, 79, 12, 4, LATCH_COLOR);
       svg.append(txt(255, 144, FONT_LABEL, INK_COLOR, "834x1885mm leaf (3mm gap)"))
           .append(txt(255, 152, FONT_LABEL, ACCENT_BLUE, "Braces slope UP from hinge"));
       return;
@@ -207,7 +242,7 @@ final class OpeningsDiagramBuilder {
             + "<path d='M200 41H213M297 41H310M200 80H213M297 80H310M200 120H213M297 120H310'"
             + " stroke='#2d3748' stroke-width='3.5'/>"
             + "<path d='M248 30V40M248 122V132' stroke='#4a5568' stroke-width='3'/></g>");
-    rect(svg, 249, 78, 12, 4, "#718096");
+    rect(svg, 249, 78, 12, 4, LATCH_COLOR);
     svg.append(txt(255, 144, FONT_LABEL, INK_COLOR, "2x ~740mm leaves + cover strip"))
         .append(txt(255, 152, FONT_LABEL, ACCENT_BLUE, "Shoot bolts + mirrored Z-braces"));
   }

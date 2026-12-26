@@ -19,7 +19,8 @@ public record ProjectDetailDto(
     UkPlanningAssessmentDto ukPlanningAssessment,
     DiyChecklistDto diyChecklist,
     List<StructuralCheckDto> structuralChecks,
-    List<StockCuttingBarDto> stockCuttingBars) {
+    List<StockCuttingBarDto> stockCuttingBars,
+    Shed3dGeometryDto geometry3d) {
 
   public ProjectDetailDto {
     parameters = parameters == null ? List.of() : List.copyOf(parameters);
@@ -28,5 +29,41 @@ public record ProjectDetailDto(
     cutList = cutList == null ? List.of() : List.copyOf(cutList);
     structuralChecks = structuralChecks == null ? List.of() : List.copyOf(structuralChecks);
     stockCuttingBars = stockCuttingBars == null ? List.of() : List.copyOf(stockCuttingBars);
+  }
+
+  @SuppressWarnings("PMD.ExcessiveParameterList")
+  public ProjectDetailDto(
+      UUID id,
+      String ownerId,
+      String name,
+      String description,
+      Instant createdAt,
+      String frontViewSvg,
+      String sideViewSvg,
+      List<ProjectParameterDto> parameters,
+      List<MaterialItemDto> materials,
+      List<BuildStageDto> stages,
+      List<CutListItemDto> cutList,
+      UkPlanningAssessmentDto ukPlanningAssessment,
+      DiyChecklistDto diyChecklist,
+      List<StructuralCheckDto> structuralChecks,
+      List<StockCuttingBarDto> stockCuttingBars) {
+    this(
+        id,
+        ownerId,
+        name,
+        description,
+        createdAt,
+        frontViewSvg,
+        sideViewSvg,
+        parameters,
+        materials,
+        stages,
+        cutList,
+        ukPlanningAssessment,
+        diyChecklist,
+        structuralChecks,
+        stockCuttingBars,
+        null);
   }
 }

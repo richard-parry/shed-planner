@@ -83,18 +83,27 @@ class WallFrameSpecTest {
     assertThat(WallFrameSpec.forFace(pentLen, plCalc, WallFace.RIGHT_SIDE).leftHeightMm())
         .isGreaterThan(WallFrameSpec.forFace(pentLen, plCalc, WallFace.RIGHT_SIDE).rightHeightMm());
 
-    // Lean-To with front = Width and front = Length
+    // Lean-To with front = Width (standardised with Pent/Flat: LEFT_SIDE tall & blocked)
     ShedParameters leanWidth = params("Lean-To", "Width", "Back Center", false, "Width", "");
     ShedCalculationResult lwCalc = ShedPlanCalculator.calculate(leanWidth);
     assertThat(WallFrameSpec.forFace(leanWidth, lwCalc, WallFace.FRONT).leftHeightMm())
-        .isLessThan(WallFrameSpec.forFace(leanWidth, lwCalc, WallFace.FRONT).rightHeightMm());
+        .isGreaterThan(WallFrameSpec.forFace(leanWidth, lwCalc, WallFace.FRONT).rightHeightMm());
     assertThat(WallFrameSpec.forFace(leanWidth, lwCalc, WallFace.BACK).doorSlot())
         .isEqualTo(WallFrameSpec.DoorSlot.CENTER);
     assertThat(WallFrameSpec.forFace(leanWidth, lwCalc, WallFace.LEFT_SIDE).leftHeightMm())
-        .isEqualTo(2200);
-    assertThat(WallFrameSpec.forFace(leanWidth, lwCalc, WallFace.RIGHT_SIDE).leftHeightMm())
         .isGreaterThan(2200);
+    assertThat(WallFrameSpec.forFace(leanWidth, lwCalc, WallFace.RIGHT_SIDE).leftHeightMm())
+        .isEqualTo(2200);
+    ShedParameters leanWidthBlockedDoor =
+        params("Lean-To", "Width", "Left Side", true, "Width", "Both Sides");
+    ShedCalculationResult lwbCalc = ShedPlanCalculator.calculate(leanWidthBlockedDoor);
+    assertThat(WallFrameSpec.forFace(leanWidthBlockedDoor, lwbCalc, WallFace.LEFT_SIDE).doorSlot())
+        .isEqualTo(WallFrameSpec.DoorSlot.NONE);
+    assertThat(WallFrameSpec.forFace(leanWidthBlockedDoor, lwbCalc, WallFace.FRONT).doorSlot())
+        .isEqualTo(WallFrameSpec.DoorSlot.CENTER);
+    assertThat(WallFrameSpec.windowCountForFace(leanWidthBlockedDoor, WallFace.LEFT_SIDE)).isZero();
 
+    // Lean-To with front = Length (BACK tall & blocked)
     ShedParameters leanLen = params("Lean-To", "Width", "Left Side", false, "Length", "");
     ShedCalculationResult llCalc = ShedPlanCalculator.calculate(leanLen);
     assertThat(WallFrameSpec.forFace(leanLen, llCalc, WallFace.FRONT).leftHeightMm())
@@ -107,6 +116,14 @@ class WallFrameSpecTest {
         .isLessThan(WallFrameSpec.forFace(leanLen, llCalc, WallFace.RIGHT_SIDE).rightHeightMm());
     assertThat(WallFrameSpec.forFace(leanLen, llCalc, WallFace.LEFT_SIDE).doorSlot())
         .isEqualTo(WallFrameSpec.DoorSlot.CENTER);
+    ShedParameters leanLenBlockedDoor =
+        params("Lean-To", "Width", "Back Center", true, "Length", "Back");
+    ShedCalculationResult llbCalc = ShedPlanCalculator.calculate(leanLenBlockedDoor);
+    assertThat(WallFrameSpec.forFace(leanLenBlockedDoor, llbCalc, WallFace.BACK).doorSlot())
+        .isEqualTo(WallFrameSpec.DoorSlot.NONE);
+    assertThat(WallFrameSpec.forFace(leanLenBlockedDoor, llbCalc, WallFace.FRONT).doorSlot())
+        .isEqualTo(WallFrameSpec.DoorSlot.CENTER);
+    assertThat(WallFrameSpec.windowCountForFace(leanLenBlockedDoor, WallFace.BACK)).isZero();
 
     // Flat Roof along Length with front = Width vs front = Length
     ShedParameters flatLenWidth = params("Flat Roof", "Length", "Right Side", false, "Width", "");

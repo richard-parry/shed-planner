@@ -89,6 +89,27 @@ public class ProjectPlanBean {
     return SvgDataUriHelper.toDataUri(svg);
   }
 
+  public String getGeometry3dJson() {
+    return project == null ? "" : ShedGeometryJsonSupport.toJson(project.geometry3d());
+  }
+
+  public boolean isHasGeometry3d() {
+    return project != null && project.geometry3d() != null;
+  }
+
+  public String getFloorFramingSvg() {
+    if (project == null || project.stages() == null) {
+      return "";
+    }
+    return project.stages().stream()
+        .filter(s -> s.stageOrder() == 2)
+        .flatMap(s -> s.diagrams().stream())
+        .filter(this::isSvgDiagram)
+        .map(StageDiagramDto::contentRef)
+        .findFirst()
+        .orElse("");
+  }
+
   public boolean isSvgDiagram(StageDiagramDto diagram) {
     if (diagram == null || diagram.format() == null || diagram.contentRef() == null) {
       return false;

@@ -2685,3 +2685,239 @@ body {
         gap: 0.25rem;
     }
 }
+
+/* Priority 4: Expanded Openings, Manual Cards, Colour Swatches & 3D Viewport */
+.openings-mode-toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.25rem;
+    padding: 0.22rem;
+    border-radius: 7px;
+    background: #eef2f5;
+    border: 1px solid #d9e2ec;
+}
+
+.manual-openings-list {
+    display: grid;
+    gap: 0.6rem;
+}
+
+.manual-opening-card {
+    border: 1px solid #d9e2ec;
+    border-radius: 8px;
+    padding: 0.65rem 0.75rem;
+    background: #fafbfc;
+    display: grid;
+    gap: 0.45rem;
+}
+
+.manual-opening-card-error {
+    border-color: #c53030;
+    background: #fff5f5;
+}
+
+.manual-opening-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.opening-badge {
+    display: inline-block;
+    padding: 0.14rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+}
+
+.opening-badge-door {
+    background: #2c4c3b;
+    color: #ffffff;
+}
+
+.opening-badge-win {
+    background: #2b6cb0;
+    color: #ffffff;
+}
+
+.opening-remove-link {
+    font-size: 0.78rem;
+    color: #c53030;
+}
+
+.manual-opening-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+}
+
+.manual-opening-grid .field label {
+    font-size: 0.74rem;
+    color: #52606d;
+}
+
+.manual-opening-grid input,
+.manual-opening-grid select {
+    padding: 0.34rem 0.45rem;
+    font-size: 0.82rem;
+}
+
+.opening-validation-list {
+    display: grid;
+    gap: 0.2rem;
+}
+
+.opening-inline-error {
+    font-size: 0.75rem;
+    padding: 0.28rem 0.45rem;
+    border-radius: 4px;
+    margin: 0;
+}
+
+.manual-opening-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.swatch-picker-wrap {
+    display: grid;
+    gap: 0.4rem;
+}
+
+.swatch-label {
+    font-size: 0.82rem;
+    color: #3e4c59;
+}
+
+.colour-swatch-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
+}
+
+.colour-swatch-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.48rem;
+    padding: 0.4rem 0.55rem;
+    border: 1px solid #d9e2ec;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #1f2933;
+    text-decoration: none;
+    font-size: 0.78rem;
+    font-weight: 600;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.colour-swatch-btn:hover {
+    border-color: #2c4c3b;
+}
+
+.colour-swatch-selected {
+    border-color: #2c4c3b;
+    background: #eef4f0;
+    box-shadow: 0 0 0 1px #2c4c3b;
+}
+
+.colour-swatch-chip {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, 0.22);
+    flex-shrink: 0;
+}
+
+.colour-swatch-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.viewer-3d-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.45rem;
+    margin-bottom: 0.5rem;
+}
+
+.viewer-toolbar-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+}
+
+.viewer-pill-btn {
+    border: 1px solid #cbd2d9;
+    background: #ffffff;
+    color: #334e68;
+    border-radius: 999px;
+    padding: 0.24rem 0.62rem;
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.viewer-pill-btn:hover {
+    border-color: #2c4c3b;
+    color: #2c4c3b;
+}
+
+.viewer-pill-btn.is-active {
+    background: #2c4c3b;
+    border-color: #2c4c3b;
+    color: #ffffff;
+}
+
+.viewer-3d-canvas-wrap {
+    position: relative;
+    width: 100%;
+    height: 360px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid #cbd2d9;
+    background: #eaf1f6;
+}
+
+.viewer-3d-canvas-plan {
+    height: 440px;
+}
+
+.viewer-3d-canvas-host {
+    width: 100%;
+    height: 100%;
+}
+
+.viewer-zoom-hint {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(26, 32, 44, 0.84);
+    color: #ffffff;
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.viewer-zoom-hint.is-visible {
+    opacity: 1;
+}
+
+.viewer-3d-fallback {
+    padding: 0.5rem 0.75rem;
+    border-radius: 6px;
+    background: #fffbeb;
+    border: 1px solid #f6e05e;
+    color: #744210;
+    font-size: 0.8rem;
+    margin-bottom: 0.5rem;
+}

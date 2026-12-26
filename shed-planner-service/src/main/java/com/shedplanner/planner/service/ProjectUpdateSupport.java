@@ -5,10 +5,12 @@ import com.shedplanner.planner.domain.ProjectParameter;
 import com.shedplanner.planner.domain.ShedProject;
 import com.shedplanner.planner.dto.ChecklistItemDto;
 import com.shedplanner.planner.dto.DiyChecklistDto;
+import com.shedplanner.planner.dto.OpeningValidationIssueDto;
 import com.shedplanner.planner.dto.ProjectParameterDto;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /** Stateless helpers for applying project parameters and reconciling checklist state on update. */
 final class ProjectUpdateSupport {
@@ -17,6 +19,21 @@ final class ProjectUpdateSupport {
 
   static void applyParameters(ShedProject project, List<ProjectParameterDto> parameterDtos) {
     parameterDtos.stream().map(ProjectUpdateSupport::toParameter).forEach(project::addParameter);
+  }
+
+  static void validateManualOpenings(ShedProject project) {
+    ShedParameters params = ShedParameters.fromProject(project);
+    if (!params.openingsConfig().manualMode()) {
+      return;
+    }
+    ShedCalculationResult calc = ShedPlanCalculator.calculate(params);
+    List<OpeningValidationIssueDto> issues =
+        OpeningLayoutEngine.validate(params.openingsConfig().manualOpenings(), params, calc);
+    if (!issues.isEmpty()) {
+      String summary =
+          issues.stream().map(OpeningValidationIssueDto::message).collect(Collectors.joining(" "));
+      throw new IllegalArgumentException(summary);
+    }
   }
 
   private static ProjectParameter toParameter(ProjectParameterDto param) {

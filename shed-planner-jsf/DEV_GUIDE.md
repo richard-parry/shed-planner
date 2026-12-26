@@ -81,4 +81,4 @@ Integration tests boot the real JoinFaces + Spring Boot server:
 
 ## 5. Quality Gates
 
-All 8 checks are inherited from the root `pom.xml`: Spring Cloud Contract, Spotless (`mvn spotless:apply`), SpotBugs + FindSecBugs, PMD (`config/pmd-ruleset.xml`), ArchUnit (`Web` → `Client` → `Dto`), JaCoCo (>= 80% line coverage), PITest (>= 65% mutation threshold; skip with `-Dpitest.skip=true`), and OWASP Dependency-Check (`-Powasp`).
+All 8 checks are inherited from the root `pom.xml`: Spring Cloud Contract, ArchUnit (`Web` → `Client` → `Dto`), and JaCoCo (>= 80% line coverage) run by default; Spotless (`mvn spotless:apply`), SpotBugs + FindSecBugs, PMD (`config/pmd-ruleset.xml`), and PITest (>= 65% mutation threshold; skip with `-Dpitest.skip=true`) run only with `-Pstatic-analysis`; OWASP Dependency-Check runs with `-Powasp`.

@@ -30,28 +30,27 @@ enum ElevationSlope {
     if (params.isFrontOnLengthWall()) {
       return params.isFlatRoofAlongLength() ? FLAT : LEVEL;
     }
-    return widthAxisSlope(params);
+    return widthAxisSlope(params, true);
   }
 
   static ElevationSlope forSideView(ShedParameters params) {
     if (params.isFrontOnLengthWall()) {
-      return widthAxisSlope(params);
+      return widthAxisSlope(params, false);
     }
     return params.isFlatRoofAlongLength() ? FLAT : LEVEL;
   }
 
-  private static ElevationSlope widthAxisSlope(ShedParameters params) {
+  private static ElevationSlope widthAxisSlope(ShedParameters params, boolean frontView) {
     if (params.isFlatRoofAlongLength()) {
       return LEVEL;
     }
     if (params.isFlatRoof()) {
       return FLAT;
     }
-    String lower = params.roofType().toLowerCase(Locale.ROOT);
-    if (lower.contains("pent")) {
-      return PENT;
+    if (params.isLeanToRoof()) {
+      return frontView ? PENT : LEAN_TO;
     }
-    return lower.contains("lean") ? LEAN_TO : LEVEL;
+    return UkPlanningInputs.normalizeAsciiLower(params.roofType()).contains("pent") ? PENT : LEVEL;
   }
 
   boolean isSloped() {
@@ -124,14 +123,15 @@ enum ElevationSlope {
   }
 
   private static WallFace visibleSideFace(ShedParameters params) {
-    if (params.isDoorOnLeftSide()) {
+    if (params.isDoorOnLeftSide() && !params.isWallBlockedForOpenings(WallFace.LEFT_SIDE)) {
       return WallFace.LEFT_SIDE;
     }
     if (params.isDoorOnRightSide()) {
       return WallFace.RIGHT_SIDE;
     }
     boolean leftOnlyWin =
-        WallFrameSpec.windowCountForFace(params, WallFace.LEFT_SIDE) > 0
+        !params.isWallBlockedForOpenings(WallFace.LEFT_SIDE)
+            && WallFrameSpec.windowCountForFace(params, WallFace.LEFT_SIDE) > 0
             && WallFrameSpec.windowCountForFace(params, WallFace.RIGHT_SIDE) == 0;
     return leftOnlyWin ? WallFace.LEFT_SIDE : WallFace.RIGHT_SIDE;
   }

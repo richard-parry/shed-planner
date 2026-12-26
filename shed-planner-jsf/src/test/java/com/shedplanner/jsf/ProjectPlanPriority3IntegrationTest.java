@@ -110,6 +110,13 @@ class ProjectPlanPriority3IntegrationTest {
       HttpResponse<String> planPage = get(client, "/project-plan.xhtml?id=" + PROJECT_1);
       assertThat(planPage.statusCode()).isEqualTo(HttpStatus.OK.value());
       assertThat(planPage.body())
+          .contains("plan3dViewport")
+          .contains("3D Model")
+          .contains("Framing X-Ray")
+          .contains("Lift Roof")
+          .contains("Open Door")
+          .contains("1.75m Scale")
+          .contains("shed-3d-viewer.js")
           .contains("By Build Category")
           .contains("By Supplier")
           .contains("Use Your Own Supplier Prices")

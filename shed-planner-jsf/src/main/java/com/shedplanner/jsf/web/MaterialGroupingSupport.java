@@ -30,6 +30,7 @@ public final class MaterialGroupingSupport {
           "Cladding",
           "Roofing",
           "Openings",
+          "Insulation & Lining",
           "Fixings & Hardware");
 
   private MaterialGroupingSupport() {}

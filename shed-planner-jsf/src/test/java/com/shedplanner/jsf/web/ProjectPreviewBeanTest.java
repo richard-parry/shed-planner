@@ -111,6 +111,19 @@ class ProjectPreviewBeanTest {
     assertThat(bean.getActivePreviewTab()).isEqualTo("floor");
     assertThat(bean.getActivePreviewAltText()).contains("floor");
 
+    bean.selectPreviewTab("3d");
+    assertThat(bean.getActivePreviewTab()).isEqualTo("3d");
+    assertThat(bean.getActivePreviewAltText()).contains("3D");
+    assertThat(bean.getGeometry3dJson()).isEmpty();
+    assertThat(bean.getFrontViewSvgDataUri()).startsWith("data:image/svg+xml;base64,");
+    assertThat(bean.getSideViewSvgDataUri()).startsWith("data:image/svg+xml;base64,");
+    assertThat(bean.getFloorFramingSvgDataUri()).startsWith("data:image/svg+xml;base64,");
+    assertThat(bean.isHasFrontSvg()).isTrue();
+    assertThat(bean.isHasSideSvg()).isTrue();
+    assertThat(bean.isHasFloorSvg()).isTrue();
+    assertThat(bean.isHasOpeningValidationIssues()).isFalse();
+    assertThat(bean.getIssuesForOpening("D1")).isEmpty();
+
     bean.selectPreviewTab("invalid");
     assertThat(bean.getActivePreviewTab()).isEqualTo("front");
   }

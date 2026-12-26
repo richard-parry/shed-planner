@@ -36,7 +36,11 @@ Multi-module Spring Boot application for creating, storing, and viewing step-by-
 From the repository root:
 
 ```bash
+# Default build: compiles, runs unit/contract/ArchUnit tests, and JaCoCo coverage check
 mvn clean install
+
+# Include static analysis and mutation testing (Spotless, SpotBugs + FindSecBugs, PMD, PITest)
+mvn clean install -Pstatic-analysis
 ```
 
 Build order is managed automatically by Maven:
@@ -51,12 +55,12 @@ Every module inherits these checks from the root `pom.xml`:
 | Tool | Purpose | Run Command |
 | :--- | :--- | :--- |
 | **Spring Cloud Contract** | Validates HTTP API contracts between services via MockMvc + WireMock stubs | `mvn test` |
-| **Spotless** | Enforces Google Java Format (`src/main/java` & `src/test/java`) | `mvn spotless:check` / `mvn spotless:apply` |
-| **SpotBugs + FindSecBugs** | Bytecode bug & security vulnerability analysis | `mvn spotbugs:check` |
-| **PMD** | Java style, design, and code-smell analysis (`config/pmd-ruleset.xml`) | `mvn pmd:check` |
+| **Spotless** | Enforces Google Java Format (`src/main/java` & `src/test/java`) | `mvn verify -Pstatic-analysis` / `mvn spotless:apply` |
+| **SpotBugs + FindSecBugs** | Bytecode bug & security vulnerability analysis | `mvn verify -Pstatic-analysis` / `mvn spotbugs:check` |
+| **PMD** | Java style, design, and code-smell analysis (`config/pmd-ruleset.xml`) | `mvn verify -Pstatic-analysis` / `mvn pmd:check` |
 | **ArchUnit** | Enforces package layering, Spring naming, and coding rules | `mvn test` |
 | **JaCoCo** | Enforces >= 80% line coverage (ignores Lombok `@Generated` code) | `mvn verify` |
-| **PITest** | Mutation testing against unit tests (`>= 65%` mutation threshold) | `mvn verify` (skip with `-Dpitest.skip=true`) |
+| **PITest** | Mutation testing against unit tests (`>= 65%` mutation threshold) | `mvn verify -Pstatic-analysis` (skip with `-Dpitest.skip=true`) |
 | **OWASP Dependency-Check** | Scans dependencies for known CVEs (CVSS >= 7 fails build) | `mvn verify -Powasp` (set `NVD_API_KEY` env var) |
 
 ## Running All 3 Services Locally
