@@ -34,7 +34,9 @@ class ProjectTemplateBeanTest {
     client = mock(PlannerServiceClient.class);
     session = new UserSessionBean("admin");
     notifier = mock(FacesNotifier.class);
-    createProjectBean = new CreateProjectBean(client, session, notifier, new OpeningsAndRoofForm());
+    createProjectBean =
+        new CreateProjectBean(
+            client, session, notifier, new OpeningsAndRoofForm(), new MaterialsAndFinishForm());
     templateBean = new ProjectTemplateBean(client, session, notifier, createProjectBean);
   }
 
@@ -91,7 +93,9 @@ class ProjectTemplateBeanTest {
             List.of(),
             List.of(),
             null,
-            null);
+            null,
+            List.of(),
+            List.of());
     when(client.getProject("tok", SOURCE_ID)).thenReturn(detail);
 
     templateBean.setSourceProjectId(" " + SOURCE_ID + " ");

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
 import com.shedplanner.planner.dto.CutListItemDto;
+import com.shedplanner.planner.dto.StockCuttingBarDto;
 import com.shedplanner.planner.service.ShedCalculationResult.BirdsmouthSpec;
 import com.shedplanner.planner.service.ShedCalculationResult.SheetMaterialPlan;
 import com.shedplanner.planner.service.ShedCalculationResult.TimberFramePlan;
@@ -28,11 +29,20 @@ class CutListCalculatorTest {
     assertThat(empty.totalPurchasedLinearMeters()).isZero();
     assertThat(empty.formatStockSummary()).isEqualTo("None required");
     assertThat(empty.stockAllocations()).isEmpty();
+    assertThat(empty.barPatterns()).isEmpty();
 
     // Cut 1 picks 3600mm (fits 4 noggins), cut 2 picks 2400mm, 1 remaining noggin needs new 2400mm
     // bar
     TimberFramePlan partial =
         TimberStockOptimizer.optimizeTimber("47x100mm", List.of(2100, 2100), 5, 353);
+    assertThat(partial.barPatterns()).hasSize(3);
+    assertThat(partial.barPatterns())
+        .allSatisfy(
+            p -> {
+              assertThat(p.barCount()).isPositive();
+              assertThat(p.wasteMm()).isGreaterThanOrEqualTo(0);
+              assertThat(p.wastePercent()).isBetween(0.0, 100.0);
+            });
     assertThat(partial.nogginsFromOffcuts()).isEqualTo(4);
     assertThat(partial.nogginsFromNewStock()).isEqualTo(1);
     assertThat(partial.reusableOffcutM()).isCloseTo(4 * 0.353, within(1e-4));
@@ -190,7 +200,14 @@ class CutListCalculatorTest {
     assertThat(apexCutList)
         .extracting(CutListItemDto::component)
         .doesNotContain("Bearer Beams", "High Wall Studs (Tall Side)")
-        .contains("Wall Studs", "Apex Rafters", "Ridge Board", "Ceiling / Eaves Ties");
+        .contains(
+            "Wall Studs",
+            "Apex Rafters",
+            "Ridge Board",
+            "Ceiling / Eaves Ties",
+            "Truss Gusset Plates");
+    assertThat(findItem(apexCutList, "Truss Gusset Plates").cutDimensions())
+        .isEqualTo("350x180mm (12–18mm OSB/Ply)");
     SheetMaterialPlan roofPlan = apexCalc.roofSheathingPlan();
     assertThat(roofPlan.purchasedAreaM2()).isGreaterThan(roofPlan.netCoveredAreaM2());
 
@@ -210,7 +227,15 @@ class CutListCalculatorTest {
     List<CutListItemDto> barnCutList = CutListCalculator.buildCutList(barn, barnCalc);
     assertThat(barnCutList)
         .extracting(CutListItemDto::component)
-        .contains("Lower Gambrel Rafters", "Upper Gambrel Rafters", "Ridge Board", "Collar Ties");
+        .contains(
+            "Lower Gambrel Rafters",
+            "Upper Gambrel Rafters",
+            "Ridge Board",
+            "Collar Ties",
+            "Truss Gusset Plates");
+    assertThat(findItem(barnCutList, "Truss Gusset Plates").cutDimensions())
+        .isEqualTo("350x200mm (12–18mm OSB/Ply)");
+    assertThat(findItem(barnCutList, "Truss Gusset Plates").notes()).contains("6 per truss");
 
     ShedParameters flatLengthWin =
         new ShedParameters(
@@ -267,6 +292,46 @@ class CutListCalculatorTest {
         .doesNotContain("Bearer Beams");
     assertThat(findItem(qjCutList, "QuickJack Pro Steel Frame Brackets").cutDimensions())
         .isEqualTo("4 Corner / 6 T / 2 Cross");
+
+    ShedParameters doubleDoor =
+        new ShedParameters(
+            2.4,
+            3.0,
+            2.2,
+            "Paving Slabs",
+            "Apex Roof",
+            "Tongue and Groove",
+            "Felt",
+            400,
+            "18mm OSB",
+            "Deeper Timber Joists",
+            "Width",
+            "Front Center",
+            true,
+            "Width",
+            "Front",
+            "Double");
+    List<CutListItemDto> ddCutList =
+        CutListCalculator.buildCutList(doubleDoor, ShedPlanCalculator.calculate(doubleDoor));
+    CutListItemDto ddHeader = findItem(ddCutList, "Door Header / Lintel");
+    assertThat(ddHeader.quantity()).isEqualTo(2);
+    assertThat(ddHeader.cutDimensions()).isEqualTo("1594mm");
+    assertThat(findItem(ddCutList, "Door Ledges & Z-Braces").quantity()).isEqualTo(10);
+    assertThat(findItem(ddCutList, "Window Timber Frame & Drip Sill").quantity()).isEqualTo(1);
+
+    List<StockCuttingBarDto> stockBars = StockCuttingBarBuilder.build(apexCalc);
+    assertThat(stockBars).isNotEmpty();
+    assertThat(stockBars)
+        .extracting(StockCuttingBarDto::stage)
+        .contains("Stage 2: Floor", "Stage 3: Walls", "Stage 4: Roof");
+    assertThat(stockBars)
+        .allSatisfy(
+            bar -> {
+              assertThat(bar.stockLengthMm()).isPositive();
+              assertThat(bar.barCount()).isPositive();
+              assertThat(bar.cuts()).isNotEmpty();
+              assertThat(bar.wasteMm()).isGreaterThanOrEqualTo(0);
+            });
   }
 
   private static CutListItemDto findItem(List<CutListItemDto> items, String component) {

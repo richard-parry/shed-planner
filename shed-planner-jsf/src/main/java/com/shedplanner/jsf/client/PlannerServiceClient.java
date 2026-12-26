@@ -3,6 +3,8 @@ package com.shedplanner.jsf.client;
 import com.shedplanner.jsf.dto.CreateProjectRequest;
 import com.shedplanner.jsf.dto.DiyChecklistDto;
 import com.shedplanner.jsf.dto.ProjectDetailDto;
+import com.shedplanner.jsf.dto.ProjectPreviewDto;
+import com.shedplanner.jsf.dto.ProjectPreviewRequest;
 import com.shedplanner.jsf.dto.ProjectSummaryDto;
 import com.shedplanner.jsf.dto.UpdateChecklistItemRequest;
 import java.util.List;
@@ -45,6 +47,24 @@ public class PlannerServiceClient {
     }
   }
 
+  public ProjectPreviewDto previewProject(String token, ProjectPreviewRequest request) {
+    try {
+      return plannerRestClient
+          .post()
+          .uri("/api/projects/preview")
+          .header(HttpHeaders.AUTHORIZATION, BEARER_PREFIX + token)
+          .contentType(MediaType.APPLICATION_JSON)
+          .body(request)
+          .retrieve()
+          .body(ProjectPreviewDto.class);
+    } catch (RestClientResponseException ex) {
+      throw new RemoteServiceException(
+          ex.getStatusCode().value(), "Unable to generate project preview", ex);
+    } catch (RestClientException ex) {
+      throw new RemoteServiceException(503, SERVICE_UNAVAILABLE, ex);
+    }
+  }
+
   public ProjectDetailDto createProject(String token, CreateProjectRequest request) {
     try {
       return plannerRestClient
@@ -72,6 +92,23 @@ public class PlannerServiceClient {
           .body(ProjectDetailDto.class);
     } catch (RestClientResponseException ex) {
       throw new RemoteServiceException(ex.getStatusCode().value(), "Unable to load project", ex);
+    } catch (RestClientException ex) {
+      throw new RemoteServiceException(503, SERVICE_UNAVAILABLE, ex);
+    }
+  }
+
+  public ProjectDetailDto updateProject(String token, UUID id, CreateProjectRequest request) {
+    try {
+      return plannerRestClient
+          .put()
+          .uri("/api/projects/{id}", id)
+          .header(HttpHeaders.AUTHORIZATION, BEARER_PREFIX + token)
+          .contentType(MediaType.APPLICATION_JSON)
+          .body(request)
+          .retrieve()
+          .body(ProjectDetailDto.class);
+    } catch (RestClientResponseException ex) {
+      throw new RemoteServiceException(ex.getStatusCode().value(), "Unable to update project", ex);
     } catch (RestClientException ex) {
       throw new RemoteServiceException(503, SERVICE_UNAVAILABLE, ex);
     }

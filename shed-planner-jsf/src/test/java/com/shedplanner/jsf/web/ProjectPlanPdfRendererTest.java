@@ -51,7 +51,8 @@ class ProjectPlanPdfRendererTest {
                     new BigDecimal("20"),
                     "lengths",
                     new BigDecimal("180.00"),
-                    "Timber Merchant")),
+                    "Timber Merchant",
+                    "Wall Framing")),
             List.of(
                 new BuildStageDto(
                     1,
@@ -82,7 +83,9 @@ class ProjectPlanPdfRendererTest {
                         "ppe_glasses", "PPE", "Safety glasses", "Wear always", true, true)),
                 List.of(),
                 List.of(),
-                List.of()));
+                List.of()),
+            List.of(),
+            List.of());
     ProjectVisualDto visual =
         new ProjectVisualDto(
             PROJECT_ID,
@@ -126,7 +129,9 @@ class ProjectPlanPdfRendererTest {
             List.of(),
             List.of(),
             null,
-            null);
+            null,
+            List.of(),
+            List.of());
 
     byte[] pdfBytes = renderer.render(minimal, null);
     try (PDDocument document = Loader.loadPDF(pdfBytes)) {

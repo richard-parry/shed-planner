@@ -54,12 +54,60 @@ public class ProjectPlanBean {
     return PlanInstructionParser.totalEstimatedCost(project);
   }
 
+  public String getFormattedEstimatedCost() {
+    return PlanSummaryFormatter.formatEstimatedCostGbp(project);
+  }
+
+  public String getDimensionsSummary() {
+    return PlanSummaryFormatter.dimensionsSummary(project);
+  }
+
+  public String getRoofTypeSummary() {
+    return PlanSummaryFormatter.findParameterValue(project, "roof_type");
+  }
+
+  public String getUkPlanningStatusPillLabel() {
+    return PlanSummaryFormatter.ukPlanningPillLabel(
+        project == null ? null : project.ukPlanningAssessment());
+  }
+
+  public String getUkPlanningStatusPillCssClass() {
+    return PlanSummaryFormatter.ukPlanningPillCssClass(
+        project == null ? null : project.ukPlanningAssessment());
+  }
+
+  public String getPlanningTabIndicatorState() {
+    return PlanSummaryFormatter.planningTabIndicatorState(
+        project == null ? null : project.ukPlanningAssessment());
+  }
+
   public boolean hasSvg(String svg) {
     return SvgDataUriHelper.isSvgContent(svg);
   }
 
   public String toSvgDataUri(String svg) {
     return SvgDataUriHelper.toDataUri(svg);
+  }
+
+  public String getGeometry3dJson() {
+    return project == null ? "" : ShedGeometryJsonSupport.toJson(project.geometry3d());
+  }
+
+  public boolean isHasGeometry3d() {
+    return project != null && project.geometry3d() != null;
+  }
+
+  public String getFloorFramingSvg() {
+    if (project == null || project.stages() == null) {
+      return "";
+    }
+    return project.stages().stream()
+        .filter(s -> s.stageOrder() == 2)
+        .flatMap(s -> s.diagrams().stream())
+        .filter(this::isSvgDiagram)
+        .map(StageDiagramDto::contentRef)
+        .findFirst()
+        .orElse("");
   }
 
   public boolean isSvgDiagram(StageDiagramDto diagram) {

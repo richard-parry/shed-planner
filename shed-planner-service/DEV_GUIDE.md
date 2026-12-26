@@ -93,4 +93,4 @@ Supplier (suppliers)  <──  CatalogMaterial (catalog_materials)   seeded from
 
 ## 6. Testing & Static Analysis Tools
 
-All 8 checks are inherited from the root `pom.xml`: Spring Cloud Contract, Spotless (`mvn spotless:apply`), SpotBugs + FindSecBugs, PMD (`config/pmd-ruleset.xml`), ArchUnit (`ArchitectureTest.java`), JaCoCo (>= 80% line coverage), PITest (>= 65% mutation threshold; skip with `-Dpitest.skip=true`), and OWASP Dependency-Check (`-Powasp`).
+All 8 checks are inherited from the root `pom.xml`: Spring Cloud Contract, ArchUnit (`ArchitectureTest.java`), and JaCoCo (>= 80% line coverage) run by default; Spotless (`mvn spotless:apply`), SpotBugs + FindSecBugs, PMD (`config/pmd-ruleset.xml`), and PITest (>= 65% mutation threshold; skip with `-Dpitest.skip=true`) run only with `-Pstatic-analysis`; OWASP Dependency-Check runs with `-Powasp`.

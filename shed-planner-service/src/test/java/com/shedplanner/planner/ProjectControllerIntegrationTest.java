@@ -42,6 +42,52 @@ class ProjectControllerIntegrationTest {
 
     // Unauthenticated request rejected
     mockMvc.perform(get("/api/projects")).andExpect(status().isUnauthorized());
+    mockMvc
+        .perform(
+            post("/api/projects/preview")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {"parameters": []}
+                    """))
+        .andExpect(status().isUnauthorized());
+
+    // Authenticated preview returns computed SVGs, dimensions, cost breakdown, and planning status
+    // without persisting any project
+    mockMvc
+        .perform(
+            post("/api/projects/preview")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer alice-token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {
+                      "parameters": [
+                        {"key": "width", "value": "2.4", "unit": "m"},
+                        {"key": "length", "value": "3.0", "unit": "m"},
+                        {"key": "height", "value": "2.2", "unit": "m"},
+                        {"key": "roof_type", "value": "Apex Roof", "unit": ""},
+                        {"key": "uk_planning_check", "value": "true", "unit": ""},
+                        {"key": "uk_planning_boundary", "value": "over_2m", "unit": ""}
+                      ]
+                    }
+                    """))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.frontViewSvg").isNotEmpty())
+        .andExpect(jsonPath("$.sideViewSvg").isNotEmpty())
+        .andExpect(jsonPath("$.floorFramingSvg").isNotEmpty())
+        .andExpect(jsonPath("$.footprintAreaM2").value(7.2))
+        .andExpect(jsonPath("$.eavesHeightMeters").value(2.2))
+        .andExpect(jsonPath("$.ridgeHeightMeters").isNumber())
+        .andExpect(jsonPath("$.roofPitchSummary").isNotEmpty())
+        .andExpect(jsonPath("$.estimatedTotalCost").isNumber())
+        .andExpect(jsonPath("$.costBreakdown.length()").value(5))
+        .andExpect(jsonPath("$.planningStatus.enabled").value(true));
+
+    mockMvc
+        .perform(get("/api/projects").header(HttpHeaders.AUTHORIZATION, "Bearer alice-token"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.length()").value(0));
 
     // Alice creates a project
     MvcResult createResult =
@@ -153,6 +199,102 @@ class ProjectControllerIntegrationTest {
                 .header(HttpHeaders.AUTHORIZATION, "Bearer alice-token"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.diyChecklist.toolsAndPpe[0].completed").value(false));
+
+    // Tick one compatible item and one base-specific item before editing the project
+    mockMvc
+        .perform(
+            put("/api/projects/" + projectId + "/checklist")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer alice-token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {"itemKey":"ppe_eyes_ears","completed":true}
+                    """))
+        .andExpect(status().isOk());
+    mockMvc
+        .perform(
+            put("/api/projects/" + projectId + "/checklist")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer alice-token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {"itemKey":"base_slabs_full_bed","completed":true}
+                    """))
+        .andExpect(status().isOk());
+
+    // Bob cannot update Alice's project
+    mockMvc
+        .perform(
+            put("/api/projects/" + projectId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer bob-token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {
+                      "name": "Hijacked",
+                      "description": "Should fail",
+                      "parameters": []
+                    }
+                    """))
+        .andExpect(status().isNotFound());
+
+    // Alice edits her project in place, changing dimensions, base, and enabling UK planning
+    mockMvc
+        .perform(
+            put("/api/projects/" + projectId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer alice-token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {
+                      "name": "Alice Expanded Workshop",
+                      "description": "3m by 4m concrete-base workshop",
+                      "parameters": [
+                        {"key": "width", "value": "3.0", "unit": "m"},
+                        {"key": "length", "value": "4.0", "unit": "m"},
+                        {"key": "height", "value": "2.2", "unit": "m"},
+                        {"key": "base_material", "value": "Poured Concrete", "unit": ""},
+                        {"key": "uk_planning_check", "value": "true", "unit": ""},
+                        {"key": "uk_planning_boundary", "value": "within_2m", "unit": ""}
+                      ]
+                    }
+                    """))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").value(projectId))
+        .andExpect(jsonPath("$.name").value("Alice Expanded Workshop"))
+        .andExpect(jsonPath("$.description").value("3m by 4m concrete-base workshop"))
+        .andExpect(jsonPath("$.frontViewSvg").isNotEmpty())
+        .andExpect(jsonPath("$.sideViewSvg").isNotEmpty())
+        .andExpect(jsonPath("$.materials").isNotEmpty())
+        .andExpect(jsonPath("$.stages").isNotEmpty())
+        .andExpect(jsonPath("$.cutList").isNotEmpty())
+        .andExpect(jsonPath("$.ukPlanningAssessment.enabled").value(true))
+        .andExpect(jsonPath("$.ukPlanningAssessment.floorAreaM2").value(12.0))
+        .andExpect(jsonPath("$.diyChecklist.toolsAndPpe[0].completed").value(true));
+
+    // Switching back to Paving Slabs verifies the obsolete slab tick was pruned during the update
+    mockMvc
+        .perform(
+            put("/api/projects/" + projectId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer alice-token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {
+                      "name": "Alice Expanded Workshop",
+                      "description": "Back to slabs",
+                      "parameters": [
+                        {"key": "width", "value": "3.0", "unit": "m"},
+                        {"key": "length", "value": "4.0", "unit": "m"},
+                        {"key": "base_material", "value": "Paving Slabs", "unit": ""}
+                      ]
+                    }
+                    """))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.diyChecklist.toolsAndPpe[0].completed").value(true))
+        .andExpect(
+            jsonPath("$.diyChecklist.baseGotchas[?(@.itemKey=='base_slabs_full_bed')].completed")
+                .value(org.hamcrest.Matchers.contains(false)));
 
     // Creating a project with UK planning check enabled returns a populated Class E assessment
     mockMvc

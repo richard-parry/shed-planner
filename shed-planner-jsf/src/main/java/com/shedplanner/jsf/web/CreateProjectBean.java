@@ -1,6 +1,7 @@
 package com.shedplanner.jsf.web;
 
 import com.shedplanner.jsf.client.PlannerServiceClient;
+import com.shedplanner.jsf.dto.ProjectDetailDto;
 import com.shedplanner.jsf.dto.ProjectParameterDto;
 import java.util.ArrayList;
 import java.util.List;
@@ -8,18 +9,19 @@ import java.util.Map;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
+import org.springframework.context.annotation.Scope;
+import org.springframework.context.annotation.ScopedProxyMode;
 import org.springframework.stereotype.Component;
-import org.springframework.web.context.annotation.RequestScope;
 
 @Component("createProjectBean")
-@RequestScope
+@Scope(value = "view", proxyMode = ScopedProxyMode.TARGET_CLASS)
 @RequiredArgsConstructor
 public class CreateProjectBean {
 
-  public static final String DEFAULT_BASE_MATERIAL = "Paving Slabs";
-  public static final String DEFAULT_FLAT_ROOF_FALL_DIRECTION = "Width";
-  public static final String DEFAULT_UK_PLANNING_BOUNDARY = "over_2m";
-  public static final String DEFAULT_UK_PLANNING_LAND = "none";
+  static final String DEFAULT_BASE_MATERIAL = "Paving Slabs";
+  static final String DEFAULT_FLAT_ROOF_FALL_DIRECTION = "Width";
+  static final String DEFAULT_UK_PLANNING_BOUNDARY = "over_2m";
+  static final String DEFAULT_UK_PLANNING_LAND = "none";
 
   private static final String FLAT_ROOF_OPTION_NAME = "Flat Roof";
   private static final String KEY_UK_PLANNING_CHECK = "uk_planning_check";
@@ -34,7 +36,9 @@ public class CreateProjectBean {
   private final UserSessionBean userSession;
   private final FacesNotifier notifier;
   private final OpeningsAndRoofForm openingsAndRoof;
+  private final MaterialsAndFinishForm materialsFinish;
 
+  @Getter @Setter private String editId;
   @Getter @Setter private String name;
   @Getter @Setter private String description;
   @Getter @Setter private String baseMaterial = DEFAULT_BASE_MATERIAL;
@@ -72,27 +76,27 @@ public class CreateProjectBean {
   }
 
   public String getFlatRoofFallDirection() {
-    return openingsAndRoof.flatRoofFallDirection;
+    return openingsAndRoof.getFlatRoofFallDirection();
   }
 
   public void setFlatRoofFallDirection(String flatRoofFallDirection) {
-    openingsAndRoof.flatRoofFallDirection = flatRoofFallDirection;
+    openingsAndRoof.setFlatRoofFallDirection(flatRoofFallDirection);
   }
 
   public String getDoorPlacement() {
-    return openingsAndRoof.doorPlacement;
+    return openingsAndRoof.getDoorPlacement();
   }
 
   public void setDoorPlacement(String doorPlacement) {
-    openingsAndRoof.doorPlacement = doorPlacement;
+    openingsAndRoof.setDoorPlacement(doorPlacement);
   }
 
   public String getIncludeWindows() {
-    return openingsAndRoof.includeWindows;
+    return openingsAndRoof.getIncludeWindows();
   }
 
   public void setIncludeWindows(String includeWindows) {
-    openingsAndRoof.includeWindows = includeWindows;
+    openingsAndRoof.setIncludeWindows(includeWindows);
   }
 
   public boolean isFlatRoofSelected() {
@@ -101,7 +105,9 @@ public class CreateProjectBean {
 
   public String getCalculatedFlatRoofSummary() {
     return ShedFormOptions.formatFlatRoofSummary(
-        dimensions.widthMeters, dimensions.lengthMeters, openingsAndRoof.flatRoofFallDirection);
+        dimensions.widthMeters,
+        dimensions.lengthMeters,
+        openingsAndRoof.getFlatRoofFallDirection());
   }
 
   public boolean isCheckUkPlanningPermission() {
@@ -188,10 +194,6 @@ public class CreateProjectBean {
     return ShedFormOptions.options().roofingMaterials();
   }
 
-  public List<String> getStudSpacingOptions() {
-    return ShedFormOptions.options().studSpacings();
-  }
-
   public List<String> getFloorDeckingOptions() {
     return ShedFormOptions.options().floorDeckings();
   }
@@ -208,28 +210,42 @@ public class CreateProjectBean {
     return ShedFormOptions.findOption(ShedFormOptions.options().roofTypes(), roofType);
   }
 
-  public String init() {
-    if (!userSession.isLoggedIn()) {
-      return "/login.xhtml?faces-redirect=true";
-    }
-    return null;
+  public boolean isEditMode() {
+    return ProjectEditSupport.hasEditId(editId);
   }
 
-  public String createProject() {
+  public String init() {
+    return ProjectEditSupport.initPage(
+        plannerServiceClient, userSession, notifier, editId, this::applyProject);
+  }
+
+  List<ProjectParameterDto> buildParameters() {
     List<ProjectParameterDto> parameters = new ArrayList<>();
     dimensions.appendTo(parameters);
     ShedFormOptions.addParameterIfPresent(parameters, "base_material", baseMaterial, "");
     ShedFormOptions.addParameterIfPresent(parameters, "roof_type", roofType, "");
-    openingsAndRoof.appendTo(parameters, isFlatRoofSelected());
+    openingsAndRoof.appendTo(
+        parameters, isFlatRoofSelected(), dimensions.widthMeters, dimensions.lengthMeters);
     ShedFormOptions.addParameterIfPresent(parameters, "cladding", cladding, "");
     ShedFormOptions.addParameterIfPresent(parameters, "roofing_material", roofingMaterial, "");
     ShedFormOptions.addParameterIfPresent(parameters, "stud_spacing", studSpacing, "mm");
     ShedFormOptions.addParameterIfPresent(parameters, "floor_decking", floorDecking, "");
     ShedFormOptions.addParameterIfPresent(
         parameters, "floor_support_strategy", floorSupportStrategy, "");
+    materialsFinish.appendTo(parameters);
     ukPlanning.appendIfEnabled(parameters);
-    return ShedFormOptions.submitProject(
-        plannerServiceClient, userSession, notifier, name, description, parameters);
+    return List.copyOf(parameters);
+  }
+
+  public String createProject() {
+    return ProjectEditSupport.saveProject(
+        plannerServiceClient, userSession, notifier, editId, name, description, buildParameters());
+  }
+
+  private void applyProject(ProjectDetailDto project) {
+    name = project.name();
+    description = project.description();
+    applyParameters(project.parameters());
   }
 
   public void resetParametersToDefaults() {
@@ -248,6 +264,7 @@ public class CreateProjectBean {
     floorDecking = values.getOrDefault("floor_decking", "");
     floorSupportStrategy = values.getOrDefault("floor_support_strategy", "");
     openingsAndRoof.apply(values);
+    materialsFinish.apply(values);
     ukPlanning.apply(values);
   }
 

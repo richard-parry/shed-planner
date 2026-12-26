@@ -112,6 +112,53 @@ final class DiyChecklistBuilder {
     addBaseTools(items, params.baseMaterial(), done);
     addRoofingTools(items, params.roofingMaterial(), done);
     addCladdingTools(items, params.cladding(), done);
+    if (params.isDoubleDoor()) {
+      items.add(
+          new ChecklistItemDto(
+              "tools_double_door_hardware",
+              CAT_TOOLS,
+              "3 pairs heavy-duty T-hinges, top/bottom shoot bolts, cover strip & padbolt",
+              "Supports twin ledged-and-braced door leaves, locks the passive leaf top/bottom, and"
+                  + " weather-seals the central meeting stile.",
+              true,
+              done.contains("tools_double_door_hardware")));
+    }
+    if (params.isStableDoor()) {
+      items.add(
+          new ChecklistItemDto(
+              "tools_stable_door_hardware",
+              CAT_TOOLS,
+              "4 T-hinges, dual latches, weather drip bar & slide bolt",
+              "Hangs the split upper and lower leaves independently while preventing rain tracking"
+                  + " across the horizontal joint.",
+              true,
+              done.contains("tools_stable_door_hardware")));
+    }
+    if (params.insulationSpec().isInsulated()) {
+      items.add(
+          new ChecklistItemDto(
+              "tools_insulation_kit",
+              CAT_TOOLS,
+              "Long-blade insulation saw, straightedge & foil tape dispenser",
+              "Produces tight friction-fit PIR cuts without thermal gaps and seals vapour joints"
+                  + " cleanly.",
+              true,
+              done.contains("tools_insulation_kit")));
+    }
+    if (params.finishSpec().requiresCoatingTins()) {
+      items.add(
+          new ChecklistItemDto(
+              "tools_exterior_finish",
+              CAT_TOOLS,
+              "Wide masonry/shed paint brush, dust sheet & stirrer",
+              "Applies two even coats of "
+                  + params.finishSpec().finishColour()
+                  + " "
+                  + params.finishSpec().finishType()
+                  + " in dry weather above 10°C.",
+              false,
+              done.contains("tools_exterior_finish")));
+    }
     if (params.includeWindows()) {
       items.add(
           new ChecklistItemDto(

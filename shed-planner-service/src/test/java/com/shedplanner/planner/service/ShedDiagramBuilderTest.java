@@ -154,8 +154,9 @@ class ShedDiagramBuilderTest {
     assertValidSvg(ShedDiagramBuilder.buildRoofProfileSvg(leanTo, leanCalc), "Lean-To");
     assertThat(ShedDiagramBuilder.buildRoofProfileSvg(leanTo, leanCalc))
         .contains(
-            "polygon points='64,68 216,46 216,102 64,102'",
-            "polygon points='48,62 232,36 232,44 48,70'");
+            "<line x1='64' y1='32' x2='64' y2='104'",
+            "polygon points='64,46 216,68 216,102 64,102'",
+            "polygon points='64,38 232,62 232,70 64,46'");
 
     ShedParameters flatLeftWin =
         new ShedParameters(
@@ -227,10 +228,37 @@ class ShedDiagramBuilderTest {
             "3x4 grid | 200mm (8in) plates",
             "r='5.5' fill='#d97706'",
             "Imperial: 9ft 10in x 14ft 9in");
+
+    ShedParameters doubleDoorFront =
+        new ShedParameters(
+            2.4,
+            3.0,
+            2.2,
+            "Paving Slabs",
+            "Apex Roof",
+            "Tongue and Groove",
+            "Felt",
+            400,
+            "18mm OSB",
+            "Deeper Timber Joists",
+            "Width",
+            "Front Center",
+            false,
+            "Width",
+            "",
+            "Double");
+    assertValidSvg(
+        ShedDiagramBuilder.buildWallFramingSvg(
+            doubleDoorFront, ShedPlanCalculator.calculate(doubleDoorFront), WallFace.FRONT),
+        "DOUBLE DOOR");
+    assertThat(
+            ShedDiagramBuilder.buildWallFramingSvg(
+                doubleDoorFront, ShedPlanCalculator.calculate(doubleDoorFront), WallFace.FRONT))
+        .contains("1.5x1.9m", "4ft 11in x 6ft 3in", "Double Door");
   }
 
   private void assertValidSvg(String svg, String expectedToken) {
     assertThat(svg).startsWith("<svg").endsWith("</svg>").contains(expectedToken);
-    assertThat(svg.length()).isLessThan(4000);
+    assertThat(svg.length()).isLessThan(32_000);
   }
 }

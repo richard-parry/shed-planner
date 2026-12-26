@@ -92,13 +92,16 @@ class ProjectPlanPdfIntegrationTest {
                         new BigDecimal("12"),
                         "blocks",
                         new BigDecimal("48.00"),
-                        "Merchant")),
+                        "Merchant",
+                        "Base & Floor")),
                 List.of(
                     new BuildStageDto(
                         1, "Foundation", "1. Level the ground.", List.of(), List.of())),
                 List.of(),
                 null,
-                null));
+                null,
+                List.of(),
+                List.of()));
     when(geminiServiceClient.getKeyStatus("tok"))
         .thenReturn(new GeminiKeyStatusDto(false, "", null, false, ""));
     when(geminiServiceClient.getProjectVisual("tok", PROJECT_ID)).thenReturn(Optional.empty());

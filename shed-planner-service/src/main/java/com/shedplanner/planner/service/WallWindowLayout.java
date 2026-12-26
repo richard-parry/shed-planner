@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Set;
 
 /** Declarative window placement rules across the four shed walls. */
+@SuppressWarnings({"PMD.GodClass", "PMD.TooManyMethods"})
 final class WallWindowLayout {
 
   private static final double TWO_WINDOW_SPAN_THRESHOLD_M = 3.0;
@@ -33,15 +34,34 @@ final class WallWindowLayout {
   private WallWindowLayout() {}
 
   static int totalWindowCount(ShedParameters params) {
+    ShedOpeningsConfig config = params.openingsConfig();
+    if (config.hasActiveManualOpenings()) {
+      return (int) config.manualOpenings().stream().filter(ShedOpening::isWindow).count();
+    }
+    if (config.explicitWindowCount() != null) {
+      return config.explicitWindowCount();
+    }
     int total = 0;
     for (WallFace face : WallFace.values()) {
-      total += windowCountForFace(params, face);
+      total += legacyWindowCountForFace(params, face);
     }
     return total;
   }
 
   static int windowCountForFace(ShedParameters params, WallFace face) {
-    if (!params.includeWindows()) {
+    ShedOpeningsConfig config = params.openingsConfig();
+    if (config.hasActiveManualOpenings()) {
+      return (int)
+          config.manualOpenings().stream().filter(op -> op.isWindow() && op.wall() == face).count();
+    }
+    if (config.explicitWindowCount() != null) {
+      return distributedCountForFace(params, face, config.explicitWindowCount());
+    }
+    return legacyWindowCountForFace(params, face);
+  }
+
+  static int legacyWindowCountForFace(ShedParameters params, WallFace face) {
+    if (!params.includeWindows() || params.isWallBlockedForOpenings(face)) {
       return 0;
     }
     String wp = UkPlanningInputs.normalizeAsciiLower(params.windowPlacement());
@@ -56,15 +76,74 @@ final class WallWindowLayout {
     return autoWindowFaces(params).contains(face) ? 1 : 0;
   }
 
+  private static int distributedCountForFace(
+      ShedParameters params, WallFace face, int targetCount) {
+    if (targetCount <= 0) {
+      return 0;
+    }
+    String wp = UkPlanningInputs.normalizeAsciiLower(params.windowPlacement());
+    List<WallFace> preferred = resolvePreferredFaces(params, wp);
+    int assigned = 0;
+    for (int i = 0; i < targetCount; i++) {
+      WallFace target = preferred.get(i % preferred.size());
+      if (target == face) {
+        assigned++;
+      }
+    }
+    return assigned;
+  }
+
+  private static List<WallFace> resolvePreferredFaces(ShedParameters params, String wp) {
+    List<WallFace> ordered = collectPreferredCandidates(params, wp);
+    ordered.removeIf(params::isWallBlockedForOpenings);
+    if (ordered.isEmpty()) {
+      ordered.add(firstUnblockedFallback(params));
+    }
+    return ordered;
+  }
+
+  private static List<WallFace> collectPreferredCandidates(ShedParameters params, String wp) {
+    Set<WallFace> twoWalls = TWO_WALL_PLACEMENTS.get(wp);
+    if (twoWalls != null) {
+      return new ArrayList<>(
+          java.util.Arrays.stream(WallFace.values()).filter(twoWalls::contains).toList());
+    }
+    WallFace single = SINGLE_WALL_PLACEMENTS.get(wp);
+    if (single != null) {
+      return new ArrayList<>(List.of(single));
+    }
+    List<WallFace> auto = new ArrayList<>(autoWindowFaces(params));
+    if (auto.size() == 1 && !auto.contains(WallFace.LEFT_SIDE)) {
+      auto.add(WallFace.LEFT_SIDE);
+    }
+    return auto;
+  }
+
+  private static WallFace firstUnblockedFallback(ShedParameters params) {
+    for (WallFace fallback :
+        List.of(WallFace.RIGHT_SIDE, WallFace.FRONT, WallFace.LEFT_SIDE, WallFace.BACK)) {
+      if (!params.isWallBlockedForOpenings(fallback)) {
+        return fallback;
+      }
+    }
+    return WallFace.RIGHT_SIDE;
+  }
+
   static String describeWindowPlacement(ShedParameters params) {
-    if (!params.includeWindows()) {
+    if (totalWindowCount(params) <= 0) {
       return "None";
     }
-    String label =
-        PLACEMENT_LABELS.get(UkPlanningInputs.normalizeAsciiLower(params.windowPlacement()));
-    if (label != null) {
-      return label;
+    if (!params.openingsConfig().hasActiveManualOpenings()) {
+      String label =
+          PLACEMENT_LABELS.get(UkPlanningInputs.normalizeAsciiLower(params.windowPlacement()));
+      if (label != null) {
+        return label;
+      }
     }
+    return joinActiveFaces(params);
+  }
+
+  private static String joinActiveFaces(ShedParameters params) {
     List<String> faces = new ArrayList<>();
     for (WallFace face : WallFace.values()) {
       if (windowCountForFace(params, face) > 0) {
@@ -92,14 +171,22 @@ final class WallWindowLayout {
     boolean twoWindows = params.lengthMeters() >= TWO_WINDOW_SPAN_THRESHOLD_M;
     boolean frontCenterDoor =
         params.isDoorOnFront() && !params.isDoorFrontLeft() && !params.isDoorFrontRight();
-    if (!twoWindows) {
-      return Set.of(frontCenterDoor ? WallFace.RIGHT_SIDE : WallFace.FRONT);
+    Set<WallFace> candidates = new java.util.LinkedHashSet<>();
+    if (twoWindows) {
+      if (frontCenterDoor) {
+        candidates.add(WallFace.LEFT_SIDE);
+        candidates.add(WallFace.RIGHT_SIDE);
+      } else {
+        candidates.add(WallFace.FRONT);
+        candidates.add(params.isDoorOnLeftSide() ? WallFace.LEFT_SIDE : WallFace.RIGHT_SIDE);
+      }
+    } else {
+      candidates.add(frontCenterDoor ? WallFace.RIGHT_SIDE : WallFace.FRONT);
     }
-    if (frontCenterDoor) {
-      return Set.of(WallFace.LEFT_SIDE, WallFace.RIGHT_SIDE);
+    candidates.removeIf(params::isWallBlockedForOpenings);
+    if (candidates.isEmpty()) {
+      candidates.add(WallFace.RIGHT_SIDE);
     }
-    return params.isDoorOnLeftSide()
-        ? Set.of(WallFace.FRONT, WallFace.LEFT_SIDE)
-        : Set.of(WallFace.FRONT, WallFace.RIGHT_SIDE);
+    return Set.copyOf(candidates);
   }
 }

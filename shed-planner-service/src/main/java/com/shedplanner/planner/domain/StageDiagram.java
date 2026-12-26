@@ -35,7 +35,7 @@ public class StageDiagram {
   @Column(nullable = false, length = 40)
   private String format;
 
-  @Column(name = "content_ref", nullable = false, length = 4000)
+  @Column(name = "content_ref", nullable = false, length = 32_000)
   private String contentRef;
 
   public StageDiagram(String title, String format, String contentRef) {

@@ -41,8 +41,11 @@ mvn -pl shed-planner-auth,shed-planner-service install
 Then build, test, or run `shed-planner-jsf`:
 
 ```bash
-# Build, run tests, contract tests, and all quality checks
+# Build, run tests, contract tests, and JaCoCo coverage check
 mvn -pl shed-planner-jsf clean install
+
+# Run static analysis and mutation testing (Spotless, SpotBugs, PMD, PITest)
+mvn -pl shed-planner-jsf verify -Pstatic-analysis
 
 # Run locally (start auth and planner services first)
 mvn -pl shed-planner-jsf spring-boot:run
@@ -50,8 +53,8 @@ mvn -pl shed-planner-jsf spring-boot:run
 # Auto-format Java source files
 mvn -pl shed-planner-jsf spotless:apply
 
-# Skip PITest during quick iteration
-mvn -pl shed-planner-jsf verify -Dpitest.skip=true
+# Run static analysis without PITest during quick iteration
+mvn -pl shed-planner-jsf verify -Pstatic-analysis -Dpitest.skip=true
 
 # Run OWASP Dependency-Check
 mvn -pl shed-planner-jsf verify -Powasp

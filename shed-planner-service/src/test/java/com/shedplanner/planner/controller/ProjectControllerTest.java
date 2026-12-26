@@ -75,7 +75,9 @@ class ProjectControllerTest {
                 List.of(),
                 List.of(),
                 null,
-                null));
+                null,
+                List.of(),
+                List.of()));
     when(projectService.getProjectForUser(PROJECT_ID, "u1"))
         .thenThrow(new ProjectNotFoundException("Not found"));
 
@@ -148,5 +150,73 @@ class ProjectControllerTest {
                     """))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.error").value("VALIDATION_ERROR"));
+
+    when(projectService.updateProject(eq(PROJECT_ID), eq("u1"), any()))
+        .thenReturn(
+            new ProjectDetailDto(
+                PROJECT_ID,
+                "u1",
+                "Updated Shed",
+                "Updated Desc",
+                now,
+                "<svg/>",
+                "<svg/>",
+                List.of(),
+                List.of(),
+                List.of(),
+                List.of(),
+                null,
+                null,
+                List.of(),
+                List.of()));
+
+    mockMvc
+        .perform(
+            put("/api/projects/" + PROJECT_ID)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer tok")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {"name":"Updated Shed","description":"Updated Desc","parameters":[]}
+                    """))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").value(PROJECT_ID.toString()))
+        .andExpect(jsonPath("$.name").value("Updated Shed"));
+
+    mockMvc
+        .perform(
+            put("/api/projects/" + PROJECT_ID)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer tok")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {"name":"","description":"","parameters":[]}
+                    """))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.error").value("VALIDATION_ERROR"));
+
+    mockMvc
+        .perform(
+            put("/api/projects/" + PROJECT_ID)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {"name":"Updated Shed","description":"Updated Desc","parameters":[]}
+                    """))
+        .andExpect(status().isUnauthorized());
+
+    when(projectService.updateProject(eq(PROJECT_ID), eq("u1"), any()))
+        .thenThrow(new ProjectNotFoundException("Not found"));
+    mockMvc
+        .perform(
+            put("/api/projects/" + PROJECT_ID)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer tok")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {"name":"Updated Shed","description":"Updated Desc","parameters":[]}
+                    """))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.error").value("NOT_FOUND"));
   }
 }

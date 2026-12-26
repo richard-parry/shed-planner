@@ -80,11 +80,14 @@ class ProjectPriceCheckPostbackIntegrationTest {
                         new BigDecimal("10"),
                         "lengths",
                         new BigDecimal("100.00"),
-                        "Local Timber")),
+                        "Local Timber",
+                        "Wall Framing")),
                 List.of(),
                 List.of(),
                 null,
-                null));
+                null,
+                List.of(),
+                List.of()));
     when(geminiServiceClient.getKeyStatus("tok"))
         .thenReturn(
             new GeminiKeyStatusDto(
@@ -161,6 +164,9 @@ class ProjectPriceCheckPostbackIntegrationTest {
           .contains("Live UK pricing is slightly higher than static.")
           .contains("115.00")
           .contains("+£15.00")
+          .contains("price-sources-block no-print")
+          .contains("<details class=\"price-sources-details\">")
+          .contains("Sources &amp; Citations")
           .contains("https://www.wickes.co.uk/timber")
           .contains("Wickes Timber")
           .contains("Wickes treated timber UK")
