@@ -66,9 +66,26 @@ doorPlacements:
   - Right Side
   - Back Center
 
+doorTypes:
+  - Single Door
+  - Double Doors
+  - Stable Door
+
 includeWindows:
   - "Yes"
   - "No"
+
+windowCounts:
+  - "0"
+  - "1"
+  - "2"
+  - "3"
+  - "4"
+
+windowTypes:
+  - Fixed
+  - Opening
+  - Styrene Panel
 
 windowPlacements:
   - Front
@@ -91,6 +108,55 @@ roofingMaterials:
   - Felt
   - Felt Shingles
   - Liquid Roof
+
+insulationScopes:
+  - None
+  - Walls
+  - Walls & Roof
+  - "Walls, Roof & Floor"
+
+insulationThicknesses:
+  - 25mm
+  - 50mm
+  - 75mm
+  - 100mm
+
+internalLinings:
+  - None
+  - 11mm OSB
+  - 12mm Plywood
+  - 18mm T&G OSB
+
+exteriorFinishes:
+  - Clear Preservative
+  - Wood Stain
+  - Shed Paint
+
+finishColours:
+  - name: Natural
+    hex: "#d6ab7c"
+    darkText: true
+  - name: Forest Green
+    hex: "#2f4f3e"
+    darkText: false
+  - name: Sage
+    hex: "#7d947b"
+    darkText: false
+  - name: Duck Egg
+    hex: "#8fb3b8"
+    darkText: true
+  - name: Cream
+    hex: "#ece3ce"
+    darkText: true
+  - name: Slate Grey
+    hex: "#5e6d7a"
+    darkText: false
+  - name: Charcoal
+    hex: "#363b42"
+    darkText: false
+  - name: Rustic Brown
+    hex: "#6e4730"
+    darkText: false
 
 studSpacings:
   - "400"

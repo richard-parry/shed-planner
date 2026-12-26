@@ -75,12 +75,16 @@ public class ProjectMapper {
                         m.getQuantity(),
                         m.getUnit(),
                         m.getEstimatedCost(),
-                        m.getSuggestedSupplier()))
+                        m.getSuggestedSupplier(),
+                        MaterialCategoryClassifier.classify(m.getName(), project.getStages())))
             .toList(),
         project.getStages().stream().map(this::toStageDto).toList(),
         CutListCalculator.buildCutList(params, calc),
         UkPlanningPermissionEvaluator.evaluate(params, calc, planningInputs),
-        DiyChecklistBuilder.build(params, calc, completedChecklistKeys));
+        DiyChecklistBuilder.build(params, calc, completedChecklistKeys),
+        StructuralScreeningEvaluator.evaluate(params, calc),
+        StockCuttingBarBuilder.build(calc),
+        Shed3dGeometryBuilder.build(params, calc));
   }
 
   public DiyChecklistDto toDiyChecklist(ShedProject project, Set<String> completedChecklistKeys) {

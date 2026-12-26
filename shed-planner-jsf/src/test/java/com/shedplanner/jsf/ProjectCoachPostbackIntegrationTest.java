@@ -75,7 +75,9 @@ class ProjectCoachPostbackIntegrationTest {
                 List.of(),
                 List.of(),
                 null,
-                null));
+                null,
+                List.of(),
+                List.of()));
     when(geminiServiceClient.getKeyStatus("tok"))
         .thenReturn(
             new GeminiKeyStatusDto(

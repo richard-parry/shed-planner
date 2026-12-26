@@ -25,16 +25,25 @@ import com.shedplanner.planner.dto.GeminiKeyStatusDto;
 import com.shedplanner.planner.dto.GenerateVisualRequest;
 import com.shedplanner.planner.dto.MaterialItemDto;
 import com.shedplanner.planner.dto.MaterialPriceComparisonDto;
+import com.shedplanner.planner.dto.PreviewCostCategoryDto;
+import com.shedplanner.planner.dto.PreviewPlanningStatusDto;
 import com.shedplanner.planner.dto.PriceCitationDto;
 import com.shedplanner.planner.dto.ProjectCoachConversationDto;
 import com.shedplanner.planner.dto.ProjectDetailDto;
 import com.shedplanner.planner.dto.ProjectParameterDto;
+import com.shedplanner.planner.dto.ProjectPreviewDto;
+import com.shedplanner.planner.dto.ProjectPreviewRequest;
 import com.shedplanner.planner.dto.ProjectPriceCheckDto;
 import com.shedplanner.planner.dto.ProjectSummaryDto;
 import com.shedplanner.planner.dto.ProjectVisualDto;
 import com.shedplanner.planner.dto.ProjectVisualViewDto;
+import com.shedplanner.planner.dto.Shed3dGeometryDto;
+import com.shedplanner.planner.dto.ShedOpeningDto;
 import com.shedplanner.planner.dto.StageDiagramDto;
 import com.shedplanner.planner.dto.StageMaterialDto;
+import com.shedplanner.planner.dto.StockCutSegmentDto;
+import com.shedplanner.planner.dto.StockCuttingBarDto;
+import com.shedplanner.planner.dto.StructuralCheckDto;
 import com.shedplanner.planner.dto.SupplierDto;
 import com.shedplanner.planner.dto.UkPlanningAssessmentDto;
 import com.shedplanner.planner.dto.UpdateChecklistItemRequest;
@@ -115,7 +124,8 @@ public abstract class BaseContractTest {
                     new BigDecimal("24"),
                     "lengths",
                     new BigDecimal("192.00"),
-                    "TimberCraft Supplies")),
+                    "TimberCraft Supplies",
+                    "Wall Framing")),
             List.of(
                 new BuildStageDto(
                     1,
@@ -177,7 +187,29 @@ public abstract class BaseContractTest {
                         "Quote a local independent timber merchant",
                         "Independent merchants undercut retail DIY superstores.",
                         false,
-                        false))));
+                        false))),
+            List.of(
+                new StructuralCheckDto(
+                    "Floor Joists",
+                    "47x100mm (2x4) C24",
+                    400,
+                    1.5,
+                    2.04,
+                    74,
+                    "PASS",
+                    "Clear span satisfies BS 5268-7 / TRADA C24 limit.")),
+            List.of(
+                new StockCuttingBarDto(
+                    "Stage 2: Floor",
+                    "47x100mm (2x4) C24",
+                    3600,
+                    2,
+                    List.of(
+                        new StockCutSegmentDto("1906mm", 1906, false),
+                        new StockCutSegmentDto("Noggin 353mm", 353, true)),
+                    1341,
+                    37.3)),
+            sampleGeometry(2.0, 3.0, 2.61, 0.414, 575));
 
     DiyChecklistDto updatedChecklist =
         new DiyChecklistDto(
@@ -226,6 +258,107 @@ public abstract class BaseContractTest {
                     "<svg/>")));
     when(projectService.createProject(eq(USER_ID), any(CreateProjectRequest.class)))
         .thenReturn(detail);
+    ProjectPreviewDto previewDto =
+        new ProjectPreviewDto(
+            "<svg/>",
+            "<svg/>",
+            "<svg/>",
+            2.4,
+            3.0,
+            7.2,
+            2.2,
+            2.69,
+            22.0,
+            "Apex Roof · 22.0° dual pitch",
+            new BigDecimal("1120.50"),
+            List.of(
+                new PreviewCostCategoryDto("Foundation & Base", new BigDecimal("220.00")),
+                new PreviewCostCategoryDto("Floor & Decking", new BigDecimal("185.00")),
+                new PreviewCostCategoryDto("Walls & Openings", new BigDecimal("295.00")),
+                new PreviewCostCategoryDto("Roof & Weatherproofing", new BigDecimal("260.50")),
+                new PreviewCostCategoryDto("Cladding & Fixings", new BigDecimal("160.00"))),
+            new PreviewPlanningStatusDto(
+                true,
+                "PASS",
+                "LIKELY_PERMITTED_DEVELOPMENT",
+                "Likely Permitted Development (No Planning Permission Needed)"),
+            sampleGeometry(2.4, 3.0, 2.69, 0.497, 775),
+            List.of());
+    when(projectService.previewProject(any(ProjectPreviewRequest.class))).thenReturn(previewDto);
+    ProjectDetailDto updatedDetail =
+        new ProjectDetailDto(
+            PROJECT_ID,
+            USER_ID,
+            "Updated Garden Tool Shed",
+            "Expanded 3m by 4m timber shed",
+            CREATED_AT,
+            "<svg/>",
+            "<svg/>",
+            List.of(
+                new ProjectParameterDto("width", "3.0", "m"),
+                new ProjectParameterDto("length", "4.0", "m")),
+            List.of(
+                new MaterialItemDto(
+                    "Pressure-Treated Timber Frame",
+                    new BigDecimal("32"),
+                    "lengths",
+                    new BigDecimal("256.00"),
+                    "TimberCraft Supplies",
+                    "Wall Framing")),
+            List.of(
+                new BuildStageDto(
+                    1,
+                    "Foundation & Base",
+                    "Clear and level the site, lay compacted gravel, and position concrete blocks.",
+                    List.of(
+                        new StageMaterialDto(
+                            "Concrete Foundation Blocks", new BigDecimal("16"), "blocks")),
+                    List.of(new StageDiagramDto("Foundation Layout", "SVG", "<svg/>")))),
+            List.of(
+                new CutListItemDto(
+                    "Stage 2: Floor",
+                    "Internal Floor Joists",
+                    "47x100mm (2x4) C24",
+                    11,
+                    "2906mm",
+                    "Standard stock lengths",
+                    "Fix flush on joist hangers.")),
+            new UkPlanningAssessmentDto(
+                false,
+                "NOT_CHECKED",
+                "UK Planning Permission Check Not Enabled",
+                "Enable the UK Permitted Development check when creating a project to evaluate Class"
+                    + " E rules.",
+                2.75,
+                2.2,
+                12.0,
+                List.of(),
+                List.of()),
+            updatedChecklist,
+            List.of(
+                new StructuralCheckDto(
+                    "Floor Joists",
+                    "47x100mm (2x4) C24",
+                    400,
+                    1.5,
+                    2.04,
+                    74,
+                    "PASS",
+                    "Clear span satisfies BS 5268-7 / TRADA C24 limit.")),
+            List.of(
+                new StockCuttingBarDto(
+                    "Stage 2: Floor",
+                    "47x100mm (2x4) C24",
+                    3600,
+                    2,
+                    List.of(
+                        new StockCutSegmentDto("1906mm", 1906, false),
+                        new StockCutSegmentDto("Noggin 353mm", 353, true)),
+                    1341,
+                    37.3)),
+            sampleGeometry(3.0, 4.0, 2.82, 0.621, 1075));
+    when(projectService.updateProject(eq(PROJECT_ID), eq(USER_ID), any(CreateProjectRequest.class)))
+        .thenReturn(updatedDetail);
     when(projectService.getProjectForUser(PROJECT_ID, USER_ID)).thenReturn(detail);
     when(projectService.updateChecklistItem(
             eq(PROJECT_ID), eq(USER_ID), eq(new UpdateChecklistItemRequest("ppe_eyes_ears", true))))
@@ -348,5 +481,24 @@ public abstract class BaseContractTest {
         .thenReturn(coachConversation);
 
     RestAssuredMockMvc.mockMvc(mockMvc);
+  }
+
+  private static Shed3dGeometryDto sampleGeometry(
+      double widthM, double lengthM, double ridgeM, double riseM, int doorOffsetMm) {
+    return new Shed3dGeometryDto(
+        new Shed3dGeometryDto.Dimensions3d(widthM, lengthM, 2.2, ridgeM, false),
+        new Shed3dGeometryDto.Roof3d("Apex Roof", 22.5, riseM, 0.3, false, false, false, false),
+        new Shed3dGeometryDto.Base3d("Paving Slabs", true, false, false, 0, 0),
+        new Shed3dGeometryDto.Framing3d(400, 47, 75, 100, 75, false, "None"),
+        new Shed3dGeometryDto.Appearance3d(
+            "Tongue and Groove",
+            "Felt",
+            "Clear Preservative",
+            "Natural",
+            "#d6ab7c",
+            "#3f4a56",
+            "#8d5b34"),
+        List.of(
+            new ShedOpeningDto("D1", "DOOR", "FRONT", doorOffsetMm, 850, 1900, 0, "Single Door")));
   }
 }

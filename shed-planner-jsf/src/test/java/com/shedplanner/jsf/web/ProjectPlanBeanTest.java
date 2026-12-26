@@ -12,7 +12,9 @@ import com.shedplanner.jsf.dto.BuildStageDto;
 import com.shedplanner.jsf.dto.ChecklistItemDto;
 import com.shedplanner.jsf.dto.DiyChecklistDto;
 import com.shedplanner.jsf.dto.MaterialItemDto;
+import com.shedplanner.jsf.dto.PlanningRuleCheckDto;
 import com.shedplanner.jsf.dto.ProjectDetailDto;
+import com.shedplanner.jsf.dto.ProjectParameterDto;
 import com.shedplanner.jsf.dto.StageDiagramDto;
 import com.shedplanner.jsf.dto.StageMaterialDto;
 import com.shedplanner.jsf.dto.UkPlanningAssessmentDto;
@@ -71,10 +73,21 @@ class ProjectPlanBeanTest {
             List.of(),
             List.of(
                 new MaterialItemDto(
-                    "Blocks", new BigDecimal("12"), "blocks", new BigDecimal("72.00"), "Merchant"),
+                    "Blocks",
+                    new BigDecimal("12"),
+                    "blocks",
+                    new BigDecimal("72.00"),
+                    "Merchant",
+                    "Base & Floor"),
                 new MaterialItemDto(
-                    "Timber", new BigDecimal("24"), "lengths", new BigDecimal("192.50"), "Timber"),
-                new MaterialItemDto("Misc", BigDecimal.ONE, "kit", null, "Hardware")),
+                    "Timber",
+                    new BigDecimal("24"),
+                    "lengths",
+                    new BigDecimal("192.50"),
+                    "Timber",
+                    "Wall Framing"),
+                new MaterialItemDto(
+                    "Misc", BigDecimal.ONE, "kit", null, "Hardware", "Fixings & Hardware")),
             List.of(
                 new BuildStageDto(
                     1,
@@ -84,7 +97,9 @@ class ProjectPlanBeanTest {
                     List.of())),
             List.of(),
             null,
-            null);
+            null,
+            List.of(),
+            List.of());
     when(client.getProject("tok", PROJECT_ID)).thenReturn(detail);
 
     assertThat(bean.init()).isNull();
@@ -180,6 +195,119 @@ class ProjectPlanBeanTest {
     assertThat(bean.isDiyChecklistAvailable()).isTrue();
   }
 
+  @Test
+  void formatsSummaryHeaderSpecsAndPlanningTabIndicator() {
+    assertThat(bean.getDimensionsSummary()).isEmpty();
+    assertThat(bean.getRoofTypeSummary()).isEmpty();
+    assertThat(bean.getFormattedEstimatedCost()).isEqualTo("£0.00");
+    assertThat(bean.getUkPlanningStatusPillLabel()).isEmpty();
+    assertThat(bean.getUkPlanningStatusPillCssClass()).isEqualTo("status-badge");
+    assertThat(bean.getPlanningTabIndicatorState()).isEqualTo("disabled");
+
+    session.login(new AuthResponse("tok", "u1", "alice"));
+    bean.setProjectId(PROJECT_ID.toString());
+
+    ProjectDetailDto withSpecsAndPass =
+        new ProjectDetailDto(
+            PROJECT_ID,
+            "u1",
+            "Workshop",
+            "Desc",
+            Instant.now(),
+            "<svg/>",
+            "<svg/>",
+            List.of(
+                new ProjectParameterDto("width", "2.4", "m"),
+                new ProjectParameterDto("length", "3.6", "m"),
+                new ProjectParameterDto("height", "2.2", "m"),
+                new ProjectParameterDto("roof_type", "Pent Roof", "")),
+            List.of(
+                new MaterialItemDto(
+                    "Timber",
+                    BigDecimal.TEN,
+                    "lengths",
+                    new BigDecimal("125.5"),
+                    "Merchant",
+                    "Wall Framing")),
+            List.of(),
+            List.of(),
+            new UkPlanningAssessmentDto(
+                true,
+                "LIKELY_PERMITTED_DEVELOPMENT",
+                "Headline",
+                "Summary",
+                2.4,
+                2.2,
+                8.64,
+                List.of(new PlanningRuleCheckDto("Rule", "PASS", "Req", "Ok")),
+                List.of()),
+            null,
+            List.of(),
+            List.of());
+    when(client.getProject("tok", PROJECT_ID)).thenReturn(withSpecsAndPass);
+    bean.init();
+    assertThat(bean.getDimensionsSummary()).isEqualTo("2.4m × 3.6m × 2.2m");
+    assertThat(bean.getRoofTypeSummary()).isEqualTo("Pent Roof");
+    assertThat(bean.getFormattedEstimatedCost()).isEqualTo("£125.50");
+    assertThat(bean.getUkPlanningStatusPillLabel()).isEqualTo("UK PD: Likely Permitted");
+    assertThat(bean.getUkPlanningStatusPillCssClass()).isEqualTo("status-badge status-pass");
+    assertThat(bean.getPlanningTabIndicatorState()).isEqualTo("pass");
+
+    ProjectDetailDto widthLengthOnlyWithAdvisoryCheck =
+        new ProjectDetailDto(
+            PROJECT_ID,
+            "u1",
+            "Workshop",
+            "Desc",
+            Instant.now(),
+            "<svg/>",
+            "<svg/>",
+            List.of(
+                new ProjectParameterDto("WIDTH", "2.0", "m"),
+                new ProjectParameterDto("LENGTH", "3.0", "m")),
+            List.of(),
+            List.of(),
+            List.of(),
+            new UkPlanningAssessmentDto(
+                true,
+                "LIKELY_PERMITTED_WITH_CHECKS",
+                "Headline",
+                "Summary",
+                2.4,
+                2.2,
+                6.0,
+                List.of(new PlanningRuleCheckDto("Rule", "ADVISORY", "Req", "Verify")),
+                List.of()),
+            null,
+            List.of(),
+            List.of());
+    when(client.getProject("tok", PROJECT_ID)).thenReturn(widthLengthOnlyWithAdvisoryCheck);
+    bean.init();
+    assertThat(bean.getDimensionsSummary()).isEqualTo("2.0m × 3.0m");
+    assertThat(bean.getUkPlanningStatusPillLabel()).isEqualTo("UK PD: Advisory Checks");
+    assertThat(bean.getUkPlanningStatusPillCssClass()).isEqualTo("status-badge status-advisory");
+    assertThat(bean.getPlanningTabIndicatorState()).isEqualTo("advisory");
+
+    ProjectDetailDto failAssessment =
+        detailWith(
+            new UkPlanningAssessmentDto(
+                true,
+                "PLANNING_PERMISSION_LIKELY_REQUIRED",
+                "Headline",
+                "Summary",
+                2.9,
+                2.2,
+                6.0,
+                List.of(new PlanningRuleCheckDto("Height", "FAIL", "Max 2.5m", "Too tall")),
+                List.of()),
+            null);
+    when(client.getProject("tok", PROJECT_ID)).thenReturn(failAssessment);
+    bean.init();
+    assertThat(bean.getUkPlanningStatusPillLabel()).isEqualTo("UK PD: Permission Needed");
+    assertThat(bean.getUkPlanningStatusPillCssClass()).isEqualTo("status-badge status-fail");
+    assertThat(bean.getPlanningTabIndicatorState()).isEqualTo("fail");
+  }
+
   private void assertStatusClass(String status, boolean enabled, String expectedCss) {
     UkPlanningAssessmentDto assessment =
         new UkPlanningAssessmentDto(
@@ -205,6 +333,8 @@ class ProjectPlanBeanTest {
         List.of(),
         List.of(),
         assessment,
-        checklist);
+        checklist,
+        List.of(),
+        List.of());
   }
 }

@@ -44,10 +44,10 @@ public class ShedProject {
   @Column(name = "updated_at", nullable = false)
   private Instant updatedAt;
 
-  @Column(name = "front_view_svg", length = 4000)
+  @Column(name = "front_view_svg", length = 32_000)
   private String frontViewSvg;
 
-  @Column(name = "side_view_svg", length = 4000)
+  @Column(name = "side_view_svg", length = 32_000)
   private String sideViewSvg;
 
   @OneToMany(mappedBy = "project", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -94,5 +94,15 @@ public class ShedProject {
   public void addStage(BuildStage stage) {
     stage.setProject(this);
     this.stages.add(stage);
+  }
+
+  /**
+   * Clears managed design collections in place so Hibernate orphan removal deletes stale rows
+   * without replacing the PersistentBag references.
+   */
+  public void clearDesignData() {
+    this.parameters.clear();
+    this.materials.clear();
+    this.stages.clear();
   }
 }

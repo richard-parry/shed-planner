@@ -52,4 +52,23 @@ class UkSpanTablesTest {
     assertThat(UkSpanTables.roundToStockLength(4.7)).isEqualTo(4.8);
     assertThat(UkSpanTables.roundToStockLength(5.05)).isEqualTo(5.1);
   }
+
+  @Test
+  void providesWallStudHeightAndDoorHeaderSpanLimits() {
+    assertThat(StructuralScreeningEvaluator.maxWallStudHeight(UkSpanTables.STUD_2X2, 400))
+        .isEqualTo(2.2);
+    assertThat(StructuralScreeningEvaluator.maxWallStudHeight(UkSpanTables.STUD_2X3, 400))
+        .isEqualTo(2.5);
+    assertThat(StructuralScreeningEvaluator.maxWallStudHeight(UkSpanTables.STUD_2X3, 600))
+        .isEqualTo(2.3);
+    assertThat(StructuralScreeningEvaluator.maxWallStudHeight(UkSpanTables.STUD_2X4, 600))
+        .isEqualTo(3.0);
+
+    assertThat(StructuralScreeningEvaluator.maxDoorHeaderSpan(UkSpanTables.STUD_2X2))
+        .isEqualTo(1.00);
+    assertThat(StructuralScreeningEvaluator.maxDoorHeaderSpan(UkSpanTables.STUD_2X3))
+        .isEqualTo(1.35);
+    assertThat(StructuralScreeningEvaluator.maxDoorHeaderSpan(UkSpanTables.STUD_2X4))
+        .isEqualTo(1.80);
+  }
 }

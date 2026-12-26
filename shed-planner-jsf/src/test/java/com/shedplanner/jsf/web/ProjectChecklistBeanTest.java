@@ -128,6 +128,8 @@ class ProjectChecklistBeanTest {
         List.of(),
         List.of(),
         null,
-        checklist);
+        checklist,
+        List.of(),
+        List.of());
   }
 }

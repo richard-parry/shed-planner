@@ -253,6 +253,96 @@ materials:
     unit: units
     unitCost: "45.00"
     supplierName: Jewson
+  - materialKey: shed_window_opening_600
+    displayName: 600x600mm Opening Casement Shed Window with Stay & Latch
+    category: BUILDING_MATERIAL
+    unit: units
+    unitCost: "68.00"
+    supplierName: Jewson
+  - materialKey: shed_window_styrene_600
+    displayName: 600x600mm Shatterproof Styrene Shed Window Panel
+    category: BUILDING_MATERIAL
+    unit: units
+    unitCost: "28.00"
+    supplierName: Jewson
+  - materialKey: door_hardware_double
+    displayName: Double Door Hardware Kit (6x T-Hinges, Shoot Bolts & Cover Strip)
+    category: CONSUMABLE
+    unit: kits
+    unitCost: "42.00"
+    supplierName: Screwfix
+  - materialKey: door_hardware_stable
+    displayName: Stable Door Hardware Kit (4x T-Hinges, Dual Latches & Weather Bar)
+    category: CONSUMABLE
+    unit: kits
+    unitCost: "36.00"
+    supplierName: Screwfix
+  - materialKey: pir_insulation_25mm
+    displayName: 25mm PIR Rigid Insulation Board (2400x1200mm)
+    category: BUILDING_MATERIAL
+    unit: sheets
+    unitCost: "24.00"
+    supplierName: Travis Perkins
+  - materialKey: pir_insulation_50mm
+    displayName: 50mm PIR Rigid Insulation Board (2400x1200mm)
+    category: BUILDING_MATERIAL
+    unit: sheets
+    unitCost: "34.00"
+    supplierName: Travis Perkins
+  - materialKey: pir_insulation_75mm
+    displayName: 75mm PIR Rigid Insulation Board (2400x1200mm)
+    category: BUILDING_MATERIAL
+    unit: sheets
+    unitCost: "46.00"
+    supplierName: Travis Perkins
+  - materialKey: pir_insulation_100mm
+    displayName: 100mm PIR Rigid Insulation Board (2400x1200mm)
+    category: BUILDING_MATERIAL
+    unit: sheets
+    unitCost: "58.00"
+    supplierName: Travis Perkins
+  - materialKey: vapour_barrier_membrane
+    displayName: Polythene Vapour Control Layer (1.5m x 25m)
+    category: CONSUMABLE
+    unit: rolls
+    unitCost: "28.00"
+    supplierName: Screwfix
+  - materialKey: foil_insulation_tape
+    displayName: Aluminium Foil Insulation Tape (50mm x 45m)
+    category: CONSUMABLE
+    unit: rolls
+    unitCost: "8.50"
+    supplierName: Screwfix
+  - materialKey: lining_osb_11mm
+    displayName: 11mm OSB3 Internal Lining Sheet (2440x1220mm)
+    category: BUILDING_MATERIAL
+    unit: sheets
+    unitCost: "19.50"
+    supplierName: Travis Perkins
+  - materialKey: lining_plywood_12mm
+    displayName: 12mm Structural Plywood Lining Sheet (2440x1220mm)
+    category: BUILDING_MATERIAL
+    unit: sheets
+    unitCost: "32.00"
+    supplierName: Jewson
+  - materialKey: lining_tg_osb_18mm
+    displayName: 18mm T&G OSB3 Internal Lining Board (2400x600mm)
+    category: BUILDING_MATERIAL
+    unit: boards
+    unitCost: "14.50"
+    supplierName: Travis Perkins
+  - materialKey: exterior_wood_stain
+    displayName: 2.5L Exterior Wood Stain (2-Coat Finish)
+    category: CONSUMABLE
+    unit: tins
+    unitCost: "24.00"
+    supplierName: Toolstation
+  - materialKey: exterior_shed_paint
+    displayName: 2.5L Exterior Shed & Fence Paint (2-Coat Finish)
+    category: CONSUMABLE
+    unit: tins
+    unitCost: "28.00"
+    supplierName: Toolstation
   - materialKey: dpc_roll
     displayName: Damp Proof Course (DPC) 150mm x 30m
     category: CONSUMABLE

@@ -168,8 +168,8 @@ class ShedPlanCalculatorTest {
     ShedCalculationResult leanCalc = ShedPlanCalculator.calculate(leanToLiquid);
     assertThat(leanCalc.requiresIntermediatePurlin()).isTrue();
     assertThat(leanCalc.roofCoveringKey()).isEqualTo("roofing_liquid");
-    assertThat(leanCalc.roofAreaM2()).isCloseTo(22.29, within(0.1));
-    assertThat(leanCalc.osb18RoofSheets()).isEqualTo(9);
+    assertThat(leanCalc.roofAreaM2()).isCloseTo(21.20, within(0.1));
+    assertThat(leanCalc.osb18RoofSheets()).isEqualTo(8);
     assertThat(leanCalc.roofCoveringQuantity()).isEqualTo(5);
 
     ShedParameters feltDefault =

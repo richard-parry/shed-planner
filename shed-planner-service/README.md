@@ -73,8 +73,11 @@ curl -X POST http://localhost:8082/api/projects \
 Ensure `shed-planner-auth` has been installed first (`mvn -pl shed-planner-auth install`) so its contract stubs exist in `~/.m2`.
 
 ```bash
-# Build, run tests, contracts, and all quality checks
+# Build, run tests, contracts, and JaCoCo coverage check
 mvn -pl shed-planner-service clean install
+
+# Run static analysis and mutation testing (Spotless, SpotBugs, PMD, PITest)
+mvn -pl shed-planner-service verify -Pstatic-analysis
 
 # Run the service locally (start shed-planner-auth first)
 mvn -pl shed-planner-service spring-boot:run
@@ -82,8 +85,8 @@ mvn -pl shed-planner-service spring-boot:run
 # Auto-format Java source files
 mvn -pl shed-planner-service spotless:apply
 
-# Skip PITest during quick iteration
-mvn -pl shed-planner-service verify -Dpitest.skip=true
+# Run static analysis without PITest during quick iteration
+mvn -pl shed-planner-service verify -Pstatic-analysis -Dpitest.skip=true
 
 # Run OWASP Dependency-Check
 mvn -pl shed-planner-service verify -Powasp

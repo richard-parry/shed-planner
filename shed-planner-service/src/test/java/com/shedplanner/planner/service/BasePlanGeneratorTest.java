@@ -68,7 +68,7 @@ class BasePlanGeneratorTest {
         .allSatisfy(
             stage -> {
               assertThat(stage.getTitle()).isNotBlank();
-              assertThat(stage.getInstructions().length()).isLessThanOrEqualTo(4000);
+              assertThat(stage.getInstructions().length()).isLessThanOrEqualTo(32_000);
               assertThat(stage.getMaterials()).isNotEmpty();
               if (stage.getStageOrder() == 3) {
                 assertThat(stage.getDiagrams())
@@ -77,7 +77,17 @@ class BasePlanGeneratorTest {
                         "Front Wall Frame",
                         "Back Wall Frame",
                         "Left Side Wall Frame",
-                        "Right Side Wall Frame");
+                        "Right Side Wall Frame",
+                        "Door Opening & Ledged Door Construction",
+                        "Window Opening & Timber Frame Detail");
+              } else if (stage.getStageOrder() == 4) {
+                assertThat(stage.getDiagrams())
+                    .extracting("title")
+                    .containsExactly(
+                        "Roof Profile & Framing",
+                        "Apex Truss Assembly & Gusset Detail",
+                        "Birdsmouth Notch & Eaves Seat Detail",
+                        "Roof Truss Spacing & Bracing Plan");
               } else {
                 assertThat(stage.getDiagrams()).hasSize(1);
               }
@@ -169,12 +179,28 @@ class BasePlanGeneratorTest {
     flatWin.addParameter(new ProjectParameter("window_placement", "Front & Right Side", ""));
     generator.populateStarterPlan(flatWin);
     assertMaterial(flatWin, "600x600mm Glazed Shed Window Unit", "2", "90.00", "Jewson");
-    assertThat(flatWin.getStages().get(2).getDiagrams()).hasSize(4);
+    assertThat(flatWin.getStages().get(2).getDiagrams()).hasSize(6);
     assertThat(flatWin.getStages().get(2).getInstructions())
         .contains("Front elevation is the 3.6m length wall", "Front & Right Side");
     assertThat(flatWin.getFrontViewSvg()).contains("3.6m L");
     assertThat(flatWin.getSideViewSvg()).contains("2.4m W");
     assertThat(flatWin.getStages().get(3).getInstructions()).contains("flat roof joists");
+    assertThat(flatWin.getStages().get(3).getDiagrams())
+        .extracting("title")
+        .containsExactly("Roof Profile & Framing", "Birdsmouth Notch & Eaves Seat Detail");
+
+    ShedProject barn = new ShedProject("u1", "Barn Shed", "Test", now, now);
+    barn.addParameter(new ProjectParameter("width", "3.6", "m"));
+    barn.addParameter(new ProjectParameter("length", "4.8", "m"));
+    barn.addParameter(new ProjectParameter("roof_type", "Barn (Gambrel)", ""));
+    generator.populateStarterPlan(barn);
+    assertThat(barn.getStages().get(3).getDiagrams())
+        .extracting("title")
+        .containsExactly(
+            "Roof Profile & Framing",
+            "Barn (Gambrel) Truss Jig & Assembly",
+            "Gambrel Knuckle & Peak Gusset Joint Detail",
+            "Roof Truss Spacing & Bracing Plan");
 
     ShedProject quickJack = new ShedProject("u1", "QuickJack Shed", "Test", now, now);
     quickJack.addParameter(new ProjectParameter("width", "3.0", "m"));
@@ -199,6 +225,19 @@ class BasePlanGeneratorTest {
         "Shed Base Kits");
     assertThat(quickJack.getMaterials())
         .noneMatch(m -> m.getName().contains("100x100mm Treated Timber Bearer Beam"));
+
+    ShedProject doubleDoor = new ShedProject("u1", "Double Door Shed", "Test", now, now);
+    doubleDoor.addParameter(new ProjectParameter("width", "2.4", "m"));
+    doubleDoor.addParameter(new ProjectParameter("length", "3.0", "m"));
+    doubleDoor.addParameter(new ProjectParameter("door_placement", "Front Center", ""));
+    doubleDoor.addParameter(new ProjectParameter("door_type", "Double", ""));
+    doubleDoor.addParameter(new ProjectParameter("include_windows", "Yes", ""));
+    generator.populateStarterPlan(doubleDoor);
+    assertThat(doubleDoor.getStages().get(2).getInstructions())
+        .contains("double doorway (1500x1900mm)", "2x 1594mm lintel on edge", "shoot bolts");
+    assertThat(doubleDoor.getStages().get(2).getDiagrams().get(4).getContentRef())
+        .contains("Twin Double Door Leaves", "1500mm");
+    assertThat(doubleDoor.getFrontViewSvg()).contains("width='60'");
   }
 
   private void assertMaterial(

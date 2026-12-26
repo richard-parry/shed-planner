@@ -48,7 +48,13 @@ class StageInstructionBuilderTest {
     assertStructured(walls);
     assertThat(walls)
         .contains(
-            "2x4", "9mm OSB3 sheathing", "Wall timber stock:", "from offcuts", "Wall sheathing:");
+            "2x4",
+            "9mm OSB3 sheathing",
+            "Wall timber stock:",
+            "from offcuts",
+            "Wall sheathing:",
+            "ledged-and-braced door leaf",
+            "sloping UP from the bottom hinge corner");
 
     String roof = StageInstructionBuilder.buildRoofInstructions(params, calc);
     assertStructured(roof);
@@ -60,6 +66,10 @@ class StageInstructionBuilderTest {
             "deg plumb heel cut",
             "Roof timber stock:",
             "ridge board",
+            "full-size truss jig",
+            "22.5 deg plumb peak cut",
+            "BOTH faces (2 per truss)",
+            "ceiling/eaves ties",
             "EPDM rubber membrane");
     assertThat(roof).doesNotContain("WARNING:");
 
@@ -115,7 +125,17 @@ class StageInstructionBuilderTest {
     assertThat(StageInstructionBuilder.buildFoundationInstructions(gridBarn, gridCalc))
         .contains("500x500mm interlocking plastic grids");
     assertThat(StageInstructionBuilder.buildRoofInstructions(gridBarn, gridCalc))
-        .contains("gusseted lower (60 deg)", "felt shingles");
+        .contains(
+            "full-size Gambrel truss jig",
+            "knuckle inset",
+            "gusseted lower (60 deg)",
+            "20.0 deg top knuckle mitre",
+            "20.0 deg mitre/plumb cuts at BOTH ends",
+            "6/truss",
+            "collar ties",
+            "felt shingles");
+    assertThat(StageInstructionBuilder.buildRoofInstructions(gridBarn, gridCalc).length())
+        .isLessThan(32_000);
     assertThat(StageInstructionBuilder.buildCladdingInstructions(gridBarn, gridCalc))
         .contains("loglap boards");
 
@@ -198,7 +218,39 @@ class StageInstructionBuilderTest {
         .contains(
             "2.4 deg drainage fall across the 3.6m length",
             "Front Left wall",
-            "2 x 600x600mm window opening(s)");
+            "2 x 600x600mm window opening(s)",
+            "15 deg sloped drip sill",
+            "wrap breather membrane into reveals");
+
+    ShedParameters doubleDoorParams =
+        new ShedParameters(
+            2.4,
+            3.0,
+            2.2,
+            "Paving Slabs",
+            "Apex Roof",
+            "Tongue and Groove",
+            "Felt",
+            400,
+            "18mm OSB",
+            "Deeper Timber Joists",
+            "Width",
+            "Front Center",
+            true,
+            "Width",
+            "Both Sides",
+            "Double");
+    ShedCalculationResult doubleCalc = ShedPlanCalculator.calculate(doubleDoorParams);
+    String doubleWalls =
+        StageInstructionBuilder.buildWallInstructions(doubleDoorParams, doubleCalc);
+    assertStructured(doubleWalls);
+    assertThat(doubleWalls)
+        .contains(
+            "double doorway (1500x1900mm)",
+            "2x 1594mm lintel on edge",
+            "twin ledged-and-braced door leaves",
+            "central overlapping cover strip",
+            "top/bottom shoot bolts");
     assertThat(StageInstructionBuilder.buildRoofInstructions(flatWin, flatCalc))
         .contains("flat roof joists", "2.4 deg drainage fall along the length");
     assertThat(StageInstructionBuilder.buildCladdingInstructions(flatWin, flatCalc))
@@ -300,6 +352,6 @@ class StageInstructionBuilderTest {
     assertThat(text.replace("\r\n", "\n"))
         .contains(
             "Overview:\n", "\n\nStep-by-Step Guide:\n1. ", "\n\nDesign & Material Notes:\n- ");
-    assertThat(text.length()).isLessThan(4000);
+    assertThat(text.length()).isLessThan(32_000);
   }
 }

@@ -24,9 +24,11 @@
     <!-- Spring-managed singleton collaborators injected via constructor are not externally mutated. -->
     <Match>
         <Or>
+            <Class name="com.shedplanner.planner.config.H2SchemaUpgrader"/>
             <Class name="com.shedplanner.planner.controller.AdminCatalogController"/>
             <Class name="com.shedplanner.planner.controller.GeminiSettingsController"/>
             <Class name="com.shedplanner.planner.controller.ProjectCoachController"/>
+            <Class name="com.shedplanner.planner.controller.ProjectController"/>
             <Class name="com.shedplanner.planner.controller.ProjectPriceCheckController"/>
             <Class name="com.shedplanner.planner.controller.ProjectVisualController"/>
             <Class name="com.shedplanner.planner.security.AuthClient"/>
@@ -55,15 +57,21 @@
             <Class name="com.shedplanner.jsf.web.AuthBean"/>
             <Class name="com.shedplanner.jsf.web.CreateProjectBean"/>
             <Class name="com.shedplanner.jsf.web.GeminiSettingsBean"/>
+            <Class name="com.shedplanner.jsf.web.OpeningsAndRoofForm"/>
             <Class name="com.shedplanner.jsf.web.ProjectChecklistBean"/>
             <Class name="com.shedplanner.jsf.web.ProjectCoachBean"/>
+            <Class name="com.shedplanner.jsf.web.ProjectEngineeringBean"/>
             <Class name="com.shedplanner.jsf.web.ProjectPlanBean"/>
+            <Class name="com.shedplanner.jsf.web.ProjectPlanCsvController"/>
             <Class name="com.shedplanner.jsf.web.ProjectPlanPdfController"/>
             <Class name="com.shedplanner.jsf.web.ProjectPlanPdfRenderer"/>
+            <Class name="com.shedplanner.jsf.web.ProjectPreviewBean"/>
             <Class name="com.shedplanner.jsf.web.ProjectPriceCheckBean"/>
             <Class name="com.shedplanner.jsf.web.ProjectTemplateBean"/>
             <Class name="com.shedplanner.jsf.web.ProjectVisualBean"/>
+            <Class name="com.shedplanner.jsf.web.ProjectWizardBean"/>
             <Class name="com.shedplanner.jsf.web.ProjectsBean"/>
+            <Class name="com.shedplanner.jsf.web.WizardDimensionBean"/>
         </Or>
         <Bug pattern="EI_EXPOSE_REP2"/>
     </Match>
@@ -80,7 +88,12 @@
     <!-- Diagram and PDF HTML builders escape all interpolated dynamic values (&, <, >, ", ') and validate Base64 data URIs before embedding into static markup. -->
     <Match>
         <Or>
+            <Class name="com.shedplanner.planner.service.ElevationOpeningSvgRenderer"/>
+            <Class name="com.shedplanner.planner.service.InsulationPlanSupport"/>
+            <Class name="com.shedplanner.planner.service.OpeningsDiagramBuilder"/>
+            <Class name="com.shedplanner.planner.service.RoofTrussDiagramBuilder"/>
             <Class name="com.shedplanner.planner.service.ShedDiagramBuilder"/>
+            <Class name="com.shedplanner.planner.service.SvgBlueprintPrimitives"/>
             <Class name="com.shedplanner.planner.service.ShedElevationSvgBuilder"/>
             <Class name="com.shedplanner.jsf.web.PdfHtmlSupport"/>
             <Class name="com.shedplanner.jsf.web.PdfPlanningSectionRenderer"/>

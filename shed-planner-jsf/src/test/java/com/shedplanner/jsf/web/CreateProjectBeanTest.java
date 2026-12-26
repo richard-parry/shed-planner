@@ -29,6 +29,7 @@ class CreateProjectBeanTest {
   private UserSessionBean session;
   private FacesNotifier notifier;
   private OpeningsAndRoofForm openingsForm;
+  private MaterialsAndFinishForm materialsFinishForm;
   private CreateProjectBean bean;
 
   @BeforeEach
@@ -37,7 +38,8 @@ class CreateProjectBeanTest {
     session = new UserSessionBean("admin");
     notifier = mock(FacesNotifier.class);
     openingsForm = new OpeningsAndRoofForm();
-    bean = new CreateProjectBean(client, session, notifier, openingsForm);
+    materialsFinishForm = new MaterialsAndFinishForm();
+    bean = new CreateProjectBean(client, session, notifier, openingsForm, materialsFinishForm);
   }
 
   @Test
@@ -152,7 +154,9 @@ class CreateProjectBeanTest {
             List.of(),
             List.of(),
             null,
-            null);
+            null,
+            List.of(),
+            List.of());
     when(client.createProject(eq("tok"), any(CreateProjectRequest.class))).thenReturn(detail);
 
     String outcome = bean.createProject();
@@ -175,7 +179,9 @@ class CreateProjectBeanTest {
             new ProjectParameterDto("flat_roof_fall_direction", "Length", ""),
             new ProjectParameterDto("front_wall", "Length", ""),
             new ProjectParameterDto("door_placement", "Front Left", ""),
+            new ProjectParameterDto("door_type", "Single Door", ""),
             new ProjectParameterDto("include_windows", "Yes", ""),
+            new ProjectParameterDto("window_type", "Fixed", ""),
             new ProjectParameterDto("window_placement", "Front & Right Side", ""),
             new ProjectParameterDto("cladding", "Tongue and Groove", ""),
             new ProjectParameterDto("roofing_material", "EPDM", ""),
@@ -208,6 +214,7 @@ class CreateProjectBeanTest {
     assertThat(captor.getValue().parameters())
         .containsExactly(
             new ProjectParameterDto("base_material", "Paving Slabs", ""),
+            new ProjectParameterDto("door_type", "Single Door", ""),
             new ProjectParameterDto("include_windows", "No", ""));
   }
 
@@ -330,7 +337,9 @@ class CreateProjectBeanTest {
             List.of(),
             List.of(),
             assessment,
-            null);
+            null,
+            List.of(),
+            List.of());
     when(client.createProject(eq("tok"), any(CreateProjectRequest.class))).thenReturn(detail);
 
     assertThat(bean.createProject()).isEqualTo("/projects.xhtml?faces-redirect=true");
@@ -397,7 +406,9 @@ class CreateProjectBeanTest {
             List.of(),
             List.of(),
             disabledAssessment,
-            null);
+            null,
+            List.of(),
+            List.of());
     when(client.createProject(eq("tok"), any(CreateProjectRequest.class))).thenReturn(detail);
 
     assertThat(bean.createProject()).isEqualTo("/projects.xhtml?faces-redirect=true");
@@ -409,5 +420,153 @@ class CreateProjectBeanTest {
             new ProjectParameterDto("uk_planning_boundary", "over_2m", ""),
             new ProjectParameterDto("uk_planning_land_designation", "none", ""))
         .noneMatch(p -> "uk_planning_garden_area".equals(p.key()));
+  }
+
+  @Test
+  void editModeLoadsExistingProjectAndUpdatesInPlace() {
+    session.login(new AuthResponse("tok", "u1", "alice"));
+    assertThat(bean.isEditMode()).isFalse();
+
+    bean.setEditId("invalid-uuid");
+    assertThat(bean.isEditMode()).isTrue();
+    assertThat(bean.init()).isEqualTo("/projects.xhtml?faces-redirect=true");
+    verify(notifier).addError("Invalid project identifier");
+
+    bean.setEditId(" " + PROJECT_ID + " ");
+    ProjectDetailDto existing =
+        new ProjectDetailDto(
+            PROJECT_ID,
+            "u1",
+            "Existing Shed",
+            "Original desc",
+            Instant.now(),
+            "<svg/>",
+            "<svg/>",
+            List.of(
+                new ProjectParameterDto("width", "2.4", "m"),
+                new ProjectParameterDto("length", "3.0", "m"),
+                new ProjectParameterDto("roof_type", "Apex Roof", ""),
+                new ProjectParameterDto("uk_planning_check", "true", "")),
+            List.of(),
+            List.of(),
+            List.of(),
+            null,
+            null,
+            List.of(),
+            List.of());
+    when(client.getProject("tok", PROJECT_ID))
+        .thenThrow(new RemoteServiceException(404, "Project not found", null))
+        .thenReturn(existing);
+    assertThat(bean.init()).isEqualTo("/projects.xhtml?faces-redirect=true");
+    verify(notifier).addError("Project not found");
+
+    assertThat(bean.init()).isNull();
+    assertThat(bean.getName()).isEqualTo("Existing Shed");
+    assertThat(bean.getDescription()).isEqualTo("Original desc");
+    assertThat(bean.getWidthMeters()).isEqualTo("2.4");
+    assertThat(bean.getLengthMeters()).isEqualTo("3.0");
+    assertThat(bean.getRoofType()).isEqualTo("Apex Roof");
+    assertThat(bean.isCheckUkPlanningPermission()).isTrue();
+
+    UkPlanningAssessmentDto assessment =
+        new UkPlanningAssessmentDto(
+            true,
+            "LIKELY_PERMITTED_DEVELOPMENT",
+            "Likely Permitted Development",
+            "All passed",
+            2.65,
+            2.2,
+            12.0,
+            List.of(),
+            List.of());
+    ProjectDetailDto updated =
+        new ProjectDetailDto(
+            PROJECT_ID,
+            "u1",
+            "Updated Shed",
+            "Updated desc",
+            Instant.now(),
+            "<svg/>",
+            "<svg/>",
+            List.of(),
+            List.of(),
+            List.of(),
+            List.of(),
+            assessment,
+            null,
+            List.of(),
+            List.of());
+    bean.setName("Updated Shed");
+    bean.setDescription("Updated desc");
+    bean.setWidthMeters("3.0");
+    bean.setLengthMeters("4.0");
+    when(client.updateProject(eq("tok"), eq(PROJECT_ID), any(CreateProjectRequest.class)))
+        .thenReturn(updated);
+
+    assertThat(bean.createProject())
+        .isEqualTo("/project-plan.xhtml?id=" + PROJECT_ID + "&faces-redirect=true");
+    verify(notifier).addInfo("Project updated: Updated Shed");
+    verify(notifier).addInfo("UK Planning Check: Likely Permitted Development");
+
+    ArgumentCaptor<CreateProjectRequest> captor =
+        ArgumentCaptor.forClass(CreateProjectRequest.class);
+    verify(client).updateProject(eq("tok"), eq(PROJECT_ID), captor.capture());
+    assertThat(captor.getValue().name()).isEqualTo("Updated Shed");
+    assertThat(captor.getValue().parameters())
+        .contains(
+            new ProjectParameterDto("width", "3.0", "m"),
+            new ProjectParameterDto("length", "4.0", "m"));
+  }
+
+  @Test
+  void editModeHandlesLoggedOutInvalidIdAndRemoteErrorOnSave() {
+    bean.setEditId(PROJECT_ID.toString());
+    assertThat(bean.createProject()).isEqualTo("/login.xhtml?faces-redirect=true");
+    verify(notifier).addError("Please log in to update a project");
+
+    session.login(new AuthResponse("tok", "u1", "alice"));
+    bean.setEditId("bad-uuid");
+    assertThat(bean.createProject()).isEqualTo("/projects.xhtml?faces-redirect=true");
+
+    bean.setEditId("   ");
+    assertThat(bean.isEditMode()).isFalse();
+
+    bean.setEditId(PROJECT_ID.toString());
+    bean.setName("Shed");
+    bean.setDescription("Desc");
+    when(client.updateProject(eq("tok"), eq(PROJECT_ID), any(CreateProjectRequest.class)))
+        .thenThrow(new RemoteServiceException(500, "Update failed", null));
+    assertThat(bean.createProject()).isNull();
+    verify(notifier).addError("Update failed");
+  }
+
+  @Test
+  void supportsDoubleDoorWhenWallFitsAndDowngradesWhenTooNarrow() {
+    bean.setWidthMeters("1.83");
+    bean.setLengthMeters("2.44");
+    bean.setDoorPlacement("Left Side");
+    openingsForm.setDoorType("Double");
+    assertThat(openingsForm.isDoubleDoorAllowed("1.83", "2.44")).isTrue();
+    assertThat(bean.buildParameters())
+        .contains(new ProjectParameterDto("door_type", "Double Doors", ""));
+
+    // Move door to narrow front wall (1.83m < 2.1m) -> automatically downgrades to Single Door
+    bean.setDoorPlacement("Front Center");
+    assertThat(openingsForm.isDoubleDoorAllowed("1.83", "2.44")).isFalse();
+    assertThat(bean.buildParameters())
+        .contains(new ProjectParameterDto("door_type", "Single Door", ""))
+        .noneMatch(p -> "door_type".equals(p.key()) && "Double Doors".equals(p.value()));
+    assertThat(openingsForm.getDoorType()).isEqualTo("Single Door");
+
+    // Edit mode loads door_type cleanly
+    bean.applyParameters(
+        List.of(
+            new ProjectParameterDto("width", "2.44", "m"),
+            new ProjectParameterDto("length", "3.05", "m"),
+            new ProjectParameterDto("door_type", "Double", "")));
+    assertThat(openingsForm.getDoorType()).isEqualTo("Double Doors");
+
+    bean.applyParameters(List.of(new ProjectParameterDto("door_type", "Stable Door", "")));
+    assertThat(openingsForm.getDoorType()).isEqualTo("Stable Door");
   }
 }
