@@ -1,5 +1,5 @@
 server:
-  port: 8082
+  port: ${SERVER_PORT:8082}
 
 shed:
   data-dir: ${SHED_DATA_DIR:./data}
@@ -14,6 +14,9 @@ shed:
     cookie-secure: ${SHED_H2_COOKIE_SECURE:false}
   auth:
     base-url: ${SHED_AUTH_BASE_URL:http://localhost:8081}
+    common-base-url: ${COMMON_AUTH_URL:http://localhost:9000}
+    common-enabled: ${COMMON_AUTH_ENABLED:true}
+    fallback-enabled: ${SHED_AUTH_FALLBACK_ENABLED:false}
   gemini:
     base-url: ${SHED_GEMINI_BASE_URL:https://generativelanguage.googleapis.com/v1beta}
     model: ${SHED_GEMINI_MODEL:gemini-nano-banana-2.1}

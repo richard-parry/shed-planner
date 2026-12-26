@@ -64,6 +64,8 @@
             <Class name="com.shedplanner.jsf.web.ProjectTemplateBean"/>
             <Class name="com.shedplanner.jsf.web.ProjectVisualBean"/>
             <Class name="com.shedplanner.jsf.web.ProjectsBean"/>
+            <Class name="com.shedplanner.jsf.web.SsoController"/>
+            <Class name="com.shedplanner.jsf.web.WizardDimensionBean"/>
         </Or>
         <Bug pattern="EI_EXPOSE_REP2"/>
     </Match>

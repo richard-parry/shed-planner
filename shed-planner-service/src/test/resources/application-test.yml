@@ -21,6 +21,9 @@ shed:
     cookie-secure: false
   auth:
     base-url: http://localhost:8081
+    common-base-url: http://localhost:19000
+    common-enabled: false
+    fallback-enabled: true
   gemini:
     base-url: http://localhost:18089
     model: gemini-nano-banana-2.1

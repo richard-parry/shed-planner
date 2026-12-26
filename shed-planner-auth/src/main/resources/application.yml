@@ -1,5 +1,5 @@
 server:
-  port: 8081
+  port: ${SERVER_PORT:8081}
 
 shed:
   data-dir: ${SHED_DATA_DIR:./data}

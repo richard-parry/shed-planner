@@ -16,7 +16,7 @@ COPY shed-planner-jsf/src ./shed-planner-jsf/src
 
 RUN test -n "${MODULE}" \
     && mvn -pl "${MODULE}" -am package -Dmaven.test.skip=true -Dspring.cloud.contract.verifier.skip=true -Dpitest.skip=true \
-    && jar_file="$(find "${MODULE}/target" -maxdepth 1 -type f -name '*.jar' ! -name '*-stubs.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' ! -name '*.original' | head -n 1)" \
+    && jar_file="$(find "${MODULE}/target" -maxdepth 1 -type f -name '*.jar' ! -name 'findsecbugs-*' ! -name '*-stubs.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' ! -name '*.original' | head -n 1)" \
     && test -n "${jar_file}" \
     && cp "${jar_file}" /build/app.jar \
     && test -f /build/app.jar

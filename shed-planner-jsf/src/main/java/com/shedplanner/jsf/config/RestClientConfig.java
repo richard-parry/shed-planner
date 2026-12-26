@@ -11,11 +11,25 @@ import org.springframework.web.client.RestClient;
 public class RestClientConfig {
 
   private static final int CONNECT_TIMEOUT_SECONDS = 15;
+  private static final int COMMON_AUTH_CONNECT_TIMEOUT_SECONDS = 3;
+  private static final int COMMON_AUTH_READ_TIMEOUT_SECONDS = 5;
 
   @Bean
   @Qualifier("authRestClient")
   RestClient authRestClient(ServiceClientProperties properties) {
     return RestClient.builder().baseUrl(properties.authBaseUrl()).build();
+  }
+
+  @Bean
+  @Qualifier("commonAuthRestClient")
+  RestClient commonAuthRestClient(ServiceClientProperties properties) {
+    SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+    requestFactory.setConnectTimeout(Duration.ofSeconds(COMMON_AUTH_CONNECT_TIMEOUT_SECONDS));
+    requestFactory.setReadTimeout(Duration.ofSeconds(COMMON_AUTH_READ_TIMEOUT_SECONDS));
+    return RestClient.builder()
+        .baseUrl(properties.effectiveCommonAuthBaseUrl())
+        .requestFactory(requestFactory)
+        .build();
   }
 
   @Bean

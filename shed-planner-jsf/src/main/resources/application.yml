@@ -1,5 +1,5 @@
 server:
-  port: 8080
+  port: ${SERVER_PORT:8080}
 
 shed:
   admin:
@@ -13,6 +13,9 @@ shed:
     data-dir: ${SHED_DATA_DIR:./data}
   services:
     auth-base-url: ${SHED_AUTH_BASE_URL:http://localhost:8081}
+    common-auth-base-url: ${COMMON_AUTH_URL:http://localhost:9000}
+    common-auth-enabled: ${COMMON_AUTH_ENABLED:true}
+    auth-fallback-enabled: ${SHED_AUTH_FALLBACK_ENABLED:false}
     planner-base-url: ${SHED_PLANNER_BASE_URL:http://localhost:8082}
     planner-read-timeout-seconds: ${SHED_PLANNER_READ_TIMEOUT_SECONDS:300}
 

@@ -13,6 +13,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 
 class AuthClientTest {
@@ -73,5 +74,80 @@ class AuthClientTest {
 
     assertThat(client.validateBearerToken("expired")).isEmpty();
     server.verify();
+  }
+
+  @Test
+  void validateUsesCommonAuthPrimaryWhenActive() {
+    RestClient.Builder legacyBuilder = RestClient.builder().baseUrl("http://legacy.local");
+    RestClient.Builder commonBuilder = RestClient.builder().baseUrl("http://common.local");
+    MockRestServiceServer legacyServer = MockRestServiceServer.bindTo(legacyBuilder).build();
+    MockRestServiceServer commonServer = MockRestServiceServer.bindTo(commonBuilder).build();
+    AuthClient client = new AuthClient(legacyBuilder.build(), commonBuilder.build(), true, true);
+
+    commonServer
+        .expect(requestTo("http://common.local/api/v1/auth/introspect"))
+        .andExpect(method(HttpMethod.POST))
+        .andRespond(
+            withSuccess(
+                """
+                {"active":true,"sub":"common-u1","username":"alice"}
+                """,
+                MediaType.APPLICATION_JSON));
+
+    assertThat(client.validateBearerToken("common-token"))
+        .contains(new AuthenticatedUser("common-u1", "alice"));
+    commonServer.verify();
+    legacyServer.verify();
+  }
+
+  @Test
+  void validateFallsBackToLegacyWhenCommonAuthUnavailable() {
+    RestClient.Builder legacyBuilder = RestClient.builder().baseUrl("http://legacy.local");
+    RestClient.Builder commonBuilder = RestClient.builder().baseUrl("http://common.local");
+    MockRestServiceServer legacyServer = MockRestServiceServer.bindTo(legacyBuilder).build();
+    MockRestServiceServer commonServer = MockRestServiceServer.bindTo(commonBuilder).build();
+    AuthClient client = new AuthClient(legacyBuilder.build(), commonBuilder.build(), true, true);
+
+    commonServer
+        .expect(requestTo("http://common.local/api/v1/auth/introspect"))
+        .andRespond(
+            req -> {
+              throw new ResourceAccessException("down");
+            });
+    legacyServer
+        .expect(requestTo("http://legacy.local/api/auth/validate"))
+        .andRespond(
+            withSuccess(
+                """
+                {"valid":true,"userId":"legacy-u1","username":"bob"}
+                """,
+                MediaType.APPLICATION_JSON));
+
+    assertThat(client.validateBearerToken("legacy-token"))
+        .contains(new AuthenticatedUser("legacy-u1", "bob"));
+    commonServer.verify();
+    legacyServer.verify();
+  }
+
+  @Test
+  void validateReturnsEmptyWhenCommonAuthInactiveAndFallbackDisabled() {
+    RestClient.Builder legacyBuilder = RestClient.builder().baseUrl("http://legacy.local");
+    RestClient.Builder commonBuilder = RestClient.builder().baseUrl("http://common.local");
+    MockRestServiceServer legacyServer = MockRestServiceServer.bindTo(legacyBuilder).build();
+    MockRestServiceServer commonServer = MockRestServiceServer.bindTo(commonBuilder).build();
+    AuthClient client = new AuthClient(legacyBuilder.build(), commonBuilder.build(), true, false);
+
+    commonServer
+        .expect(requestTo("http://common.local/api/v1/auth/introspect"))
+        .andRespond(
+            withSuccess(
+                """
+                {"active":false}
+                """,
+                MediaType.APPLICATION_JSON));
+
+    assertThat(client.validateBearerToken("legacy-token")).isEmpty();
+    commonServer.verify();
+    legacyServer.verify();
   }
 }
