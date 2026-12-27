@@ -9,11 +9,14 @@ This guide documents every production class in `shed-planner-service` (`com.shed
 | Property | Env Var | Default | Purpose |
 | :--- | :--- | :--- | :--- |
 | `server.port` | — | `8082` | Embedded Tomcat HTTP port |
-| `shed.data-dir` | `SHED_DATA_DIR` | `./data` | H2 database directory (`/app/data` in Docker) |
+| `shed.data-dir` | `SHED_DATA_DIR` | `./data` | H2 database directory (e.g., `/app/data` when overridden in containers) |
 | `shed.admin.username` | `SHED_ADMIN_USERNAME` | `admin` | Username granted `ROLE_ADMIN` |
 | `shed.h2.cookie-secure` | `SHED_H2_COOKIE_SECURE` | `false` | `Secure` flag on `SHED_H2_TOKEN` cookie |
-| `spring.h2.console.settings.web-allow-others` | `SHED_H2_WEB_ALLOW_OTHERS` | `false` | `false` locally; `true` in Docker Compose for bridge traffic |
-| `shed.auth.base-url` | `SHED_AUTH_BASE_URL` | `http://localhost:8081` | Base URL for `shed-planner-auth` |
+| `spring.h2.console.settings.web-allow-others` | `SHED_H2_WEB_ALLOW_OTHERS` | `false` | `false` by default (loopback-only local access) |
+| `shed.auth.common-base-url` | `COMMON_AUTH_URL` | `http://localhost:9000` | Base URL for external [`common-auth`](https://github.com/richard-parry/auth-service) |
+| `shed.auth.common-enabled` | `COMMON_AUTH_ENABLED` | `true` | Enables `common-auth` token introspection |
+| `shed.auth.fallback-enabled` | `SHED_AUTH_FALLBACK_ENABLED` | `false` | Enables optional legacy auth fallback |
+| `shed.auth.base-url` | `SHED_AUTH_BASE_URL` | `http://localhost:8081` | Legacy fallback auth base URL |
 | `shed.lookups.uk-span-tables` | `SHED_LOOKUP_UK_SPAN_TABLES` | `classpath:lookups/uk-span-tables.yml` | UK C24 timber span tables & stock lengths |
 | `shed.lookups.quickjack-config` | `SHED_LOOKUP_QUICKJACK_CONFIG` | `classpath:lookups/quickjack-config.yml` | QuickJack Pro load assumptions & plate tiers |
 | `shed.lookups.catalog-defaults` | `SHED_LOOKUP_CATALOG_DEFAULTS` | `classpath:lookups/catalog-defaults.yml` | Seeded suppliers & catalog materials |
@@ -37,17 +40,17 @@ This guide documents every production class in `shed-planner-service` (`com.shed
 - `ShedPlannerServiceApplication` (`@SpringBootApplication`, `@EnableConfigurationProperties({AuthServiceProperties, GeminiProperties, LocalAiProperties, LookupProperties})`)
 
 ### `com.shedplanner.planner.config` (7)
-- `AuthServiceProperties` (record) — `baseUrl`
+- `AuthServiceProperties` (record) — `baseUrl`, `commonBaseUrl`, `commonEnabled`, `fallbackEnabled` (`effectiveCommonBaseUrl()`)
 - `GeminiProperties` (record) — `baseUrl`, `model`, `apiRevision`, `encryptionSecret`, `connectTimeoutSeconds`, `readTimeoutSeconds`
 - `LocalAiProperties` (record) — `enabled`, `baseUrl`, `model`, `apiKey`, `connectTimeoutSeconds`, `readTimeoutSeconds`
 - `LookupProperties` (record) — 4 YAML path fields + `resolve*()` helpers
-- `RestClientConfig` (`@Configuration`) — exposes qualified `RestClient` beans: `authRestClient`, `geminiRestClient` (connect/read timeouts), `localAiRestClient` (connect/read timeouts)
+- `RestClientConfig` (`@Configuration`) — exposes qualified `RestClient` beans: `commonAuthRestClient` (`2s` connect / `3s` read), `authRestClient` (legacy fallback), `geminiRestClient` (connect/read timeouts), `localAiRestClient` (connect/read timeouts)
 - `SecurityConfig` (`@Configuration`, `@EnableWebSecurity`) — stateless JWT filter chain, `SAMEORIGIN` framing, JSON `401`/`403` handlers, RBAC rules
 - `YamlLookupLoader` (final utility) — `loadClasspath(path, Class<T>)`, `load(Resource, Class<T>)` using `YamlMapFactoryBean` + Jackson `ObjectMapper.convertValue`
 
 ### `com.shedplanner.planner.security` (3)
 - `AuthenticatedUser` (record) — `(String userId, String username)`
-- `AuthClient` (`@Component`, injects `authRestClient`) — `validateBearerToken(String)` calls `GET /api/auth/validate`
+- `AuthClient` (`@Component`, injects `commonAuthRestClient` + optional legacy `authRestClient`) — `validateBearerToken(String)` calls `POST /api/v1/auth/introspect` on `common-auth` (with optional legacy fallback to `GET /api/auth/validate`)
 - `AuthTokenFilter` (`@Component`, extends `OncePerRequestFilter`) — reads `Authorization: Bearer` (or `SHED_H2_TOKEN` cookie on `/h2-console/**`), validates via `AuthClient`, grants `ROLE_USER` + conditional `ROLE_ADMIN`
 
 ### `com.shedplanner.planner.controller` (6)
@@ -107,14 +110,14 @@ This guide documents every production class in `shed-planner-service` (`com.shed
 
 ### 3.2 Request Authentication, Owner Isolation & Admin RBAC
 1. `SecurityConfig.securityFilterChain` disables CSRF, sets `X-Frame-Options: SAMEORIGIN`, sets `SessionCreationPolicy.STATELESS`, permits `/actuator/health` and `/h2-console-auth`, enforces `hasRole("ADMIN")` on `/h2-console/**` and `/api/admin/**`, requires authentication for `/api/**`, and installs `AuthTokenFilter`.
-2. `AuthTokenFilter.doFilterInternal` extracts `Authorization: Bearer <token>` (or `SHED_H2_TOKEN` cookie on `/h2-console` and `/h2-console/*`), calls `AuthClient.validateBearerToken(token)` → `GET {shed.auth.base-url}/api/auth/validate`, and sets `SecurityContextHolder` with `AuthenticatedUser(userId, username)` and `ROLE_USER` (+ `ROLE_ADMIN` if `username.equals(shed.admin.username)`).
+2. `AuthTokenFilter.doFilterInternal` extracts `Authorization: Bearer <token>` (or `SHED_H2_TOKEN` cookie on `/h2-console` and `/h2-console/*`), calls `AuthClient.validateBearerToken(token)` → `POST {shed.auth.common-base-url}/api/v1/auth/introspect` on external [`common-auth`](https://github.com/richard-parry/auth-service) (falling back to legacy `GET {shed.auth.base-url}/api/auth/validate` only when enabled), and sets `SecurityContextHolder` with `AuthenticatedUser(userId, username)` and `ROLE_USER` (+ `ROLE_ADMIN` if `username.equals(shed.admin.username)`).
 3. `H2ConsoleAuthController` (`POST /h2-console-auth`) validates the form-encoded `token` via `AuthClient`, returns `401` (invalid) or `403` (non-admin), otherwise sets HttpOnly `SHED_H2_TOKEN` (`Path=/h2-console`, `SameSite=Lax`, `Secure=${shed.h2.cookie-secure}`) and responds `303 See Other` → `/h2-console`.
-4. **Docker vs Local**: `SHED_H2_WEB_ALLOW_OTHERS=true` in `docker-compose.yml` lets host browser traffic (published at `127.0.0.1:8082:8082`) pass H2's `WebServlet` remote-host check; local runs default to `false`.
+4. **H2 Console Access**: `spring.h2.console.settings.web-allow-others` (`SHED_H2_WEB_ALLOW_OTHERS`) defaults to `false` (loopback-only local access).
 
 ### 3.3 Create Project (`POST /api/projects`)
 ```text
 Client (Bearer JWT + CreateProjectRequest)
-  └─> AuthTokenFilter ──> AuthClient ──> shed-planner-auth (/api/auth/validate)
+  └─> AuthTokenFilter ──> AuthClient ──> common-auth (/api/v1/auth/introspect)
   └─> ProjectController.createProject(@AuthenticationPrincipal AuthenticatedUser, @Valid CreateProjectRequest)
         └─> ProjectService.createProject(userId, request)  [@Transactional]
               ├─> constructs ShedProject(ownerId, trimmedName, trimmedDesc, now, now)
@@ -278,4 +281,4 @@ POST /api/projects/{id}/visual  (GenerateVisualRequest: settingNote, aspectRatio
   - `projects/`: `list_projects.yml`, `list_projects_unauthorized.yml`, `create_project.yml`, `get_project_by_id.yml`, `update_project_checklist.yml`
   - `admin/`: `list_suppliers.yml`, `list_suppliers_forbidden.yml`, `list_materials.yml`
   - `gemini/`: `get_gemini_settings.yml`, `save_gemini_settings.yml`, `delete_gemini_settings.yml`, `get_project_visual.yml`, `generate_project_visual.yml`, `delete_project_visual.yml`
-- **Consumer (`AuthClientContractTest`)**: Loads `com.shedplanner:shed-planner-auth:+:stubs:0` via `@AutoConfigureStubRunner(LOCAL)` and verifies `AuthClient.validateBearerToken` for `valid-token` and `invalid-token`.
+- **Token Validation Tests**: `AuthClientTest` covers `common-auth` token introspection and optional legacy fallback behavior. `AuthClientContractTest` exercises the legacy fallback client path (`com.shedplanner:shed-planner-auth:+:stubs:0`).

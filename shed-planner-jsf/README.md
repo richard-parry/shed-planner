@@ -4,7 +4,7 @@ Jakarta Faces 4.0 (JSF) web front end for **Shed Planner**, powered by **JoinFac
 
 ## Features
 
-- Sign in (`/login.xhtml`) and create a new account (`/register.xhtml`) via `shed-planner-auth`
+- Sign in (`/login.xhtml`), create a new account (`/register.xhtml`), and exchange SSO codes (`/sso?code=...`) via the external [`common-auth`](https://github.com/richard-parry/auth-service) service
 - Root URL (`/`) redirects automatically to `/login.xhtml`
 - Clickable **Shed Planner** banner title navigates to the welcome screen (`/projects.xhtml`) showing existing projects for the logged-in user as responsive tiles
 - Left-hand **hamburger menu** (visible when signed in) with quick links to **New Project** (`/new-project.xhtml`), **My Projects** (`/projects.xhtml`), **Gemini API Key** (`/gemini-settings.xhtml`), and **H2 Databases** (`/admin-db.xhtml`, shown only for `admin`)
@@ -16,14 +16,17 @@ Jakarta Faces 4.0 (JSF) web front end for **Shed Planner**, powered by **JoinFac
   - **Cladding** (`Metal`, `Feather Board`, `Tongue and Groove`, `Log`)
   - **Roofing Material** (`Metal`, `EPDM`, `Felt`, `Felt Shingles`, `Liquid Roof`)
 - Click any project tile (**View Plan**) to open the dedicated build plan screen (`/project-plan.xhtml?id=<project-id>`) showing project parameters, **Concept Visualization (Gemini Nano Banana)** renders generated with the logged-in user's API key, total materials required (with estimated costs, suggested suppliers, and total cost), and a stage-by-stage breakdown of instructions, per-stage required materials, and diagrams
-- Spring Cloud Contract consumer tests verifying integration against both `shed-planner-auth` and `shed-planner-service` stubs
+- Spring Cloud Contract consumer tests verifying integration against `shed-planner-service` stubs (plus unit tests for `common-auth` integration)
 
 ## Configuration
 
 | Property / Env Var | Default | Description |
 | :--- | :--- | :--- |
 | `server.port` | `8080` | HTTP port |
-| `SHED_AUTH_BASE_URL` | `http://localhost:8081` | Base URL of `shed-planner-auth` |
+| `COMMON_AUTH_URL` | `http://localhost:9000` | Base URL of the external [`common-auth`](https://github.com/richard-parry/auth-service) service |
+| `COMMON_AUTH_ENABLED` | `true` | Use `common-auth` as the primary authentication service |
+| `SHED_AUTH_FALLBACK_ENABLED` | `false` | Optional legacy auth fallback toggle |
+| `SHED_AUTH_BASE_URL` | `http://localhost:8081` | Legacy fallback auth base URL (only used if `COMMON_AUTH_ENABLED=false` or `SHED_AUTH_FALLBACK_ENABLED=true`) |
 | `SHED_PLANNER_BASE_URL` | `http://localhost:8082` | Base URL of `shed-planner-service` |
 | `SHED_PLANNER_READ_TIMEOUT_SECONDS` | `300` | Read timeout for calls to `shed-planner-service` (sized for LocalAI concept image generation) |
 | `SHED_ADMIN_USERNAME` | `admin` | Username allowed to view **H2 Databases** (`/admin-db.xhtml`) |
@@ -32,10 +35,10 @@ Jakarta Faces 4.0 (JSF) web front end for **Shed Planner**, powered by **JoinFac
 
 ## Build, Test & Run
 
-Install the backend modules first so their contract stubs are available in `~/.m2`:
+Install `shed-planner-service` first so its contract stubs are available in `~/.m2`:
 
 ```bash
-mvn -pl shed-planner-auth,shed-planner-service install
+mvn -pl shed-planner-service install
 ```
 
 Then build, test, or run `shed-planner-jsf`:
@@ -47,7 +50,7 @@ mvn -pl shed-planner-jsf clean install
 # Run static analysis and mutation testing (Spotless, SpotBugs, PMD, PITest)
 mvn -pl shed-planner-jsf verify -Pstatic-analysis
 
-# Run locally (start auth and planner services first)
+# Run locally (start external common-auth from https://github.com/richard-parry/auth-service and shed-planner-service first)
 mvn -pl shed-planner-jsf spring-boot:run
 
 # Auto-format Java source files

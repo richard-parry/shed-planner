@@ -38,11 +38,11 @@ ArchUnit (`ArchitectureTest.java`) enforces strict layering: `Controller` → `S
 
 1. Every request passes through **`AuthTokenFilter`** (`OncePerRequestFilter`) before reaching a controller.
 2. For API endpoints, it extracts the `Authorization: Bearer <jwt>` header. For `/h2-console` and `/h2-console/**`, it falls back to the HttpOnly `SHED_H2_TOKEN` cookie issued by `POST /h2-console-auth` (`H2ConsoleAuthController`).
-3. **`AuthClient`** calls `GET {shed.auth.base-url}/api/auth/validate` on `shed-planner-auth` using Spring's `RestClient`.
+3. **`AuthClient`** calls `POST {shed.auth.common-base-url}/api/v1/auth/introspect` on the external [`common-auth`](https://github.com/richard-parry/auth-service) service (default `http://localhost:9000`) using Spring's `RestClient`. It falls back to legacy `GET {shed.auth.base-url}/api/auth/validate` only if `SHED_AUTH_FALLBACK_ENABLED=true` or `COMMON_AUTH_ENABLED=false`.
 4. If valid, `AuthTokenFilter` stores an **`AuthenticatedUser(userId, username)`** in `SecurityContextHolder` with `ROLE_USER` — plus `ROLE_ADMIN` when `username` equals `shed.admin.username` (default `admin`).
 5. `SecurityConfig` permits `/actuator/health` and `/h2-console-auth`, requires `ROLE_ADMIN` for `/h2-console/**` and `/api/admin/**`, and requires authentication for all other `/api/**` routes. Failures return JSON `401` (`AuthenticationEntryPoint`) or `403` (`AccessDeniedHandler`).
 6. Controllers pass `@AuthenticationPrincipal AuthenticatedUser` down to services so every project, checklist, visual, and Gemini key query enforces strict owner isolation.
-7. **H2 Console (Local vs Docker)**: Data persists in `${shed.data-dir}/shed-planner-service-db.mv.db` (`./data` locally, `/app/data` in the Docker `shed-service-data` volume). `spring.h2.console.settings.web-allow-others` reads `SHED_H2_WEB_ALLOW_OTHERS` (default `false` locally; `true` in `docker-compose.yml` where port `8082` is bound to `127.0.0.1:8082:8082`).
+7. **H2 Console**: Data persists in `${shed.data-dir}/shed-planner-service-db.mv.db` (`./data` by default). `spring.h2.console.settings.web-allow-others` reads `SHED_H2_WEB_ALLOW_OTHERS` (default `false` for loopback-only local access).
 
 ## 3. Relational Data Model (12 JPA Entities on H2)
 
@@ -85,7 +85,7 @@ Supplier (suppliers)  <──  CatalogMaterial (catalog_materials)   seeded from
 
 ## 5. Spring Cloud Contract (Consumer & Producer)
 
-- **Consumer** (`AuthClientContractTest`): Uses `@AutoConfigureStubRunner` to load `shed-planner-auth`'s WireMock stubs and verify `AuthClient.validateBearerToken(...)` for valid and invalid tokens.
+- **Token Validation Tests**: `AuthClientTest` verifies `common-auth` introspection and optional fallback behavior. `AuthClientContractTest` remains for the legacy fallback client path.
 - **Producer** (14 YAML contracts in `src/test/resources/contracts/` verified via `BaseContractTest`):
   - `projects/` (5): `list_projects`, `list_projects_unauthorized`, `create_project`, `get_project_by_id`, `update_project_checklist`
   - `admin/` (3): `list_suppliers`, `list_suppliers_forbidden`, `list_materials`

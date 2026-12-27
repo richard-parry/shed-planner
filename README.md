@@ -5,16 +5,16 @@ Multi-module Spring Boot application for creating, storing, and viewing step-by-
 ## Architecture
 
 ```text
-+--------------------+         HTTP (REST)         +------------------------+
-|  shed-planner-jsf  | --------------------------> |   shed-planner-auth    |
-|    (Port 8080)     |    register / login         |      (Port 8081)       |
-|  Jakarta Faces 4.0 |                             |   H2: data/*-auth-db   |
-+--------------------+                             +------------------------+
-          |                                                    ^
-          | HTTP (REST + Bearer JWT)                           |
-          v                                                    | GET /api/auth/validate
-+------------------------+                                     |
-| shed-planner-service   | ------------------------------------+
++--------------------+         HTTP (REST)         +-----------------------------+
+|  shed-planner-jsf  | --------------------------> |   common-auth (external)    |
+|    (Port 8080)     |  /api/v1/auth/              |         (Port 9000)         |
+|  Jakarta Faces 4.0 |  register/login/sso-exchange| richard-parry/auth-service  |
++--------------------+                             +-----------------------------+
+          |                                                       ^
+          | HTTP (REST + Bearer JWT)                              |
+          v                                                       | POST /api/v1/auth/introspect
++------------------------+                                        |
+| shed-planner-service   | ---------------------------------------+
 |      (Port 8082)       |
 |  H2: data/*-service-db |
 +------------------------+
@@ -22,14 +22,16 @@ Multi-module Spring Boot application for creating, storing, and viewing step-by-
 
 | Module | Port | Purpose | Documentation |
 | :--- | :--- | :--- | :--- |
-| `shed-planner-auth` | `8081` | User registration, login, and JWT validation | [README](shed-planner-auth/README.md) · [DEV_GUIDE](shed-planner-auth/DEV_GUIDE.md) · [DETAILED_DEV_GUIDE](shed-planner-auth/DETAILED_DEV_GUIDE.md) |
 | `shed-planner-service` | `8082` | Authenticated shed project planning API | [README](shed-planner-service/README.md) · [DEV_GUIDE](shed-planner-service/DEV_GUIDE.md) · [DETAILED_DEV_GUIDE](shed-planner-service/DETAILED_DEV_GUIDE.md) |
 | `shed-planner-jsf` | `8080` | Jakarta Faces 4.0 (JoinFaces) web front end | [README](shed-planner-jsf/README.md) · [DEV_GUIDE](shed-planner-jsf/DEV_GUIDE.md) · [DETAILED_DEV_GUIDE](shed-planner-jsf/DETAILED_DEV_GUIDE.md) |
+
+Authentication is provided externally by [`common-auth`](https://github.com/richard-parry/auth-service) (default port `9000`).
 
 ## Prerequisites
 
 - **Java 21** (OpenJDK or equivalent)
 - **Apache Maven 3.9+**
+- **`common-auth`** from [`https://github.com/richard-parry/auth-service`](https://github.com/richard-parry/auth-service) running on port `9000` (configurable via `COMMON_AUTH_URL`)
 
 ## Build & Verify Everything
 
@@ -44,9 +46,8 @@ mvn clean install -Pstatic-analysis
 ```
 
 Build order is managed automatically by Maven:
-1. `shed-planner-auth` (verifies producer contracts and installs its `-stubs.jar`)
-2. `shed-planner-service` (runs consumer contract tests against auth stubs, verifies its own producer contracts, and installs its `-stubs.jar`)
-3. `shed-planner-jsf` (runs consumer contract tests against both auth and service stubs)
+1. `shed-planner-service` (verifies its producer contracts and installs its `-stubs.jar`)
+2. `shed-planner-jsf` (runs consumer contract tests against `shed-planner-service` stubs)
 
 ### Quality & Contract Gates
 
@@ -63,50 +64,28 @@ Every module inherits these checks from the root `pom.xml`:
 | **PITest** | Mutation testing against unit tests (`>= 65%` mutation threshold) | `mvn verify -Pstatic-analysis` (skip with `-Dpitest.skip=true`) |
 | **OWASP Dependency-Check** | Scans dependencies for known CVEs (CVSS >= 7 fails build) | `mvn verify -Powasp` (set `NVD_API_KEY` env var) |
 
-## Running All 3 Services Locally
+## Running Locally
 
-### Using the Start Script (Recommended)
+### 1. Start `common-auth`
 
-The start scripts display an interactive menu so you can choose how to run Shed Planner:
-1. Start Shed services locally - no Docker or LocalAI
-2. Start Shed services locally - with Docker LocalAI (prompts for `cpu` or `gpu` profile)
-3. Start Shed services in Docker - no LocalAI
-4. Start Shed services in Docker - with LocalAI (prompts for `cpu` or `gpu` profile)
-5. Exit and do nothing
-
-When running locally (options 1 & 2), the scripts launch all three services in dependency order (`shed-planner-auth` → `shed-planner-service` → `shed-planner-jsf`), wait for each `/actuator/health` endpoint to report `UP`, write logs to `logs/`, and stop cleanly when you press `Ctrl+C` (also stopping the Docker LocalAI container for option 2).
-
-**Windows (PowerShell):**
-```powershell
-.\start-all.ps1
-
-# Optional: rebuild packaged JARs before starting local services
-.\start-all.ps1 -Build
-
-# Optional: skip interactive prompts
-.\start-all.ps1 -Option 2 -Profile cpu
-```
-
-**Linux / macOS / Git Bash:**
-```bash
-./start-all.sh
-
-# Optional: rebuild packaged JARs before starting local services
-./start-all.sh --build
-
-# Optional: skip interactive prompts
-./start-all.sh --option 4 --profile cpu
-```
-
-### Manually in Separate Terminals
-
-Start each service in its own terminal from the repository root (so both backend services share `./data/` with separate H2 database files):
+Clone and run the external [`common-auth`](https://github.com/richard-parry/auth-service) service (runs on `http://localhost:9000` by default and can also be run via its `Dockerfile`):
 
 ```bash
-mvn -pl shed-planner-auth spring-boot:run
+git clone https://github.com/richard-parry/auth-service.git
+cd auth-service
+mvn spring-boot:run
+```
+
+### 2. Start the Shed Planner Services
+
+Start each module in its own terminal from the `shed-planner` repository root (both connect to `common-auth` at `COMMON_AUTH_URL`, default `http://localhost:9000`):
+
+```bash
 mvn -pl shed-planner-service spring-boot:run
 mvn -pl shed-planner-jsf spring-boot:run
 ```
+
+### 3. Open the App
 
 Then open [http://localhost:8080](http://localhost:8080) in your browser.
 
@@ -126,11 +105,7 @@ Users with a saved Gemini API key can also ask follow-up questions in the **AI S
 
 ## Running with Docker (LocalAI Fallback)
 
-Two Docker Compose options are provided, each supporting both **NVIDIA GPU** (`--profile gpu`) and **CPU** (`--profile cpu`) profiles:
-
-### Option 1: LocalAI Container Only (Apps Run Locally on Host)
-
-Starts only LocalAI on host port `8085` (avoiding clashes with `shed-planner-jsf` on `8080`, `shed-planner-auth` on `8081`, and `shed-planner-service` on `8082`).
+`docker-compose.localai.yml` starts only the LocalAI fallback container on host port `8085` (avoiding clashes with `shed-planner-jsf` on `8080`, `shed-planner-service` on `8082`, and `common-auth` on `9000`), supporting both **NVIDIA GPU** (`--profile gpu`) and **CPU** (`--profile cpu`) profiles:
 
 ```bash
 # GPU (recommended)
@@ -140,32 +115,17 @@ docker compose -f docker-compose.localai.yml --profile gpu up -d
 docker compose -f docker-compose.localai.yml --profile cpu up -d
 ```
 
-Then start the 3 Spring Boot services locally with `.\start-all.ps1` (Windows) or `./start-all.sh` (Linux/macOS) and open [http://localhost:8080](http://localhost:8080).
+Then start `common-auth` (from [`https://github.com/richard-parry/auth-service`](https://github.com/richard-parry/auth-service)), `shed-planner-service`, and `shed-planner-jsf` locally as shown above, and open [http://localhost:8080](http://localhost:8080).
 
-### Option 2: Full Containerized Stack (All 3 Apps + LocalAI)
-
-Builds and runs `shed-planner-auth`, `shed-planner-service`, `shed-planner-jsf`, and LocalAI together on the shared `ai-network`. `shed-planner-jsf` exposes port `8080` (override with `JSF_PORT`), while `shed-planner-service` connects to LocalAI internally at `http://localai:8080`. LocalAI is also mapped to host port `8085` (override with `LOCALAI_PORT`) for inspection.
-
-```bash
-# GPU (recommended)
-docker compose --profile gpu up --build
-
-# CPU fallback (slower, no GPU required)
-docker compose --profile cpu up --build
-```
-
-Open [http://localhost:8080](http://localhost:8080) in your browser. The web apps start immediately even while LocalAI is still downloading model weights on first launch into `./localai-data/` (excluded from Git via `.gitignore`).
-
-The `data/`, `logs/`, and `localai-data/` directories are created automatically and excluded from Git via `.gitignore`.
+Model weights are downloaded into `./localai-data/` on first launch. The `data/` and `localai-data/` directories are created automatically and excluded from Git via `.gitignore`.
 
 ## Admin H2 Database Console Access
 
-To inspect either H2 database from the browser:
-1. Register the `admin` user once from http://localhost:8080/register.xhtml (configurable via `SHED_ADMIN_USERNAME`, default `admin`).
+To inspect the `shed-planner-service` H2 database from the browser:
+1. `common-auth` bootstraps an `admin` account by default (configurable via `COMMON_ADMIN_USERNAME` / `COMMON_ADMIN_PASSWORD` in `auth-service`, matching `SHED_ADMIN_USERNAME`, default `admin`), or register/sign in with the configured admin username at http://localhost:8080/login.xhtml.
 2. Sign in as `admin`, open the left-hand hamburger menu, and choose **H2 Databases**.
-3. Click **Open Auth H2 Console** (`8081`) or **Open Service H2 Console** (`8082`).
+3. Click **Open Service H2 Console** (`8082`) to access `shed-planner-service`'s H2 database (`jdbc:h2:file:./data/shed-planner-service-db;AUTO_SERVER=TRUE`).
 
-Both consoles validate the signed JWT on every `/h2-console/**` request, return `401` when unauthenticated or `403` for non-admin users, and revoke the `SHED_H2_TOKEN` cookie on logout.
+The service H2 console validates the signed JWT via `common-auth` on every `/h2-console/**` request, returns `401` when unauthenticated or `403` for non-admin users, and revokes the `SHED_H2_TOKEN` cookie on logout. `common-auth` manages its own database independently in the [`auth-service`](https://github.com/richard-parry/auth-service) repository (with its H2 console disabled by default via `COMMON_AUTH_H2_CONSOLE=false`).
 
-- **Local runs:** `spring.h2.console.settings.web-allow-others` defaults to `false` (loopback only), and JDBC URLs resolve under `./data/` (`jdbc:h2:file:./data/shed-planner-*-db;AUTO_SERVER=TRUE`).
-- **Docker runs:** `docker-compose.yml` publishes both backend ports bound to host loopback (`127.0.0.1:8081` and `127.0.0.1:8082`, overridable via `AUTH_PORT` and `SERVICE_PORT`), sets `SHED_H2_WEB_ALLOW_OTHERS=true` so Docker bridge traffic reaches H2's `WebServlet`, and configures `SHED_H2_AUTH_BASE_URL` / `SHED_H2_PLANNER_BASE_URL` so the browser form targets `http://localhost:8081` and `http://localhost:8082` instead of internal container hostnames. Because the H2 console executes inside each backend container, the displayed JDBC URL uses `SHED_DATA_DIR=/app/data` (the mounted Docker volume path inside the container).
+- **Local runs:** `spring.h2.console.settings.web-allow-others` (`SHED_H2_WEB_ALLOW_OTHERS`) defaults to `false` (loopback only), and `SHED_DATA_DIR` defaults to `./data` (`jdbc:h2:file:./data/shed-planner-service-db;AUTO_SERVER=TRUE`).

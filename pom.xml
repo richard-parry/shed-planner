@@ -20,7 +20,6 @@
     <description>Multi-module Spring Boot application for planning shed builds</description>
 
     <modules>
-        <module>shed-planner-auth</module>
         <module>shed-planner-service</module>
         <module>shed-planner-jsf</module>
     </modules>
