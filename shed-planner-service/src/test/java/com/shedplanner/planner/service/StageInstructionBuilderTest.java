@@ -157,7 +157,7 @@ class StageInstructionBuilderTest {
     assertThat(StageInstructionBuilder.buildRoofInstructions(gravelLean, gravelCalc))
         .contains("liquid roof membrane");
     assertThat(StageInstructionBuilder.buildCladdingInstructions(gravelLean, gravelCalc))
-        .contains("tongue-and-groove shiplap");
+        .contains("tongue-and-groove boards horizontally");
 
     ShedParameters slabsFelt =
         new ShedParameters(

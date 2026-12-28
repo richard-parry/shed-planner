@@ -13,6 +13,7 @@ import java.util.Locale;
  * Generates compact, parameterized Front View and Side View SVG elevation diagrams with blueprint
  * dimensions depicting the finished shed project.
  */
+@SuppressWarnings("PMD.GodClass")
 final class ShedElevationSvgBuilder {
 
   private static final int SVG_CAPACITY = 2048;
@@ -133,9 +134,14 @@ final class ShedElevationSvgBuilder {
     StringBuilder svg = new StringBuilder(SVG_CAPACITY);
     svg.append(SVG_OPEN).append(GROUND_LINE);
     appendBase(svg, params, supportCount);
-    appendWall(svg, slope, claddingColor, params.cladding());
+    appendWall(svg, slope, claddingColor, params.cladding(), params.isVerticalCladding());
     ElevationOpeningSvgRenderer.appendOpenings(svg, params, calc, frontView);
     svg.append(roofSvg);
+    if (params.includeGuttering()) {
+      svg.append(
+          "<line x1='51' y1='58' x2='229' y2='58' stroke='#1a202c' stroke-width='2.4'/>"
+              + "<line x1='224' y1='58' x2='224' y2='121' stroke='#2d3748' stroke-width='2'/>");
+    }
     appendElevationDimensions(svg, params, calc, slope, frontView);
     svg.append("<text x='140' y='158' text-anchor='middle' font-size='8.5' fill='#1a202c'>")
         .append(UnitFormatSupport.escapeSvgText(metricLabel))
@@ -203,7 +209,11 @@ final class ShedElevationSvgBuilder {
   }
 
   private static void appendWall(
-      StringBuilder svg, ElevationSlope slope, String claddingColor, String cladding) {
+      StringBuilder svg,
+      ElevationSlope slope,
+      String claddingColor,
+      String cladding,
+      boolean verticalCladding) {
     if (slope.isSloped()) {
       svg.append("<polygon points='")
           .append(WALL_LEFT)
@@ -248,6 +258,20 @@ final class ShedElevationSvgBuilder {
             .append("' y2='")
             .append(WALL_BOTTOM)
             .append("' stroke='#4a5568' stroke-width='0.7' opacity='0.5'/>");
+      }
+      return;
+    }
+    if (verticalCladding) {
+      for (int x = WALL_LEFT + 12; x < WALL_RIGHT; x += 12) {
+        svg.append(LINE_OPEN)
+            .append(x)
+            .append("' y1='")
+            .append(slope.verticalLineTopY(x))
+            .append("' x2='")
+            .append(x)
+            .append("' y2='")
+            .append(WALL_BOTTOM)
+            .append("' stroke='#6b4423' stroke-width='0.6' opacity='0.45'/>");
       }
       return;
     }

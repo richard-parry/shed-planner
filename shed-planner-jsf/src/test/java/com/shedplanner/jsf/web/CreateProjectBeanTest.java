@@ -75,9 +75,24 @@ class CreateProjectBeanTest {
             "Front Center", "Front Left", "Front Right", "Left Side", "Right Side", "Back Center");
     assertThat(bean.getIncludeWindowsOptions()).containsExactly("Yes", "No");
     assertThat(bean.getCladdingOptions())
-        .containsExactly("Metal", "Feather Board", "Tongue and Groove", "Log");
+        .containsExactly("Metal", "Feather Board", "Tongue and Groove", "Shiplap", "Log");
     assertThat(bean.getRoofingMaterialOptions())
-        .containsExactly("Metal", "EPDM", "Felt", "Felt Shingles", "Liquid Roof");
+        .containsExactly(
+            "Metal",
+            "EPDM",
+            "Felt",
+            "Felt Shingles",
+            "Liquid Roof",
+            "Bitumen Sheets",
+            "Polycarbonate Roofing Sheets",
+            "Fibre Cement Corrugated Roofing Sheets");
+    bean.setCladding("Shiplap");
+    assertThat(bean.isCladdingOrientationApplicable()).isTrue();
+    bean.setCladding("Tongue and Groove");
+    assertThat(bean.isCladdingOrientationApplicable()).isTrue();
+    bean.setCladding("Metal");
+    assertThat(bean.isCladdingOrientationApplicable()).isFalse();
+    bean.setCladding("");
 
     ShedOptionInfo defaultBase = bean.getSelectedBaseMaterialInfo();
     assertThat(defaultBase).isNotNull();

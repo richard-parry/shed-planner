@@ -9,6 +9,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /** Normalized shed project parameters used by the engineering calculator and diagram builder. */
+@SuppressWarnings("PMD.CyclomaticComplexity")
 public record ShedParameters(
     double widthMeters,
     double lengthMeters,
@@ -28,7 +29,8 @@ public record ShedParameters(
     String doorType,
     ShedOpeningsConfig openingsConfig,
     ShedInsulationSpec insulationSpec,
-    ShedFinishSpec finishSpec) {
+    ShedFinishSpec finishSpec,
+    ShedEnvelopeSpec envelopeSpec) {
 
   public static final double DEFAULT_WIDTH_M = 2.4;
   public static final double DEFAULT_LENGTH_M = 3.0;
@@ -57,12 +59,59 @@ public record ShedParameters(
   private static final double MIN_HEIGHT_M = 1.8;
   private static final double MAX_HEIGHT_M = 4.0;
   private static final double METER_THRESHOLD = 1.0;
+  private static final List<ShedDoorType> UPVC_FALLBACK_ORDER =
+      List.of(ShedDoorType.BIFOLD_2400, ShedDoorType.FRENCH_UPVC, ShedDoorType.UPVC_SINGLE);
   private static final int SPACING_CUTOFF_MM = 500;
 
   public ShedParameters {
     openingsConfig = openingsConfig == null ? ShedOpeningsConfig.DEFAULT : openingsConfig;
     insulationSpec = insulationSpec == null ? ShedInsulationSpec.NONE : insulationSpec;
     finishSpec = finishSpec == null ? ShedFinishSpec.DEFAULT : finishSpec;
+    envelopeSpec = envelopeSpec == null ? ShedEnvelopeSpec.DEFAULT : envelopeSpec;
+  }
+
+  @SuppressWarnings("PMD.ExcessiveParameterList")
+  public ShedParameters(
+      double widthMeters,
+      double lengthMeters,
+      double heightMeters,
+      String baseMaterial,
+      String roofType,
+      String cladding,
+      String roofingMaterial,
+      int studSpacingMm,
+      String floorDecking,
+      String floorSupportStrategy,
+      String flatRoofFallDirection,
+      String doorPlacement,
+      boolean includeWindows,
+      String frontWall,
+      String windowPlacement,
+      String doorType,
+      ShedOpeningsConfig openingsConfig,
+      ShedInsulationSpec insulationSpec,
+      ShedFinishSpec finishSpec) {
+    this(
+        widthMeters,
+        lengthMeters,
+        heightMeters,
+        baseMaterial,
+        roofType,
+        cladding,
+        roofingMaterial,
+        studSpacingMm,
+        floorDecking,
+        floorSupportStrategy,
+        flatRoofFallDirection,
+        doorPlacement,
+        includeWindows,
+        frontWall,
+        windowPlacement,
+        doorType,
+        openingsConfig,
+        insulationSpec,
+        finishSpec,
+        ShedEnvelopeSpec.DEFAULT);
   }
 
   public ShedParameters(
@@ -215,6 +264,11 @@ public record ShedParameters(
         new ShedFinishSpec(
             values.get(ShedFinishSpec.KEY_EXTERIOR_FINISH),
             values.get(ShedFinishSpec.KEY_FINISH_COLOUR));
+    ShedEnvelopeSpec envelopeSpec =
+        ShedEnvelopeSpec.fromValues(
+            values.get(ShedEnvelopeSpec.KEY_CLADDING_ORIENTATION),
+            values.get(ShedEnvelopeSpec.KEY_INCLUDE_ROOF_TRIM),
+            values.get(ShedEnvelopeSpec.KEY_INCLUDE_GUTTERING));
 
     return new ShedParameters(
         parseDimension(values.get("width"), DEFAULT_WIDTH_M, MIN_DIMENSION_M, MAX_WIDTH_M),
@@ -235,7 +289,8 @@ public record ShedParameters(
         doorTypeRaw,
         openingsConfig,
         insulationSpec,
-        finishSpec);
+        finishSpec,
+        envelopeSpec);
   }
 
   public boolean isSolidBase() {
@@ -334,15 +389,21 @@ public record ShedParameters(
     return isDoorOnFront() && normalizedDoorPlacement().contains("right");
   }
 
+  public double doorWallLengthMeters() {
+    return isDoorOnSide() ? sideWallLengthMeters() : frontWallLengthMeters();
+  }
+
   public boolean isDoubleDoorAllowed() {
-    double wallLength = isDoorOnSide() ? sideWallLengthMeters() : frontWallLengthMeters();
-    return wallLength >= MIN_DOUBLE_DOOR_WALL_M;
+    return doorWallLengthMeters() >= MIN_DOUBLE_DOOR_WALL_M;
   }
 
   public boolean isDoubleDoor() {
-    return isDoubleDoorAllowed()
-        && doorType != null
-        && doorType.toLowerCase(Locale.ROOT).contains("double");
+    ShedDoorType dt = parsedDoorType();
+    return dt == ShedDoorType.DOUBLE || dt.isFrenchDoor();
+  }
+
+  public boolean isWideDoor() {
+    return parsedDoorType().isWideOpening();
   }
 
   public boolean isStableDoor() {
@@ -351,10 +412,43 @@ public record ShedParameters(
 
   public ShedDoorType parsedDoorType() {
     ShedDoorType parsed = ShedDoorType.parse(doorType);
-    if (parsed == ShedDoorType.DOUBLE && !isDoubleDoorAllowed()) {
-      return ShedDoorType.SINGLE;
+    double wallM = doorWallLengthMeters();
+    if (parsed.fitsWallMeters(wallM)) {
+      return parsed;
     }
-    return parsed;
+    return degradeDoorType(parsed, wallM);
+  }
+
+  public boolean hasUpvcOpenings() {
+    return parsedDoorType().isUpvc() || (includeWindows && openingsConfig.windowType().isUpvc());
+  }
+
+  public boolean supportsCladdingOrientation() {
+    String lower = UkPlanningInputs.normalizeAsciiLower(cladding);
+    return lower.contains("tongue") || lower.contains("shiplap");
+  }
+
+  public boolean isVerticalCladding() {
+    return supportsCladdingOrientation() && envelopeSpec.isVertical();
+  }
+
+  public boolean includeRoofTrim() {
+    return envelopeSpec.includeRoofTrim();
+  }
+
+  public boolean includeGuttering() {
+    return envelopeSpec.includeGuttering();
+  }
+
+  private static ShedDoorType degradeDoorType(ShedDoorType requested, double wallM) {
+    if (requested.isUpvc()) {
+      for (ShedDoorType candidate : UPVC_FALLBACK_ORDER) {
+        if (candidate.ordinal() < requested.ordinal() && candidate.fitsWallMeters(wallM)) {
+          return candidate;
+        }
+      }
+    }
+    return ShedDoorType.SINGLE;
   }
 
   private String normalizedDoorPlacement() {

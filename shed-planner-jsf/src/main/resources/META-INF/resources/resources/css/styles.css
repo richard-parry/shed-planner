@@ -2921,3 +2921,52 @@ body {
     font-size: 0.8rem;
     margin-bottom: 0.5rem;
 }
+
+.ai-async-status {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0.75rem 0;
+    padding: 0.65rem 0.9rem;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.ai-async-status[hidden] {
+    display: none;
+}
+
+.ai-async-status-running {
+    background: #e8f1fb;
+    border-left: 4px solid #1d4ed8;
+    color: #1e3a8a;
+}
+
+.ai-async-status-success {
+    background: #e6f4ea;
+    border-left: 4px solid #2e7d32;
+    color: #1b5e20;
+}
+
+.ai-async-status-error {
+    background: #fdecea;
+    border-left: 4px solid #c62828;
+    color: #8a1c1c;
+}
+
+.ai-spinner {
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(29, 78, 216, 0.25);
+    border-top-color: #1d4ed8;
+    border-radius: 50%;
+    flex-shrink: 0;
+    animation: ai-spin 0.8s linear infinite;
+}
+
+@keyframes ai-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}

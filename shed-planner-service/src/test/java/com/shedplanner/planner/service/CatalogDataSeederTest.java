@@ -44,6 +44,18 @@ class CatalogDataSeederTest {
     verify(supplierRepository, atLeastOnce()).save(any(Supplier.class));
     verify(catalogMaterialRepository, atLeastOnce()).save(any(CatalogMaterial.class));
     verify(supplierRepository, atLeastOnce()).findByName("Shed Base Kits");
+    verify(supplierRepository, atLeastOnce()).findByName("Roofing Megastore");
+    verify(supplierRepository, atLeastOnce()).findByName("Ruby UK");
+    verify(supplierRepository, atLeastOnce()).findByName("eDecks");
+    verify(supplierRepository, atLeastOnce()).findByName("Decking Delivery");
+    verify(supplierRepository, atLeastOnce()).findByName("Materials Market");
+    verify(catalogMaterialRepository).existsByMaterialKey("cladding_shiplap");
+    verify(catalogMaterialRepository).existsByMaterialKey("roofing_bitumen_sheets");
+    verify(catalogMaterialRepository).existsByMaterialKey("roofing_polycarbonate_sheets");
+    verify(catalogMaterialRepository).existsByMaterialKey("roofing_fibre_cement_sheets");
+    verify(catalogMaterialRepository).existsByMaterialKey("upvc_bifold_doors_2400");
+    verify(catalogMaterialRepository).existsByMaterialKey("upvc_bifold_doors_3000");
+    verify(catalogMaterialRepository).existsByMaterialKey("roof_gutter_length");
     verify(catalogMaterialRepository).existsByMaterialKey(QuickJackPlanCalculator.KEY_PILE);
     verify(catalogMaterialRepository)
         .existsByMaterialKey(QuickJackPlanCalculator.KEY_CORNER_BRACKET);

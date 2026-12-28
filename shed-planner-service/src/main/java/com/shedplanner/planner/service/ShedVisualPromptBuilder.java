@@ -16,6 +16,25 @@ public final class ShedVisualPromptBuilder {
 
   private static final String DEFAULT_SETTING =
       "a neat British back garden with green lawn, subtle flower beds, and soft natural daylight";
+  private static final java.util.Map<ShedDoorType, String> DOOR_DESCRIPTIONS =
+      java.util.Map.of(
+          ShedDoorType.DOUBLE,
+          "double timber ledged-and-braced shed doors positioned on the ",
+          ShedDoorType.STABLE,
+          "a split horizontal timber stable (Dutch) shed door with upper and lower opening leaves"
+              + " positioned on the ",
+          ShedDoorType.UPVC_SINGLE,
+          "a white uPVC double-glazed single entrance door positioned on the ",
+          ShedDoorType.FRENCH_TIMBER,
+          "glazed timber double French garden doors opening outward positioned on the ",
+          ShedDoorType.FRENCH_UPVC,
+          "white uPVC double-glazed French garden doors positioned on the ",
+          ShedDoorType.BIFOLD_2400,
+          "3-panel 2.4m white uPVC bi-fold fully opening glass doors positioned on the ",
+          ShedDoorType.BIFOLD_3000,
+          "4-panel 3.0m wide white uPVC bi-fold fully opening glass doors positioned on the ",
+          ShedDoorType.SINGLE,
+          "entrance door positioned on the ");
   private static final String QUOTE_OPEN_PAREN = "\" (";
 
   private static final List<VisualView> GEMINI_VIEWS =
@@ -70,17 +89,25 @@ public final class ShedVisualPromptBuilder {
             : "";
 
     StringBuilder prompt = new StringBuilder(720);
+    String claddingOrientationPhrase =
+        params.supportsCladdingOrientation()
+            ? (params.isVerticalCladding() ? "vertically installed " : "horizontally installed ")
+            : "";
+    String trimAndGutterClause = buildTrimAndGutterClause(params);
     prompt
         .append(buildCompositionLead(view, project.getName(), dimensions))
         .append("Structure: ")
         .append(roofDescription)
         .append(", ")
+        .append(claddingOrientationPhrase)
         .append(params.cladding())
         .append(" wall cladding")
         .append(finishClause)
         .append(", ")
         .append(params.roofingMaterial())
-        .append(" roof covering, resting on a ")
+        .append(" roof covering")
+        .append(trimAndGutterClause)
+        .append(", resting on a ")
         .append(params.baseMaterial())
         .append(" base, ")
         .append(frontOrientation)
@@ -155,14 +182,23 @@ public final class ShedVisualPromptBuilder {
     };
   }
 
+  private static String buildTrimAndGutterClause(ShedParameters params) {
+    if (params.includeRoofTrim() && params.includeGuttering()) {
+      return " with finished fascia boards, verge drip trims, and half-round uPVC guttering with"
+          + " downpipe";
+    }
+    if (params.includeRoofTrim()) {
+      return " with finished fascia boards, bargeboards, and drip edge trims";
+    }
+    if (params.includeGuttering()) {
+      return " with half-round uPVC eaves guttering and downpipe";
+    }
+    return "";
+  }
+
   private static String buildDoorDescription(ShedParameters params) {
-    return switch (params.parsedDoorType()) {
-      case DOUBLE -> "double timber ledged-and-braced shed doors positioned on the ";
-      case STABLE ->
-          "a split horizontal timber stable (Dutch) shed door with upper and lower opening leaves"
-              + " positioned on the ";
-      case SINGLE -> "entrance door positioned on the ";
-    };
+    return DOOR_DESCRIPTIONS.getOrDefault(
+        params.parsedDoorType(), "entrance door positioned on the ");
   }
 
   private static String buildWindowDescription(ShedParameters params) {

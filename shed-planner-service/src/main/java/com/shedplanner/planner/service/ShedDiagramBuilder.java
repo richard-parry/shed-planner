@@ -3,6 +3,7 @@ package com.shedplanner.planner.service;
 import java.util.Locale;
 
 /** Generates compact, parameterized SVG schematics with blueprint dimensions for each stage. */
+@SuppressWarnings({"PMD.GodClass", "PMD.TooManyMethods"})
 public final class ShedDiagramBuilder {
 
   private static final int MAX_DIAGRAM_JOISTS = 12;
@@ -20,12 +21,14 @@ public final class ShedDiagramBuilder {
   private static final String SVG_CLOSE = "</svg>";
   private static final String PRIMARY_COLOR = "#1a202c";
   private static final String SECONDARY_COLOR = "#4a5568";
+  private static final String BROWN_STROKE = "#5a3e1b";
   private static final String DIM_COLOR = "#2d3748";
   private static final String PRIMARY_FONT = "8.5";
   private static final String LINE_X1 = "<line x1='";
   private static final String RECT_X = "<rect x='";
   private static final String MM_OPEN_PAREN = "mm (";
   private static final String TEXT_X = "<text x='";
+  private static final String TEXT_CLOSE = "</text>";
   private static final String Y_ATTR = "' y='";
   private static final String CENTRES_SUFFIX = ") centres";
   private static final String OVERHANG_PREFIX = "300mm (1ft) overhang | Pitch ";
@@ -214,7 +217,7 @@ public final class ShedDiagramBuilder {
           .append(x)
           .append("' y2='102' stroke='#8b5a2b' stroke-width='1.5'/>");
     }
-    appendWallOpenings(svg, spec);
+    appendWallOpenings(svg, spec, params);
     appendDim(
         svg,
         46,
@@ -289,96 +292,150 @@ public final class ShedDiagramBuilder {
     return svg.toString();
   }
 
-  private static void appendWallOpenings(StringBuilder svg, WallFrameSpec spec) {
+  private static void appendWallOpenings(
+      StringBuilder svg, WallFrameSpec spec, ShedParameters params) {
     if (spec.doorSlot() != WallFrameSpec.DoorSlot.NONE) {
-      if (spec.doubleDoor()) {
-        int doorX =
-            switch (spec.doorSlot()) {
-              case LEFT -> 56;
-              case RIGHT -> 160;
-              default -> 108;
-            };
-        int doorCenterX = doorX + 32;
-        svg.append(RECT_X)
-            .append(doorX)
-            .append(
-                "' y='46' width='64' height='56' fill='#ffffff' stroke='#5a3e1b' stroke-width='2'/>")
-            .append(LINE_X1)
-            .append(doorX - 3)
-            .append("' y1='44' x2='")
-            .append(doorX + 67)
-            .append("' y2='44' stroke='#5a3e1b' stroke-width='3.5'/>")
-            .append(LINE_X1)
-            .append(doorCenterX)
-            .append("' y1='46' x2='")
-            .append(doorCenterX)
-            .append(
-                "' y2='102' stroke='#8b5a2b' stroke-dasharray='3,2' stroke-width='1'/>" + TEXT_X)
-            .append(doorCenterX)
-            .append(
-                "' y='66' text-anchor='middle' font-size='5.8' fill='#5a3e1b'>DOUBLE DOOR</text>"
-                    + TEXT_X)
-            .append(doorCenterX)
-            .append(
-                "' y='76' text-anchor='middle' font-size='5.5' fill='#2d3748'>1.5x1.9m</text>"
-                    + TEXT_X)
-            .append(doorCenterX)
-            .append(
-                "' y='85' text-anchor='middle' font-size='4.8' fill='#4a5568'>4ft 11in x 6ft"
-                    + " 3in</text>");
-      } else {
-        int doorX =
-            switch (spec.doorSlot()) {
-              case LEFT -> 60;
-              case RIGHT -> 178;
-              default -> 119;
-            };
-        int doorCenterX = doorX + 21;
-        svg.append(RECT_X)
-            .append(doorX)
-            .append(
-                "' y='46' width='42' height='56' fill='#ffffff' stroke='#5a3e1b' stroke-width='2'/>")
-            .append(LINE_X1)
-            .append(doorX - 3)
-            .append("' y1='44' x2='")
-            .append(doorX + 45)
-            .append("' y2='44' stroke='#5a3e1b' stroke-width='2.5'/>" + TEXT_X)
-            .append(doorCenterX)
-            .append(
-                "' y='66' text-anchor='middle' font-size='6.5' fill='#5a3e1b'>DOOR</text>" + TEXT_X)
-            .append(doorCenterX)
-            .append(
-                "' y='76' text-anchor='middle' font-size='5.5' fill='#2d3748'>0.85x1.9m</text>"
-                    + TEXT_X)
-            .append(doorCenterX)
-            .append(
-                "' y='85' text-anchor='middle' font-size='5' fill='#4a5568'>2ft 9in x 6ft"
-                    + " 3in</text>");
-      }
+      appendWallDoorOpening(svg, spec, params.parsedDoorType());
     }
+    appendWallWindowOpenings(svg, spec, params.openingsConfig().windowType());
+  }
+
+  private static void appendWallDoorOpening(
+      StringBuilder svg, WallFrameSpec spec, ShedDoorType doorType) {
+    boolean wide = spec.doubleDoor();
+    int doorX = resolveWallDoorX(spec.doorSlot(), wide);
+    int doorW = wide ? 64 : 42;
+    int doorCenterX = doorX + doorW / 2;
+    String doorTitle = doorFrameLabel(doorType, wide);
+    String doorMetric = doorFrameMetric(doorType, wide);
+    String doorImperial = doorFrameImperial(doorType, wide);
+    String doorStroke = doorType.isUpvc() ? SECONDARY_COLOR : BROWN_STROKE;
+    String doorFill = doorType.isUpvc() ? "#f7fafc" : "#ffffff";
+    svg.append(RECT_X)
+        .append(doorX)
+        .append("' y='46' width='")
+        .append(doorW)
+        .append("' height='56' fill='")
+        .append(doorFill)
+        .append("' stroke='")
+        .append(doorStroke)
+        .append("' stroke-width='2'/>")
+        .append(LINE_X1)
+        .append(doorX - 3)
+        .append("' y1='44' x2='")
+        .append(doorX + doorW + 3)
+        .append("' y2='44' stroke='")
+        .append(BROWN_STROKE)
+        .append("' stroke-width='")
+        .append(wide ? "3.5" : "2.5")
+        .append("'/>");
+    if (wide) {
+      svg.append(LINE_X1)
+          .append(doorCenterX)
+          .append("' y1='46' x2='")
+          .append(doorCenterX)
+          .append("' y2='102' stroke='#8b5a2b' stroke-dasharray='3,2' stroke-width='1'/>");
+    }
+    appendSvgLabel(svg, doorCenterX, 66, wide ? "5.8" : "6.5", doorStroke, doorTitle);
+    appendSvgLabel(svg, doorCenterX, 76, "5.5", DIM_COLOR, doorMetric);
+    appendSvgLabel(svg, doorCenterX, 85, wide ? "4.8" : "5", SECONDARY_COLOR, doorImperial);
+  }
+
+  private static int resolveWallDoorX(WallFrameSpec.DoorSlot slot, boolean wide) {
+    return switch (slot) {
+      case LEFT -> wide ? 56 : 60;
+      case RIGHT -> wide ? 160 : 178;
+      default -> wide ? 108 : 119;
+    };
+  }
+
+  private static String doorFrameLabel(ShedDoorType doorType, boolean wide) {
+    if (!wide) {
+      return doorType.isUpvc() ? "uPVC DOOR" : "DOOR";
+    }
+    if (doorType.isFullOpeningBiFold()) {
+      return "uPVC BI-FOLD";
+    }
+    if (doorType == ShedDoorType.FRENCH_UPVC) {
+      return "uPVC FRENCH";
+    }
+    return doorType == ShedDoorType.FRENCH_TIMBER ? "FRENCH DOORS" : "DOUBLE DOOR";
+  }
+
+  private static String doorFrameMetric(ShedDoorType doorType, boolean wide) {
+    if (doorType.isPreHungUnit()) {
+      return String.format(
+          Locale.ROOT,
+          "%.2fx%.2fm",
+          doorType.roughWidthMm() / 1000.0,
+          doorType.roughHeightMm() / 1000.0);
+    }
+    return wide ? "1.5x1.9m" : "0.85x1.9m";
+  }
+
+  private static String doorFrameImperial(ShedDoorType doorType, boolean wide) {
+    if (doorType.isPreHungUnit()) {
+      return UnitFormatSupport.formatFeetInches(doorType.roughWidthMm() / 1000.0)
+          + " x "
+          + UnitFormatSupport.formatFeetInches(doorType.roughHeightMm() / 1000.0);
+    }
+    return wide ? "4ft 11in x 6ft 3in" : "2ft 9in x 6ft 3in";
+  }
+
+  private static void appendWallWindowOpenings(
+      StringBuilder svg, WallFrameSpec spec, ShedWindowType winType) {
+    String winStroke = winType.isUpvc() ? "#f7fafc" : BROWN_STROKE;
+    String winLineStroke = winType.isUpvc() ? SECONDARY_COLOR : BROWN_STROKE;
+    String winMetric = winType.isUpvc() ? "0.62x0.62m" : "0.6x0.6m";
+    String winSubLabel = winType.isUpvc() ? "uPVC (+20mm)" : "2ft x 2ft";
     for (int winX : spec.windowXs()) {
       int winCenterX = winX + 18;
       svg.append(RECT_X)
           .append(winX)
-          .append(
-              "' y='52' width='36' height='24' fill='#cfe8f7' stroke='#5a3e1b' stroke-width='1.5'/>")
-          .append(LINE_X1)
+          .append("' y='52' width='36' height='24' fill='#cfe8f7' stroke='")
+          .append(winStroke)
+          .append("' stroke-width='")
+          .append(winType.isUpvc() ? "2.0" : "1.5")
+          .append("'/>");
+      if (winType.isUpvc()) {
+        svg.append(RECT_X)
+            .append(winX)
+            .append("' y='52' width='36' height='24' fill='none' stroke='")
+            .append(SECONDARY_COLOR)
+            .append("' stroke-width='0.8'/>");
+      }
+      svg.append(LINE_X1)
           .append(winCenterX)
           .append("' y1='52' x2='")
           .append(winCenterX)
-          .append("' y2='76' stroke='#5a3e1b' stroke-width='1'/>")
+          .append("' y2='76' stroke='")
+          .append(winLineStroke)
+          .append("' stroke-width='1'/>")
           .append(LINE_X1)
           .append(winX)
           .append("' y1='64' x2='")
           .append(winX + 36)
-          .append("' y2='64' stroke='#5a3e1b' stroke-width='1'/>" + TEXT_X)
-          .append(winCenterX)
-          .append(
-              "' y='83' text-anchor='middle' font-size='5.5' fill='#2d3748'>0.6x0.6m</text>"
-                  + TEXT_X)
-          .append(winCenterX)
-          .append("' y='90' text-anchor='middle' font-size='5' fill='#4a5568'>2ft x 2ft</text>");
+          .append("' y2='64' stroke='")
+          .append(winLineStroke)
+          .append("' stroke-width='1'/>");
+      appendSvgLabel(svg, winCenterX, 83, "5.5", DIM_COLOR, winMetric);
+      appendSvgLabel(svg, winCenterX, 90, "5", SECONDARY_COLOR, winSubLabel);
     }
+  }
+
+  private static void appendSvgLabel(
+      StringBuilder svg, int x, int y, String fontSize, String fill, String label) {
+    svg.append(TEXT_X)
+        .append(x)
+        .append(Y_ATTR)
+        .append(y)
+        .append("' text-anchor='middle' font-size='")
+        .append(fontSize)
+        .append("' fill='")
+        .append(fill)
+        .append("'>")
+        .append(UnitFormatSupport.escapeSvgText(label))
+        .append(TEXT_CLOSE);
   }
 
   public static String buildRoofProfileSvg(ShedParameters params, ShedCalculationResult calc) {
@@ -485,14 +542,14 @@ public final class ShedDiagramBuilder {
         .append(
             UnitFormatSupport.escapeSvgText(
                 UnitFormatSupport.formatTimberDual(calc.wallStudSection())))
-        .append("</text><text x='126' y='62' font-size='8.5' fill='#2d3748'>")
+        .append(TEXT_CLOSE + "<text x='126' y='62' font-size='8.5' fill='#2d3748'>")
         .append(UnitFormatSupport.escapeSvgText(UnitFormatSupport.formatThicknessDual(9)))
         .append(
             " OSB3 Sheathing</text>"
                 + "<text x='126' y='78' font-size='8.5' fill='#2d3748'>Breather Membrane</text>"
                 + "<text x='126' y='94' font-size='8.5' fill='#2d3748'>")
         .append(UnitFormatSupport.escapeSvgText(params.cladding()))
-        .append("</text>");
+        .append(TEXT_CLOSE);
     appendDim(
         svg,
         42,
@@ -619,7 +676,7 @@ public final class ShedDiagramBuilder {
           .append(my)
           .append(")'>");
     }
-    svg.append(UnitFormatSupport.escapeSvgText(label)).append("</text>");
+    svg.append(UnitFormatSupport.escapeSvgText(label)).append(TEXT_CLOSE);
   }
 
   private static String text(int y, String fontSize, String fill, String content) {
@@ -633,6 +690,6 @@ public final class ShedDiagramBuilder {
         + fill
         + "'>"
         + content
-        + "</text>";
+        + TEXT_CLOSE;
   }
 }

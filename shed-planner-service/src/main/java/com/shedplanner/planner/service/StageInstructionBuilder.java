@@ -8,6 +8,7 @@ import java.util.Locale;
  * Formats detailed, readable DIY build instructions for each stage using structured sections
  * ({@code Overview:}, {@code Step-by-Step Guide:}, and {@code Design & Material Notes:}).
  */
+@SuppressWarnings("PMD.TooManyMethods")
 final class StageInstructionBuilder {
 
   private static final String OVERVIEW_HEADING = "Overview:%n";
@@ -185,52 +186,98 @@ final class StageInstructionBuilder {
 
   static String buildCladdingInstructions(ShedParameters params, ShedCalculationResult calc) {
     String lowerCladding = params.cladding().toLowerCase(Locale.ROOT);
+    boolean vertical = params.isVerticalCladding();
     String wasteLabel = lowerCladding.contains("feather") ? "15%" : "10%";
     String windowMembraneNote =
         params.includeWindows()
             ? " and window reveals, fitting drip flashings above window heads"
             : "";
-    String windowSealNote =
-        params.includeWindows()
-            ? ", window trim, and exterior silicone sealant around window frames"
-            : "";
-    String finishNote =
-        params.finishSpec().requiresCoatingTins()
-            ? String.format(
-                Locale.ROOT,
-                "%n- Exterior coating: apply 2 coats of %s (%s) — %d x 2.5L tin(s) included.",
-                params.finishSpec().finishColour(),
-                params.finishSpec().finishType(),
-                calc.finishCoatingTins())
-            : "";
+    String windowSealNote = buildWindowSealNote(params);
+    String battenStep = buildCladdingBattenStep(vertical);
+    String orientationTag = buildCladdingOrientationTag(params, vertical);
+    String orientationNote = buildCladdingOrientationNote(params, vertical);
+    String finishNote = buildExteriorFinishNote(params, calc);
     return String.format(
         Locale.ROOT,
         OVERVIEW_HEADING
-            + "Protect the 9mm OSB3 sheathing with a breathable weather barrier and finish the exterior "
-            + "in %s cladding across %.2f m2 of net wall and gable area."
+            + "Protect the 9mm OSB3 sheathing with a breathable weather barrier and finish the"
+            + " exterior in %s cladding%s across %.2f m2 of net wall and gable area."
             + STEPS_HEADING
-            + "1. Staple %d roll(s) of breathable wall membrane horizontally starting at the bottom edge. "
-            + "Overlap upper courses over lower by at least 150mm so rain sheds outward, and wrap cleanly "
-            + "into the door reveal%s.%n"
-            + "2. Fix vertical treated battens (approx. 25x38mm) aligned over each wall stud to form a "
-            + "ventilated drainage cavity, and staple insect mesh along the bottom gap.%n"
+            + "1. Staple %d roll(s) of breathable wall membrane horizontally starting at the bottom"
+            + " edge. Overlap upper courses over lower by at least 150mm so rain sheds outward, and"
+            + " wrap cleanly into the door reveal%s.%n"
+            + "%s%n"
             + STEP_THREE_LINE
-            + "4. Fasten timber cladding with %d pack(s) of stainless annular ring nails to prevent "
-            + "corrosion staining, then fit corner trim strips, door architrave%s neatly."
+            + "4. Fasten timber cladding with %d pack(s) of stainless annular ring nails to prevent"
+            + " corrosion staining, then fit corner trim strips, door architrave%s neatly."
             + NOTES_HEADING
-            + "- Cladding allowance: %.2f m2 net wall/gable area plus %s cutting/overlap waste = %d m2 ordered.%n"
-            + "- Maintain a minimum 150mm clearance between bottom cladding edge and surrounding soil.%s",
+            + "- Cladding allowance: %.2f m2 net wall/gable area plus %s cutting/overlap waste ="
+            + " %d m2 ordered.%n"
+            + "- Maintain a minimum 150mm clearance between bottom cladding edge and surrounding"
+            + " soil.%s%s",
         params.cladding(),
+        orientationTag,
         calc.netWallAreaM2(),
         calc.breatherMembraneRolls(),
         windowMembraneNote,
-        claddingInstallStep(lowerCladding),
+        battenStep,
+        claddingInstallStep(lowerCladding, vertical),
         calc.claddingNailPacks(),
         windowSealNote,
         calc.netWallAreaM2(),
         wasteLabel,
         calc.claddingAreaM2(),
+        orientationNote,
         finishNote);
+  }
+
+  private static String buildWindowSealNote(ShedParameters params) {
+    if (!params.includeWindows()) {
+      return "";
+    }
+    return params.openingsConfig().windowType().isUpvc()
+        ? ", uPVC trims, and low-modulus neutral-cure silicone around uPVC window frames"
+        : ", window trim, and exterior silicone sealant around window frames";
+  }
+
+  private static String buildCladdingBattenStep(boolean vertical) {
+    return vertical
+        ? "2. Counter-batten for vertical cladding: fix vertical treated battens (25x38mm) over"
+            + " each wall stud FIRST to form a ventilated drainage cavity (with insect mesh"
+            + " along the bottom), THEN fix horizontal treated fixing battens (25x38mm) at"
+            + " 400–600mm vertical centres to carry the vertical boards."
+        : "2. Fix vertical treated battens (approx. 25x38mm) aligned over each wall stud to"
+            + " form a ventilated drainage cavity, and staple insect mesh along the bottom gap.";
+  }
+
+  private static String buildCladdingOrientationTag(ShedParameters params, boolean vertical) {
+    if (!params.supportsCladdingOrientation()) {
+      return "";
+    }
+    return vertical ? " (vertical)" : " (horizontal)";
+  }
+
+  private static String buildCladdingOrientationNote(ShedParameters params, boolean vertical) {
+    if (!params.supportsCladdingOrientation()) {
+      return "";
+    }
+    return String.format(
+        Locale.ROOT,
+        "%n- Cladding orientation: %s%s.",
+        vertical ? "Vertical" : "Horizontal",
+        vertical ? " (counter-battened; bevel bottom board ends 15–30 deg to shed drips)" : "");
+  }
+
+  private static String buildExteriorFinishNote(ShedParameters params, ShedCalculationResult calc) {
+    if (!params.finishSpec().requiresCoatingTins()) {
+      return "";
+    }
+    return String.format(
+        Locale.ROOT,
+        "%n- Exterior coating: apply 2 coats of %s (%s) — %d x 2.5L tin(s) included.",
+        params.finishSpec().finishColour(),
+        params.finishSpec().finishType(),
+        calc.finishCoatingTins());
   }
 
   private static String buildQuickJackFoundationInstructions(
@@ -310,7 +357,7 @@ final class StageInstructionBuilder {
         + "tightly together, tapping level with a rubber mallet.";
   }
 
-  private static String claddingInstallStep(String lowerCladding) {
+  private static String claddingInstallStep(String lowerCladding, boolean vertical) {
     if (lowerCladding.contains("feather")) {
       return "Fit feather edge boards horizontally with the thick edge down, overlapping each course "
           + "by approx. 25mm, and nail just above the overlap so boards can move without splitting.";
@@ -323,7 +370,22 @@ final class StageInstructionBuilder {
       return "Install vertical box-profile metal cladding sheets with one-corrugation side laps "
           + "using EPDM-washer screws into horizontal rails, and fit drip flashings above openings.";
     }
-    return "Fix tongue-and-groove shiplap boards horizontally with tongues facing upward so rainwater "
-        + "sheds away from the joint, verifying level every 4-5 courses.";
+    if (lowerCladding.contains("shiplap")) {
+      if (vertical) {
+        return "Fit shiplap boards vertically onto horizontal counter-battens, facing the rebate"
+            + " away from the prevailing wind, checking plumb every 3–4 boards, bevel-cutting"
+            + " bottom ends 15–30 deg for drip shedding, and sealing all cut ends.";
+      }
+      return "Fit shiplap weatherboards horizontally with the tongue facing upward and the scalloped"
+          + " weather-drip rebate facing downward/outward so rainwater sheds cleanly, checking"
+          + " level every 4–5 courses.";
+    }
+    if (vertical) {
+      return "Fit tongue-and-groove boards vertically onto horizontal counter-battens, facing the"
+          + " groove edge away from the prevailing wind, checking plumb every 3–4 boards,"
+          + " bevel-cutting bottom ends 15–30 deg for drip shedding, and sealing all cut ends.";
+    }
+    return "Fix tongue-and-groove boards horizontally with tongues facing upward so rainwater sheds"
+        + " away from the joint, verifying level every 4–5 courses.";
   }
 }

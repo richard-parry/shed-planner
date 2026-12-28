@@ -76,6 +76,8 @@ response:
         flatRoof: false
         slopeAlongLength: false
         gambrel: false
+        includeRoofTrim: false
+        includeGuttering: false
       base:
         baseMaterial: Paving Slabs
         solidBase: true
@@ -99,6 +101,7 @@ response:
         claddingHex: "#d6ab7c"
         roofHex: "#3f4a56"
         trimHex: "#8d5b34"
+        claddingOrientation: Horizontal
       openings:
         - id: D1
           kind: DOOR

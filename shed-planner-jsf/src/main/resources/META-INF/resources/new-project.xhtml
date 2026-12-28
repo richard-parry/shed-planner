@@ -716,7 +716,7 @@
                                                                itemLabel="#{clad}" itemValue="#{clad}"/>
                                                 <f:ajax event="change" execute="@form"
                                                         listener="#{projectWizardBean.onDesignChanged}"
-                                                        render=":createProjectForm:livePreviewWorkspace"
+                                                        render=":createProjectForm:claddingOrientationPanel :createProjectForm:livePreviewWorkspace"
                                                         onevent="window.shedWizardOnAjax"/>
                                             </h:selectOneMenu>
                                         </div>
@@ -732,6 +732,43 @@
                                                         onevent="window.shedWizardOnAjax"/>
                                             </h:selectOneMenu>
                                         </div>
+                                    </div>
+                                    <h:panelGroup id="claddingOrientationPanel" layout="block">
+                                        <h:panelGroup layout="block" styleClass="field"
+                                                      rendered="#{createProjectBean.claddingOrientationApplicable}">
+                                            <h:outputLabel for="claddingOrientation" value="Cladding Orientation"/>
+                                            <h:selectOneMenu id="claddingOrientation"
+                                                             value="#{materialsFinishForm.claddingOrientation}">
+                                                <f:selectItems value="#{materialsFinishForm.claddingOrientationOptions}"
+                                                               var="orient" itemLabel="#{orient}" itemValue="#{orient}"/>
+                                                <f:ajax event="change" execute="@form"
+                                                        listener="#{projectWizardBean.onDesignChanged}"
+                                                        render=":createProjectForm:livePreviewWorkspace"
+                                                        onevent="window.shedWizardOnAjax"/>
+                                            </h:selectOneMenu>
+                                        </h:panelGroup>
+                                    </h:panelGroup>
+                                    <div class="planning-checkbox-stack">
+                                        <label class="checkbox-option" for="createProjectForm:includeRoofTrim">
+                                            <h:selectBooleanCheckbox id="includeRoofTrim"
+                                                                     value="#{materialsFinishForm.includeRoofTrim}">
+                                                <f:ajax event="change" execute="@form"
+                                                        listener="#{projectWizardBean.onDesignChanged}"
+                                                        render=":createProjectForm:livePreviewWorkspace"
+                                                        onevent="window.shedWizardOnAjax"/>
+                                            </h:selectBooleanCheckbox>
+                                            <span>Include Roof Trim (Fascias, Bargeboards &amp; Drip/Verge Trims)</span>
+                                        </label>
+                                        <label class="checkbox-option" for="createProjectForm:includeGuttering">
+                                            <h:selectBooleanCheckbox id="includeGuttering"
+                                                                     value="#{materialsFinishForm.includeGuttering}">
+                                                <f:ajax event="change" execute="@form"
+                                                        listener="#{projectWizardBean.onDesignChanged}"
+                                                        render=":createProjectForm:livePreviewWorkspace"
+                                                        onevent="window.shedWizardOnAjax"/>
+                                            </h:selectBooleanCheckbox>
+                                            <span>Include Guttering &amp; Downpipe Installation</span>
+                                        </label>
                                     </div>
                                 </div>
 

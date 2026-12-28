@@ -23,6 +23,26 @@ suppliers:
     category: CONSUMABLE
     website: https://www.toolstation.com
     notes: Damp proof course, roofing adhesives, clout nails, and sealants
+  - name: Roofing Megastore
+    category: BUILDING_MATERIAL
+    website: https://www.roofingmegastore.co.uk/
+    notes: UK specialist supplier for corrugated bitumen, polycarbonate, fibre cement roofing sheets, EPDM, roof trim, and guttering
+  - name: Ruby UK
+    category: BUILDING_MATERIAL
+    website: https://www.ruby-group.co.uk/collections/ruby-uk-building-supplies-1
+    notes: UK treated timber, shiplap & feather edge cladding, fencing, and shed building supplies
+  - name: eDecks
+    category: BUILDING_MATERIAL
+    website: https://www.edecks.co.uk/home
+    notes: UK online timber merchant for C24 carcassing, treated timber cladding, decking, and sheet materials
+  - name: Decking Delivery
+    category: BUILDING_MATERIAL
+    website: https://deckingdelivery.com/
+    notes: UK direct timber delivery for treated joists, sleepers, cladding boards, and bearers
+  - name: Materials Market
+    category: BUILDING_MATERIAL
+    website: https://materialsmarket.com/
+    notes: Online UK building materials marketplace for timber, OSB, roofing, insulation, and aggregates
 
 materials:
   - materialKey: concrete_mix
@@ -200,11 +220,17 @@ materials:
     unitCost: "22.00"
     supplierName: Jewson
   - materialKey: cladding_tongue_groove
-    displayName: Tongue & Groove Shiplap Cladding (120x19mm)
+    displayName: Tongue & Groove Cladding (120x19mm)
     category: BUILDING_MATERIAL
     unit: m2
     unitCost: "28.00"
     supplierName: Jewson
+  - materialKey: cladding_shiplap
+    displayName: Shiplap Weatherboard Cladding (120x19mm)
+    category: BUILDING_MATERIAL
+    unit: m2
+    unitCost: "29.50"
+    supplierName: Ruby UK
   - materialKey: cladding_log
     displayName: Loglap Interlocking Cladding (125x22mm)
     category: BUILDING_MATERIAL
@@ -247,6 +273,54 @@ materials:
     unit: tins
     unitCost: "45.00"
     supplierName: Jewson
+  - materialKey: roofing_bitumen_sheets
+    displayName: Corrugated Bitumen Roofing Sheet (2000x950mm)
+    category: BUILDING_MATERIAL
+    unit: sheets
+    unitCost: "16.50"
+    supplierName: Roofing Megastore
+  - materialKey: roofing_polycarbonate_sheets
+    displayName: Corrugated Polycarbonate Roofing Sheet (2400x950mm, UV Protected)
+    category: BUILDING_MATERIAL
+    unit: sheets
+    unitCost: "28.00"
+    supplierName: Roofing Megastore
+  - materialKey: roofing_fibre_cement_sheets
+    displayName: Fibre Cement Corrugated Roofing Sheet (Profile 6, 2440x1086mm)
+    category: BUILDING_MATERIAL
+    unit: sheets
+    unitCost: "34.00"
+    supplierName: Roofing Megastore
+  - materialKey: roof_fascia_bargeboard
+    displayName: 22x150mm Treated Fascia & Bargeboard Timber (2.4m lengths)
+    category: BUILDING_MATERIAL
+    unit: lengths
+    unitCost: "11.50"
+    supplierName: Ruby UK
+  - materialKey: roof_edge_drip_trim
+    displayName: uPVC / Metal Roof Drip & Verge Edge Trim (2.5m lengths)
+    category: BUILDING_MATERIAL
+    unit: lengths
+    unitCost: "14.50"
+    supplierName: Roofing Megastore
+  - materialKey: roof_gutter_length
+    displayName: 76mm Half-Round uPVC Shed Guttering (2.0m lengths)
+    category: BUILDING_MATERIAL
+    unit: lengths
+    unitCost: "9.50"
+    supplierName: Roofing Megastore
+  - materialKey: roof_gutter_brackets
+    displayName: uPVC Gutter Fascia Brackets & Unions (Pack of 6)
+    category: CONSUMABLE
+    unit: packs
+    unitCost: "8.50"
+    supplierName: Roofing Megastore
+  - materialKey: roof_downpipe_kit
+    displayName: 68mm uPVC Downpipe, Running Outlet, Stop-Ends & Shoe Kit
+    category: BUILDING_MATERIAL
+    unit: kits
+    unitCost: "24.00"
+    supplierName: Roofing Megastore
   - materialKey: shed_window_600
     displayName: 600x600mm Glazed Shed Window Unit
     category: BUILDING_MATERIAL
@@ -265,6 +339,54 @@ materials:
     unit: units
     unitCost: "28.00"
     supplierName: Jewson
+  - materialKey: shed_window_upvc_fixed
+    displayName: 600x600mm Pre-Hung uPVC Fixed Window (Double Glazed)
+    category: BUILDING_MATERIAL
+    unit: units
+    unitCost: "95.00"
+    supplierName: Materials Market
+  - materialKey: shed_window_upvc_opening
+    displayName: 600x600mm Pre-Hung uPVC Opening Casement Window (Double Glazed)
+    category: BUILDING_MATERIAL
+    unit: units
+    unitCost: "135.00"
+    supplierName: Materials Market
+  - materialKey: upvc_door_single
+    displayName: 900x1930mm Pre-Hung uPVC Single Door (Double Glazed, Multi-Point Lock)
+    category: BUILDING_MATERIAL
+    unit: units
+    unitCost: "345.00"
+    supplierName: Materials Market
+  - materialKey: french_doors_timber
+    displayName: 1480x1930mm Pre-Hung Glazed Timber Double French Doors
+    category: BUILDING_MATERIAL
+    unit: units
+    unitCost: "420.00"
+    supplierName: eDecks
+  - materialKey: upvc_french_doors
+    displayName: 1500x1930mm Pre-Hung uPVC Double French Doors (Double Glazed)
+    category: BUILDING_MATERIAL
+    unit: units
+    unitCost: "595.00"
+    supplierName: Materials Market
+  - materialKey: upvc_bifold_doors_2400
+    displayName: 2400x1930mm 3-Panel uPVC Bi-Fold Fully Opening Doors
+    category: BUILDING_MATERIAL
+    unit: units
+    unitCost: "1195.00"
+    supplierName: Materials Market
+  - materialKey: upvc_bifold_doors_3000
+    displayName: 3000x1930mm 4-Panel uPVC Bi-Fold Fully Opening Doors
+    category: BUILDING_MATERIAL
+    unit: units
+    unitCost: "1495.00"
+    supplierName: Materials Market
+  - materialKey: upvc_frame_fixings_kit
+    displayName: uPVC Frame Fixings, Glazing Packers, Low-Expansion Foam & Silicone Kit
+    category: CONSUMABLE
+    unit: kits
+    unitCost: "32.00"
+    supplierName: Screwfix
   - materialKey: door_hardware_double
     displayName: Double Door Hardware Kit (6x T-Hinges, Shoot Bolts & Cover Strip)
     category: CONSUMABLE

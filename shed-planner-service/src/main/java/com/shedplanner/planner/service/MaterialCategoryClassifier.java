@@ -49,7 +49,15 @@ final class MaterialCategoryClassifier {
           "roof coating",
           "epdm",
           "bitumen",
-          "shingle");
+          "shingle",
+          "polycarbonate",
+          "fibre cement",
+          "fascia",
+          "bargeboard",
+          "gutter",
+          "downpipe",
+          "drip",
+          "verge");
 
   private static final List<String> CLADDING_KEYWORDS =
       List.of("cladding", "shiplap", "loglap", "feather edge", "breathable", "breather");

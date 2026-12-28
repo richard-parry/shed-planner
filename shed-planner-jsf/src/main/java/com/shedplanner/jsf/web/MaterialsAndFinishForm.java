@@ -21,18 +21,26 @@ public class MaterialsAndFinishForm {
   static final String KEY_INTERNAL_LINING = "internal_lining";
   static final String KEY_EXTERIOR_FINISH = "exterior_finish";
   static final String KEY_FINISH_COLOUR = "finish_colour";
+  static final String KEY_CLADDING_ORIENTATION = "cladding_orientation";
+  static final String KEY_INCLUDE_ROOF_TRIM = "include_roof_trim";
+  static final String KEY_INCLUDE_GUTTERING = "include_guttering";
 
   static final String SCOPE_NONE = "None";
   static final String DEFAULT_THICKNESS = "50mm";
   static final String LINING_NONE = "None";
   static final String FINISH_CLEAR = "Clear Preservative";
   static final String COLOUR_NATURAL = "Natural";
+  static final String ORIENTATION_HORIZONTAL = "Horizontal";
+  static final String ORIENTATION_VERTICAL = "Vertical";
 
   private String insulationScope = SCOPE_NONE;
   private String insulationThickness = DEFAULT_THICKNESS;
   private String internalLining = LINING_NONE;
   private String exteriorFinish = FINISH_CLEAR;
   private String finishColour = COLOUR_NATURAL;
+  private String claddingOrientation = ORIENTATION_HORIZONTAL;
+  private boolean includeRoofTrim;
+  private boolean includeGuttering;
 
   public boolean isInsulationEnabled() {
     return insulationScope != null
@@ -72,9 +80,27 @@ public class MaterialsAndFinishForm {
     return ShedFormOptions.options().finishColours();
   }
 
+  public List<String> getCladdingOrientationOptions() {
+    return ShedFormOptions.options().claddingOrientations();
+  }
+
   void appendTo(List<ProjectParameterDto> parameters) {
+    appendTo(parameters, false);
+  }
+
+  void appendTo(List<ProjectParameterDto> parameters, boolean orientationApplicable) {
     appendInsulation(parameters);
     appendFinish(parameters);
+    if (orientationApplicable
+        && DoorOptionSupport.equalsAsciiIgnoreCase(ORIENTATION_VERTICAL, claddingOrientation)) {
+      parameters.add(new ProjectParameterDto(KEY_CLADDING_ORIENTATION, ORIENTATION_VERTICAL, ""));
+    }
+    if (includeRoofTrim) {
+      parameters.add(new ProjectParameterDto(KEY_INCLUDE_ROOF_TRIM, "true", ""));
+    }
+    if (includeGuttering) {
+      parameters.add(new ProjectParameterDto(KEY_INCLUDE_GUTTERING, "true", ""));
+    }
   }
 
   private void appendInsulation(List<ProjectParameterDto> parameters) {
@@ -119,5 +145,20 @@ public class MaterialsAndFinishForm {
     exteriorFinish = finish.isBlank() ? FINISH_CLEAR : finish;
     String colour = values.getOrDefault(KEY_FINISH_COLOUR, "");
     finishColour = colour.isBlank() ? COLOUR_NATURAL : colour;
+    String orientation = values.getOrDefault(KEY_CLADDING_ORIENTATION, "");
+    claddingOrientation =
+        DoorOptionSupport.equalsAsciiIgnoreCase(ORIENTATION_VERTICAL, orientation)
+            ? ORIENTATION_VERTICAL
+            : ORIENTATION_HORIZONTAL;
+    includeRoofTrim = parseBool(values.get(KEY_INCLUDE_ROOF_TRIM));
+    includeGuttering = parseBool(values.get(KEY_INCLUDE_GUTTERING));
+  }
+
+  private static boolean parseBool(String raw) {
+    if (raw == null || raw.isBlank()) {
+      return false;
+    }
+    String lower = DoorOptionSupport.toAsciiLower(raw);
+    return "true".equals(lower) || "yes".equals(lower) || "1".equals(lower);
   }
 }

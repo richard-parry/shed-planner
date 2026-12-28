@@ -39,7 +39,9 @@ final class Shed3dGeometryBuilder {
             calc.wallHeightSpec().monoPitch(),
             params.isFlatRoof(),
             params.isFlatRoofAlongLength(),
-            gambrel);
+            gambrel,
+            params.includeRoofTrim(),
+            params.includeGuttering());
     Base3d base =
         new Base3d(
             params.baseMaterial(),
@@ -65,7 +67,8 @@ final class Shed3dGeometryBuilder {
             finish.finishColour(),
             finish.resolveCladdingHex(params.cladding()),
             finish.resolveRoofHex(params.roofingMaterial()),
-            finish.resolveTrimHex());
+            finish.resolveTrimHex(),
+            params.isVerticalCladding() ? "Vertical" : "Horizontal");
     List<ShedOpeningDto> openings =
         OpeningLayoutEngine.resolveOpenings(params, calc).stream()
             .map(

@@ -17,6 +17,18 @@ final class RoofPlanCalculator {
   static final double GAMBREL_LOWER_PITCH_DEG = 60.0;
   static final double GAMBREL_UPPER_PITCH_DEG = 20.0;
 
+  private static final String KEY_FIBRE_CEMENT = "roofing_fibre_cement_sheets";
+  private static final java.util.List<java.util.Map.Entry<String, String>> ROOF_COVERING_KEYS =
+      java.util.List.of(
+          java.util.Map.entry("bitumen", "roofing_bitumen_sheets"),
+          java.util.Map.entry("polycarbonate", "roofing_polycarbonate_sheets"),
+          java.util.Map.entry("fibre", KEY_FIBRE_CEMENT),
+          java.util.Map.entry("fiber", KEY_FIBRE_CEMENT),
+          java.util.Map.entry("cement", KEY_FIBRE_CEMENT),
+          java.util.Map.entry("epdm", "roofing_epdm"),
+          java.util.Map.entry("metal", "roofing_metal"),
+          java.util.Map.entry("shingle", "roofing_felt_shingles"),
+          java.util.Map.entry("liquid", "roofing_liquid"));
   private static final double STANDARD_WASTE_FACTOR = 1.10;
   private static final double OSB_SHEET_AREA_M2 = 2.44 * 1.22;
   private static final double FELT_ROLL_COVERAGE_M2 = 8.5;
@@ -24,6 +36,9 @@ final class RoofPlanCalculator {
   private static final double METAL_ROOF_WASTE_FACTOR = 1.12;
   private static final double SHINGLE_PACK_COVERAGE_M2 = 3.0;
   private static final double LIQUID_TIN_COVERAGE_M2 = 5.0;
+  private static final double BITUMEN_SHEET_COVERAGE_M2 = 1.56;
+  private static final double POLYCARBONATE_SHEET_COVERAGE_M2 = 1.90;
+  private static final double FIBRE_CEMENT_SHEET_COVERAGE_M2 = 2.20;
   private static final double GAMBREL_LOWER_RUN_RATIO = 0.25;
   private static final double GAMBREL_UPPER_RUN_RATIO = 0.75;
   private static final double RIGHT_ANGLE_DEG = 90.0;
@@ -256,23 +271,29 @@ final class RoofPlanCalculator {
 
   private static String resolveRoofCoveringKey(String roofingMaterial) {
     String lower = roofingMaterial.toLowerCase(Locale.ROOT);
-    if (lower.contains("epdm")) {
-      return "roofing_epdm";
-    }
-    if (lower.contains("metal")) {
-      return "roofing_metal";
-    }
-    if (lower.contains("shingle")) {
-      return "roofing_felt_shingles";
-    }
-    if (lower.contains("liquid")) {
-      return "roofing_liquid";
+    for (var entry : ROOF_COVERING_KEYS) {
+      if (lower.contains(entry.getKey())) {
+        return entry.getValue();
+      }
     }
     return "roofing_felt";
   }
 
   private static int computeRoofCoveringQuantity(String coveringKey, double roofAreaM2) {
     return switch (coveringKey) {
+      case "roofing_bitumen_sheets" ->
+          Math.max(
+              1, (int) Math.ceil(roofAreaM2 * METAL_ROOF_WASTE_FACTOR / BITUMEN_SHEET_COVERAGE_M2));
+      case "roofing_polycarbonate_sheets" ->
+          Math.max(
+              1,
+              (int)
+                  Math.ceil(
+                      roofAreaM2 * METAL_ROOF_WASTE_FACTOR / POLYCARBONATE_SHEET_COVERAGE_M2));
+      case KEY_FIBRE_CEMENT ->
+          Math.max(
+              1,
+              (int) Math.ceil(roofAreaM2 * STANDARD_WASTE_FACTOR / FIBRE_CEMENT_SHEET_COVERAGE_M2));
       case "roofing_epdm" -> (int) Math.ceil(roofAreaM2 * EPDM_WASTE_FACTOR);
       case "roofing_metal" -> (int) Math.ceil(roofAreaM2 * METAL_ROOF_WASTE_FACTOR);
       case "roofing_felt_shingles" ->

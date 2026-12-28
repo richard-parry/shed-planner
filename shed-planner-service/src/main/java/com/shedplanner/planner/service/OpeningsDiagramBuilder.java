@@ -15,6 +15,7 @@ import java.util.Locale;
  * Generates compact, blueprint-style SVG construction diagrams for door rough openings, ledged and
  * braced shed doors (single and double), window rough openings, and timber window frame sections.
  */
+@SuppressWarnings({"PMD.GodClass", "PMD.TooManyMethods"})
 final class OpeningsDiagramBuilder {
 
   private static final int SVG_CAPACITY = 2600;
@@ -42,32 +43,59 @@ final class OpeningsDiagramBuilder {
 
   private OpeningsDiagramBuilder() {}
 
+  static String doorDiagramTitle(ShedParameters params) {
+    ShedDoorType dt = params.parsedDoorType();
+    if (dt.isUpvc()) {
+      return "Door Opening & Pre-Hung uPVC Door Installation";
+    }
+    return dt.isPreHungUnit()
+        ? "Door Opening & Pre-Hung Door Installation"
+        : "Door Opening & Ledged Door Construction";
+  }
+
+  static String windowDiagramTitle(ShedParameters params) {
+    return params.openingsConfig().windowType().isUpvc()
+        ? "Window Opening & Pre-Hung uPVC Window Installation"
+        : "Window Opening & Timber Frame Detail";
+  }
+
   static String buildDoorConstructionSvg(ShedParameters params, ShedCalculationResult calc) {
-    boolean doubleDoor = params.isDoubleDoor();
-    boolean stableDoor = params.isStableDoor();
+    ShedDoorType dt = params.parsedDoorType();
+    boolean doubleDoor = dt.isWideOpening();
+    boolean stableDoor = dt == ShedDoorType.STABLE;
     int roughW = WallPlanCalculator.doorRoughWidthMm(params);
+    int roughH = WallPlanCalculator.doorRoughHeightMm(params);
     int headerMm = roughW + 2 * calc.wallStudSection().thicknessMm();
     StringBuilder svg = new StringBuilder(SVG_CAPACITY);
     svg.append(SVG_OPEN).append(PANEL_DIVIDER);
-    appendDoorOpeningPanel(svg, doubleDoor, roughW, headerMm);
-    appendDoorLeafPanel(svg, doubleDoor, stableDoor);
+    appendDoorOpeningPanel(svg, dt, roughW, roughH, headerMm);
+    if (dt.isPreHungUnit()) {
+      UpvcOpeningsDiagramSupport.appendPreHungDoorInstallPanel(svg, dt);
+    } else {
+      appendDoorLeafPanel(svg, doubleDoor, stableDoor);
+    }
 
-    String doorLabel = doubleDoor ? "Double" : stableDoor ? "Stable" : "Single";
     String line1 =
         String.format(
             Locale.ROOT,
-            "%s Door on %s | Opening: %dx%dmm (%s)",
-            doorLabel,
+            "%s on %s | Opening: %dx%dmm",
+            dt.label(),
             params.doorPlacement(),
             roughW,
-            WallPlanCalculator.DOOR_ROUGH_HEIGHT_MM,
-            doubleDoor ? "4ft 11in x 6ft 3in" : "2ft 9in x 6ft 3in");
+            roughH);
     String line2 =
-        String.format(
-            Locale.ROOT,
-            "Studs: %s | Header: %s | Brace UP from hinge side",
-            calc.wallStudSection().displayLabel(),
-            doubleDoor ? "2x " + headerMm + "mm" : headerMm + "mm");
+        dt.isUpvc()
+            ? String.format(
+                Locale.ROOT,
+                "Studs: %s | Header: %s | Packers + low-exp foam + toe-and-heel",
+                calc.wallStudSection().displayLabel(),
+                doubleDoor ? "2x " + headerMm + "mm" : headerMm + "mm")
+            : String.format(
+                Locale.ROOT,
+                "Studs: %s | Header: %s | %s",
+                calc.wallStudSection().displayLabel(),
+                doubleDoor ? "2x " + headerMm + "mm" : headerMm + "mm",
+                dt.isPreHungUnit() ? "Plumb frame & seal exterior" : "Brace UP from hinge side");
     svg.append(txt(170, 165, "7.8", INK_COLOR, line1))
         .append(txt(170, 177, "7", MUTED_COLOR, line2))
         .append(SVG_CLOSE);
@@ -75,29 +103,35 @@ final class OpeningsDiagramBuilder {
   }
 
   static String buildWindowFrameSvg(ShedParameters params, ShedCalculationResult calc) {
-    int winW = WallPlanCalculator.WINDOW_OPENING_WIDTH_MM;
+    ShedWindowType winType = params.openingsConfig().windowType();
+    int winW = WallPlanCalculator.windowOpeningSizeMm(params);
     int headerMm = winW + 2 * calc.wallStudSection().thicknessMm();
     StringBuilder svg = new StringBuilder(SVG_CAPACITY);
     svg.append(SVG_OPEN).append(PANEL_DIVIDER);
-    appendWindowOpeningPanel(svg, headerMm);
-    appendWindowSectionPanel(svg);
+    appendWindowOpeningPanel(svg, winW, headerMm, winType.isUpvc());
+    if (winType.isUpvc()) {
+      UpvcOpeningsDiagramSupport.appendUpvcWindowInstallPanel(svg, winType);
+    } else {
+      appendWindowSectionPanel(svg);
+    }
 
     String status =
         calc.windowCount() > 0
             ? String.format(
                 Locale.ROOT,
-                "Active: %dx 600x600mm (2ft x 2ft) on %s",
+                "Active: %dx %dx%dmm %s on %s",
                 calc.windowCount(),
+                winW,
+                winW,
+                winType.label(),
                 WallFrameSpec.describeWindowPlacement(params))
             : "Optional retrofit detail (current shed is windowless)";
+    String detail =
+        winType.isUpvc()
+            ? "Header: " + headerMm + "mm | uPVC cill + packers + low-exp foam + neutral silicone"
+            : "Header: " + headerMm + "mm | 15 deg sloped drip sill | Wrap membrane into reveal";
     svg.append(txt(170, 165, "7.8", INK_COLOR, status))
-        .append(
-            txt(
-                170,
-                177,
-                "7",
-                MUTED_COLOR,
-                "Header: " + headerMm + "mm | 15 deg sloped drip sill | Wrap membrane into reveal"))
+        .append(txt(170, 177, "7", MUTED_COLOR, detail))
         .append(SVG_CLOSE);
     return svg.toString();
   }
@@ -147,21 +181,18 @@ final class OpeningsDiagramBuilder {
   }
 
   private static void appendDoorOpeningPanel(
-      StringBuilder svg, boolean doubleDoor, int roughW, int headerMm) {
-    int openW = doubleDoor ? 64 : 44;
+      StringBuilder svg, ShedDoorType dt, int roughW, int roughH, int headerMm) {
+    boolean biFold = dt.isFullOpeningBiFold();
+    int openW = biFold ? 72 : dt.isWideOpening() ? 64 : 44;
     int openX = 85 - openW / 2;
-    svg.append(txt(85, 16, FONT_TITLE, INK_COLOR, "1. Rough Opening Frame"))
+    svg.append(txt(85, 16, FONT_TITLE, INK_COLOR, doorOpeningHeading(dt)))
         .append(GROUP_STROKE)
         .append(HEADER_COLOR)
         .append(STROKE_W_09);
     // Top/bottom plates, king studs, jack studs, header
     rect(svg, 26, 28, 118, 5, GUSSET_FILL);
     rect(svg, 26, 128, 118, 5, GUSSET_FILL);
-    rect(svg, openX - 10, 33, 5, 95, GUSSET_FILL);
-    rect(svg, openX + openW + 5, 33, 5, 95, GUSSET_FILL);
-    rect(svg, openX - 5, 50, 5, 78, TRIM_FILL);
-    rect(svg, openX + openW, 50, 5, 78, TRIM_FILL);
-    rect(svg, openX - 5, 42, openW + 10, 8, HEADER_COLOR);
+    appendDoorOpeningStuds(svg, openX, openW, biFold);
     svg.append("</g><path d='M68 33V42M102 33V42' stroke='")
         .append(TIMBER_STROKE)
         .append("' stroke-width='2.5'/><path d='M")
@@ -175,17 +206,49 @@ final class OpeningsDiagramBuilder {
         openX + openW,
         142,
         8,
-        roughW + "mm (" + (doubleDoor ? "4ft 11in" : "2ft 9in") + ")");
-    appendDimV(svg, openX - 16, 50, 128, -5, "1900mm");
-    svg.append(
-            txt(
-                85,
-                40,
-                FONT_LABEL,
-                INK_COLOR,
-                doubleDoor ? "2x " + headerMm + "mm lintel" : headerMm + "mm header"))
-        .append(txt(85, 86, FONT_LABEL, MUTED_COLOR, "Cut sole plate"))
-        .append(txt(85, 94, FONT_LABEL, MUTED_COLOR, "after raising wall"));
+        roughW + "mm (" + UnitFormatSupport.formatFeetInches(roughW / 1000.0) + ")");
+    appendDimV(svg, biFold ? openX - 21 : openX - 16, 50, 128, -5, roughH + "mm");
+    String headerLabel =
+        dt.isWideOpening() ? "2x " + headerMm + "mm lintel" : headerMm + "mm header";
+    svg.append(txt(85, 40, FONT_LABEL, INK_COLOR, headerLabel))
+        .append(txt(85, 86, FONT_LABEL, MUTED_COLOR, doorMidNote(dt, true)))
+        .append(txt(85, 94, FONT_LABEL, MUTED_COLOR, doorMidNote(dt, false)));
+  }
+
+  private static void appendDoorOpeningStuds(
+      StringBuilder svg, int openX, int openW, boolean biFold) {
+    if (biFold) {
+      rect(svg, openX - 15, 33, 5, 95, GUSSET_FILL);
+      rect(svg, openX + openW + 10, 33, 5, 95, GUSSET_FILL);
+      rect(svg, openX - 10, 50, 5, 78, TRIM_FILL);
+      rect(svg, openX - 5, 50, 5, 78, TRIM_FILL);
+      rect(svg, openX + openW, 50, 5, 78, TRIM_FILL);
+      rect(svg, openX + openW + 5, 50, 5, 78, TRIM_FILL);
+      rect(svg, openX - 10, 42, openW + 20, 8, HEADER_COLOR);
+      return;
+    }
+    rect(svg, openX - 10, 33, 5, 95, GUSSET_FILL);
+    rect(svg, openX + openW + 5, 33, 5, 95, GUSSET_FILL);
+    rect(svg, openX - 5, 50, 5, 78, TRIM_FILL);
+    rect(svg, openX + openW, 50, 5, 78, TRIM_FILL);
+    rect(svg, openX - 5, 42, openW + 10, 8, HEADER_COLOR);
+  }
+
+  private static String doorOpeningHeading(ShedDoorType dt) {
+    if (dt.isFullOpeningBiFold()) {
+      return "1. Structural Opening (+20mm)";
+    }
+    return dt.isPreHungUnit() ? "1. Rough Opening (+20mm)" : "1. Rough Opening Frame";
+  }
+
+  private static String doorMidNote(ShedDoorType dt, boolean firstLine) {
+    if (dt.isFullOpeningBiFold()) {
+      return firstLine ? "4x jack studs" : "Level DPC (<2mm)";
+    }
+    if (dt.isPreHungUnit()) {
+      return firstLine ? "10mm gap/side" : "Level DPC threshold";
+    }
+    return firstLine ? "Cut sole plate" : "after raising wall";
   }
 
   private static void appendDoorLeafPanel(
@@ -247,8 +310,10 @@ final class OpeningsDiagramBuilder {
         .append(txt(255, 152, FONT_LABEL, ACCENT_BLUE, "Shoot bolts + mirrored Z-braces"));
   }
 
-  private static void appendWindowOpeningPanel(StringBuilder svg, int headerMm) {
-    svg.append(txt(85, 16, FONT_TITLE, INK_COLOR, "1. 600x600mm Wall Opening"))
+  private static void appendWindowOpeningPanel(
+      StringBuilder svg, int winW, int headerMm, boolean upvc) {
+    String heading = "1. " + winW + "x" + winW + "mm Wall Opening";
+    svg.append(txt(85, 16, FONT_TITLE, INK_COLOR, heading))
         .append(GROUP_STROKE)
         .append(HEADER_COLOR)
         .append(STROKE_W_09);
@@ -267,10 +332,13 @@ final class OpeningsDiagramBuilder {
                 + " stroke='")
         .append(ACCENT_BLUE)
         .append(STROKE_END);
-    appendDimH(svg, 58, 112, 142, 8, "600mm (2ft)");
-    appendDimV(svg, 38, 52, 100, -5, "600mm");
-    svg.append(txt(85, 42, FONT_LABEL, INK_COLOR, headerMm + "mm header"))
-        .append(txt(85, 118, FONT_LABEL, MUTED_COLOR, "Cripple studs"));
+    appendDimH(svg, 58, 112, 142, 8, upvc ? winW + "mm (+20mm)" : "600mm (2ft)");
+    appendDimV(svg, 38, 52, 100, -5, winW + "mm");
+    svg.append(txt(85, 42, FONT_LABEL, INK_COLOR, headerMm + "mm header"));
+    if (upvc) {
+      svg.append(txt(85, 78, FONT_LABEL, MUTED_COLOR, "10mm gap/side"));
+    }
+    svg.append(txt(85, 118, FONT_LABEL, MUTED_COLOR, "Cripple studs"));
   }
 
   private static void appendWindowSectionPanel(StringBuilder svg) {

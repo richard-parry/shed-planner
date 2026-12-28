@@ -15,6 +15,7 @@ record FormOptionsData(
     List<String> windowTypes,
     List<String> windowPlacements,
     List<String> claddings,
+    List<String> claddingOrientations,
     List<String> roofingMaterials,
     List<String> insulationScopes,
     List<String> insulationThicknesses,
@@ -26,10 +27,20 @@ record FormOptionsData(
     List<String> floorSupportStrategies) {
 
   private static final List<String> DEFAULT_DOOR_TYPES =
-      List.of("Single Door", "Double Doors", "Stable Door");
+      List.of(
+          "Single Door",
+          "Double Doors",
+          "Stable Door",
+          "uPVC Single Door",
+          "Double French Doors (Timber)",
+          "uPVC Double French Doors",
+          "uPVC Bi-Fold Doors (2.4m Full Opening)",
+          "uPVC Bi-Fold Doors (3.0m Wide Full Opening)");
   private static final List<String> DEFAULT_WINDOW_COUNTS = List.of("0", "1", "2", "3", "4");
   private static final List<String> DEFAULT_WINDOW_TYPES =
-      List.of("Fixed", "Opening", "Styrene Panel");
+      List.of("Fixed", "Opening", "Styrene Panel", "uPVC Fixed", "uPVC Opening");
+  private static final List<String> DEFAULT_CLADDING_ORIENTATIONS =
+      List.of("Horizontal", "Vertical");
   private static final List<String> DEFAULT_INSULATION_SCOPES =
       List.of("None", "Walls", "Walls & Roof", "Walls, Roof & Floor");
   private static final List<String> DEFAULT_INSULATION_THICKNESSES =
@@ -61,6 +72,7 @@ record FormOptionsData(
     windowTypes = immutableOrDefault(windowTypes, DEFAULT_WINDOW_TYPES);
     windowPlacements = immutable(windowPlacements);
     claddings = immutable(claddings);
+    claddingOrientations = immutableOrDefault(claddingOrientations, DEFAULT_CLADDING_ORIENTATIONS);
     roofingMaterials = immutable(roofingMaterials);
     insulationScopes = immutableOrDefault(insulationScopes, DEFAULT_INSULATION_SCOPES);
     insulationThicknesses =
@@ -71,6 +83,52 @@ record FormOptionsData(
     studSpacings = immutable(studSpacings);
     floorDeckings = immutable(floorDeckings);
     floorSupportStrategies = immutable(floorSupportStrategies);
+  }
+
+  @SuppressWarnings("PMD.ExcessiveParameterList")
+  FormOptionsData(
+      List<ShedOptionInfo> baseMaterials,
+      List<ShedOptionInfo> roofTypes,
+      List<String> flatRoofFallDirections,
+      List<String> frontWalls,
+      List<String> doorPlacements,
+      List<String> doorTypes,
+      List<String> includeWindows,
+      List<String> windowCounts,
+      List<String> windowTypes,
+      List<String> windowPlacements,
+      List<String> claddings,
+      List<String> roofingMaterials,
+      List<String> insulationScopes,
+      List<String> insulationThicknesses,
+      List<String> internalLinings,
+      List<String> exteriorFinishes,
+      List<FinishColourOption> finishColours,
+      List<String> studSpacings,
+      List<String> floorDeckings,
+      List<String> floorSupportStrategies) {
+    this(
+        baseMaterials,
+        roofTypes,
+        flatRoofFallDirections,
+        frontWalls,
+        doorPlacements,
+        doorTypes,
+        includeWindows,
+        windowCounts,
+        windowTypes,
+        windowPlacements,
+        claddings,
+        DEFAULT_CLADDING_ORIENTATIONS,
+        roofingMaterials,
+        insulationScopes,
+        insulationThicknesses,
+        internalLinings,
+        exteriorFinishes,
+        finishColours,
+        studSpacings,
+        floorDeckings,
+        floorSupportStrategies);
   }
 
   @SuppressWarnings("PMD.ExcessiveParameterList")
@@ -99,6 +157,7 @@ record FormOptionsData(
         DEFAULT_WINDOW_TYPES,
         windowPlacements,
         claddings,
+        DEFAULT_CLADDING_ORIENTATIONS,
         roofingMaterials,
         DEFAULT_INSULATION_SCOPES,
         DEFAULT_INSULATION_THICKNESSES,

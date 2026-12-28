@@ -8,6 +8,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /** Builds a tailored DIY checklist covering tools/PPE, base/roof gotchas, and cost tips. */
+@SuppressWarnings("PMD.TooManyMethods")
 final class DiyChecklistBuilder {
 
   private static final String CAT_PPE = "PPE";
@@ -112,7 +113,29 @@ final class DiyChecklistBuilder {
     addBaseTools(items, params.baseMaterial(), done);
     addRoofingTools(items, params.roofingMaterial(), done);
     addCladdingTools(items, params.cladding(), done);
-    if (params.isDoubleDoor()) {
+    if (params.parsedDoorType().isFullOpeningBiFold()) {
+      items.add(
+          new ChecklistItemDto(
+              "tools_bifold_lintel",
+              CAT_TOOLS,
+              "Laser level & straightedge for structural bi-fold lintel check",
+              "Verifies threshold is dead level (<2mm) and header shows zero sag before hanging"
+                  + " 2.4m/3.0m bi-fold tracks.",
+              true,
+              done.contains("tools_bifold_lintel")));
+    }
+    if (params.hasUpvcOpenings()) {
+      items.add(
+          new ChecklistItemDto(
+              "tools_upvc_install",
+              CAT_TOOLS,
+              "Glazing shovel/paddle, bridge packers, low-expansion foam & neutral silicone",
+              "Required to de-glaze uPVC frames, toe-and-heel glass packs, and seal without bowing"
+                  + " frames or degrading seals.",
+              true,
+              done.contains("tools_upvc_install")));
+    }
+    if (params.parsedDoorType() == ShedDoorType.DOUBLE) {
       items.add(
           new ChecklistItemDto(
               "tools_double_door_hardware",
@@ -239,7 +262,36 @@ final class DiyChecklistBuilder {
   private static void addRoofingTools(
       List<ChecklistItemDto> items, String roofingMaterial, Set<String> done) {
     String lower = roofingMaterial.toLowerCase(Locale.ROOT);
-    if (lower.contains("epdm")) {
+    if (lower.contains("bitumen")) {
+      items.add(
+          new ChecklistItemDto(
+              "tools_roof_bitumen",
+              CAT_TOOLS,
+              "Lubricated saw blade, bitumen-capped nails/EPDM screws & eaves filler strips",
+              "Prevents blade binding in bitumen and seals corrugated crests cleanly without"
+                  + " crushing profiles.",
+              true,
+              done.contains("tools_roof_bitumen")));
+    } else if (lower.contains("polycarbonate")) {
+      items.add(
+          new ChecklistItemDto(
+              "tools_roof_polycarbonate",
+              CAT_TOOLS,
+              "Fine-tooth plastic saw blade, oversized drill bit, crest spacers & neutral silicone",
+              "Drills thermal expansion holes without cracking and avoids acetic-cure silicone"
+                  + " damage.",
+              true,
+              done.contains("tools_roof_polycarbonate")));
+    } else if (lower.contains("fibre") || lower.contains("fiber") || lower.contains("cement")) {
+      items.add(
+          new ChecklistItemDto(
+              "tools_roof_fibre_cement",
+              CAT_TOOLS,
+              "FFP3 silica-dust respirator, low-speed saw, crawling boards & oversized drill bit",
+              "NEVER use an angle grinder on fibre cement and never walk directly on sheets.",
+              true,
+              done.contains("tools_roof_fibre_cement")));
+    } else if (lower.contains("epdm")) {
       items.add(
           new ChecklistItemDto(
               "tools_roof_epdm",
@@ -461,6 +513,17 @@ final class DiyChecklistBuilder {
 
     addRoofTypeGotchas(items, params.roofType(), calc, done);
     addRoofingMaterialGotchas(items, params.roofingMaterial(), calc, done);
+    if (params.includeGuttering()) {
+      items.add(
+          new ChecklistItemDto(
+              "roof_gutter_fall",
+              CAT_ROOF,
+              "Check 1:350 gutter fall & bracket spacing (<=750mm)",
+              "Slope gutters steadily toward the running outlet and discharge downpipes into a"
+                  + " water butt or soakaway well clear of the shed foundation.",
+              true,
+              done.contains("roof_gutter_fall")));
+    }
     return List.copyOf(items);
   }
 
@@ -547,6 +610,9 @@ final class DiyChecklistBuilder {
       ShedCalculationResult calc,
       Set<String> done) {
     String lower = roofingMaterial.toLowerCase(Locale.ROOT);
+    if (addSheetRoofingGotchas(items, lower, done)) {
+      return;
+    }
     if (lower.contains("epdm")) {
       items.add(
           new ChecklistItemDto(
@@ -558,30 +624,7 @@ final class DiyChecklistBuilder {
               true,
               done.contains("roof_epdm_adhesives")));
     } else if (lower.contains("shingle")) {
-      if (calc.roofPitchDegrees() < MIN_SHINGLE_PITCH_DEG) {
-        items.add(
-            new ChecklistItemDto(
-                "roof_shingles_low_pitch",
-                CAT_ROOF,
-                "Low-pitch felt shingle warning",
-                String.format(
-                    Locale.ROOT,
-                    "Felt shingles normally require >=15 deg pitch, but this roof is %.1f deg."
-                        + " Add a full waterproof underlay or consider switching to EPDM/metal.",
-                    calc.roofPitchDegrees()),
-                true,
-                done.contains("roof_shingles_low_pitch")));
-      } else {
-        items.add(
-            new ChecklistItemDto(
-                "roof_shingles_pitch",
-                CAT_ROOF,
-                "Shingle pitch & warm installation",
-                "Confirm roof stays >=15 deg, stagger starter/course overlaps, and avoid bending"
-                    + " brittle shingles in near-freezing temperatures.",
-                true,
-                done.contains("roof_shingles_pitch")));
-      }
+      addShingleGotcha(items, calc, done);
     } else if (lower.contains("metal")) {
       items.add(
           new ChecklistItemDto(
@@ -613,6 +656,75 @@ final class DiyChecklistBuilder {
               true,
               done.contains("roof_felt_overlaps")));
     }
+  }
+
+  private static boolean addSheetRoofingGotchas(
+      List<ChecklistItemDto> items, String lower, Set<String> done) {
+    if (lower.contains("bitumen")) {
+      items.add(
+          new ChecklistItemDto(
+              "roof_bitumen_sheets",
+              CAT_ROOF,
+              "Max 70mm eaves overhang & crest fixings",
+              "Lay away from prevailing wind, cap eaves overhang at 50–70mm to avoid warm-weather"
+                  + " droop, and fix strictly through crests (18–20 nails/screws per sheet).",
+              true,
+              done.contains("roof_bitumen_sheets")));
+      return true;
+    }
+    if (lower.contains("polycarbonate")) {
+      items.add(
+          new ChecklistItemDto(
+              "roof_polycarbonate_uv",
+              CAT_ROOF,
+              "UV side UP & 3–4mm oversized expansion holes",
+              "Check protective film to place UV face UP, use crest spacers/EPDM buttons without"
+                  + " overtightening, and never use acetic silicone or PVC tape.",
+              true,
+              done.contains("roof_polycarbonate_uv")));
+      return true;
+    }
+    if (lower.contains("fibre") || lower.contains("fiber") || lower.contains("cement")) {
+      items.add(
+          new ChecklistItemDto(
+              "roof_fibre_cement_mitre",
+              CAT_ROOF,
+              "Mitre 4-sheet corners, pre-drill crests & wear FFP3",
+              "Cut internal 4-sheet corners at 45 deg, pre-drill 2mm oversized holes in 2nd & 5th"
+                  + " crests, cut outdoors at low speed (NO angle grinder), and use crawling boards.",
+              true,
+              done.contains("roof_fibre_cement_mitre")));
+      return true;
+    }
+    return false;
+  }
+
+  private static void addShingleGotcha(
+      List<ChecklistItemDto> items, ShedCalculationResult calc, Set<String> done) {
+    if (calc.roofPitchDegrees() < MIN_SHINGLE_PITCH_DEG) {
+      items.add(
+          new ChecklistItemDto(
+              "roof_shingles_low_pitch",
+              CAT_ROOF,
+              "Low-pitch felt shingle warning",
+              String.format(
+                  Locale.ROOT,
+                  "Felt shingles normally require >=15 deg pitch, but this roof is %.1f deg."
+                      + " Add a full waterproof underlay or consider switching to EPDM/metal.",
+                  calc.roofPitchDegrees()),
+              true,
+              done.contains("roof_shingles_low_pitch")));
+      return;
+    }
+    items.add(
+        new ChecklistItemDto(
+            "roof_shingles_pitch",
+            CAT_ROOF,
+            "Shingle pitch & warm installation",
+            "Confirm roof stays >=15 deg, stagger starter/course overlaps, and avoid bending"
+                + " brittle shingles in near-freezing temperatures.",
+            true,
+            done.contains("roof_shingles_pitch")));
   }
 
   private static List<ChecklistItemDto> buildCostTips(
@@ -713,7 +825,9 @@ final class DiyChecklistBuilder {
     }
 
     String lowerClad = UkPlanningInputs.normalizeAsciiLower(params.cladding());
-    if (lowerClad.contains("tongue") || lowerClad.contains("log")) {
+    if (lowerClad.contains("tongue")
+        || lowerClad.contains("log")
+        || lowerClad.contains("shiplap")) {
       items.add(
           new ChecklistItemDto(
               "cost_feather_edge",

@@ -9,6 +9,17 @@ enum ElevationSlope {
   LEAN_TO(58, 36, 22),
   FLAT(50, 58, 8);
 
+  private static final java.util.List<java.util.Map.Entry<String, String>> ROOF_COLORS =
+      java.util.List.of(
+          java.util.Map.entry("bitumen", "#2c3539"),
+          java.util.Map.entry("polycarbonate", "#a3c9e2"),
+          java.util.Map.entry("fibre", "#7f8c8d"),
+          java.util.Map.entry("fiber", "#7f8c8d"),
+          java.util.Map.entry("cement", "#7f8c8d"),
+          java.util.Map.entry("epdm", "#2d3748"),
+          java.util.Map.entry("metal", "#4a5568"),
+          java.util.Map.entry("shingle", "#744210"),
+          java.util.Map.entry("liquid", "#2c5282"));
   static final int WALL_LEFT = 65;
   static final int WALL_WIDTH = 150;
   static final int WALL_RIGHT = WALL_LEFT + WALL_WIDTH;
@@ -90,7 +101,7 @@ enum ElevationSlope {
     if (!params.isDoorOnFront()) {
       return new OpeningPositions(-1, hasWin ? 120 : -1, false);
     }
-    boolean dbl = params.isDoubleDoor();
+    boolean dbl = params.parsedDoorType().isWideOpening();
     if (params.isDoorFrontLeft()) {
       return opening(dbl, 72, 162, 78, 148, hasWin);
     }
@@ -110,7 +121,7 @@ enum ElevationSlope {
     if (!hasDoor) {
       return new OpeningPositions(-1, hasWin ? 120 : -1, false);
     }
-    boolean dbl = params.isDoubleDoor();
+    boolean dbl = params.parsedDoorType().isWideOpening();
     int doorX = dbl ? (hasWin ? 74 : 110) : hasWin ? 84 : 121;
     int winX = hasWin ? (dbl ? 154 : 146) : -1;
     return new OpeningPositions(doorX, winX, dbl);
@@ -146,20 +157,19 @@ enum ElevationSlope {
     if (lower.contains("log")) {
       return "#b87a4b";
     }
+    if (lower.contains("shiplap")) {
+      return "#d2a270";
+    }
     return lower.contains("feather") ? "#c89666" : "#d6ab7c";
   }
 
   static String roofFill(String roofingMaterial) {
     String lower = roofingMaterial.toLowerCase(Locale.ROOT);
-    if (lower.contains("epdm")) {
-      return "#2d3748";
+    for (var entry : ROOF_COLORS) {
+      if (lower.contains(entry.getKey())) {
+        return entry.getValue();
+      }
     }
-    if (lower.contains("metal")) {
-      return "#4a5568";
-    }
-    if (lower.contains("shingle")) {
-      return "#744210";
-    }
-    return lower.contains("liquid") ? "#2c5282" : "#3f4a56";
+    return "#3f4a56";
   }
 }

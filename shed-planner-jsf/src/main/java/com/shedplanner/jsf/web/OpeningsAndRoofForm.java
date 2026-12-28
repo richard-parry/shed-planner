@@ -298,10 +298,18 @@ public class OpeningsAndRoofForm {
       }
       return;
     }
-    boolean dbl = DoorOptionSupport.DOUBLE_DOOR.equals(doorType);
+    int doorW = DoorOptionSupport.defaultRoughWidthMm(doorType);
+    int doorH = DoorOptionSupport.defaultRoughHeightMm(doorType);
+    int offset = Math.max(150, (2400 - doorW) / 2);
     manualOpenings.add(
         new ManualOpeningEntry(
-            "D1", "DOOR", WALL_FRONT, dbl ? "450" : "775", dbl ? "1500" : "850", "1900", "0"));
+            "D1",
+            "DOOR",
+            WALL_FRONT,
+            Integer.toString(offset),
+            Integer.toString(doorW),
+            Integer.toString(doorH),
+            "0"));
   }
 
   void switchToAutoMode() {
@@ -351,10 +359,9 @@ public class OpeningsAndRoofForm {
     }
     ShedFormOptions.addParameterIfPresent(parameters, KEY_FRONT_WALL, frontWall, "");
     ShedFormOptions.addParameterIfPresent(parameters, KEY_DOOR_PLACEMENT, doorPlacement, "");
-    if (DoorOptionSupport.DOUBLE_DOOR.equals(doorType)
-        && !isDoubleDoorAllowed(widthMeters, lengthMeters)) {
-      doorType = DoorOptionSupport.SINGLE_DOOR;
-    }
+    doorType =
+        DoorOptionSupport.degradeDoorTypeIfNeeded(
+            doorType, widthMeters, lengthMeters, frontWall, doorPlacement);
     ShedFormOptions.addParameterIfPresent(parameters, KEY_DOOR_TYPE, doorType, "");
     if (isManualMode() && !manualOpenings.isEmpty()) {
       appendManualOpenings(parameters);

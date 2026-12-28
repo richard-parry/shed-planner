@@ -71,7 +71,7 @@ final class RoofInstructionBuilder {
             + "- Birdsmouth spec: %dmm from end | %.1f deg seat / %.1f deg plumb | %dmm deep"
             + " (%dmm vert x %dmm seat, max %dmm).%n"
             + "- Roof sheathing: %d sheets (%.2f m2 bought vs %.2f m2 net; waste %.2f m2 /"
-            + " %.1f%%).%s",
+            + " %.1f%%).%s%s%s",
         pairs,
         calc.roofPitchDegrees(),
         calc.roofRiseM(),
@@ -94,7 +94,8 @@ final class RoofInstructionBuilder {
         roofTimber.totalNogginsRequired(),
         roofTimber.nogginLengthMm(),
         calc.osb18RoofSheets(),
-        weatherproofingStep(params.roofingMaterial()),
+        weatherproofingStep(params.roofingMaterial())
+            + RoofFinishPlanSupport.buildTrimAndGutteringStep(params, calc),
         calc.roofPitchDegrees(),
         bm.seatCutAngleDeg(),
         totalGussets,
@@ -115,7 +116,10 @@ final class RoofInstructionBuilder {
         roofSheath.netCoveredAreaM2(),
         roofSheath.wasteAreaM2(),
         roofSheath.wastePercent(),
-        purlinWarning(calc));
+        purlinWarning(calc),
+        RoofFinishPlanSupport.buildTrimAndGutteringNotes(params, calc),
+        RoofFinishPlanSupport.buildRoofingMaterialInstallGuidance(
+            params.roofingMaterial(), calc.roofPitchDegrees()));
   }
 
   private static String buildGambrelInstructions(
@@ -169,7 +173,7 @@ final class RoofInstructionBuilder {
             + "- Birdsmouth spec: %dmm from end | %.1f deg seat / %.1f deg plumb | %dmm deep"
             + " (%dmm vert x %dmm seat, max %dmm).%n"
             + "- Roof sheathing: %d sheets (%.2f m2 bought vs %.2f m2 net; waste %.2f m2 /"
-            + " %.1f%%).%s",
+            + " %.1f%%).%s%s%s",
         pairs,
         calc.roofRiseM(),
         calc.roofClearSpanM(),
@@ -194,7 +198,8 @@ final class RoofInstructionBuilder {
         roofTimber.totalNogginsRequired(),
         roofTimber.nogginLengthMm(),
         calc.osb18RoofSheets(),
-        weatherproofingStep(params.roofingMaterial()),
+        weatherproofingStep(params.roofingMaterial())
+            + RoofFinishPlanSupport.buildTrimAndGutteringStep(params, calc),
         knuckleMitreDeg,
         RoofPlanCalculator.GAMBREL_UPPER_PITCH_DEG,
         collarSpanMm,
@@ -215,7 +220,10 @@ final class RoofInstructionBuilder {
         roofSheath.netCoveredAreaM2(),
         roofSheath.wasteAreaM2(),
         roofSheath.wastePercent(),
-        purlinWarning(calc));
+        purlinWarning(calc),
+        RoofFinishPlanSupport.buildTrimAndGutteringNotes(params, calc),
+        RoofFinishPlanSupport.buildRoofingMaterialInstallGuidance(
+            params.roofingMaterial(), calc.roofPitchDegrees()));
   }
 
   private static String buildMonoPitchOrFlatInstructions(
@@ -269,7 +277,7 @@ final class RoofInstructionBuilder {
             + "- Birdsmouth spec: %dmm from end | %.1f deg seat / %.1f deg plumb | %dmm deep"
             + " (%dmm vert x %dmm seat).%n"
             + "- Roof sheathing (%s): %d sheets (%.2f m2 bought vs %.2f m2 net; waste %.2f m2 /"
-            + " %.1f%%).%s",
+            + " %.1f%%).%s%s%s",
         params.roofType(),
         calc.roofPitchDegrees(),
         calc.roofRiseM(),
@@ -288,7 +296,8 @@ final class RoofInstructionBuilder {
         birdsmouthSentence(bm, "both ends of each rafter (over high and low wall plates)"),
         framingStep,
         calc.osb18RoofSheets(),
-        weatherproofingStep(params.roofingMaterial()),
+        weatherproofingStep(params.roofingMaterial())
+            + RoofFinishPlanSupport.buildTrimAndGutteringStep(params, calc),
         roofTimber.formatStockSummary(),
         roofTimber.totalCutLengthM(),
         roofTimber.reusableOffcutM(),
@@ -306,7 +315,10 @@ final class RoofInstructionBuilder {
         roofSheath.netCoveredAreaM2(),
         roofSheath.wasteAreaM2(),
         roofSheath.wastePercent(),
-        purlinWarning(calc));
+        purlinWarning(calc),
+        RoofFinishPlanSupport.buildTrimAndGutteringNotes(params, calc),
+        RoofFinishPlanSupport.buildRoofingMaterialInstallGuidance(
+            params.roofingMaterial(), calc.roofPitchDegrees()));
   }
 
   private static String birdsmouthSentence(BirdsmouthSpec bm, String location) {
@@ -327,6 +339,10 @@ final class RoofInstructionBuilder {
 
   private static String weatherproofingStep(String roofingMaterial) {
     String lower = roofingMaterial.toLowerCase(Locale.ROOT);
+    String sheetStep = corrugatedSheetStep(lower);
+    if (sheetStep != null) {
+      return sheetStep;
+    }
     if (lower.contains("epdm")) {
       return "Sweep the OSB3 deck clean, relax the EPDM rubber membrane for 30 minutes, bond with"
           + " water-based deck adhesive and contact edge adhesive, broom smooth, and fit drip"
@@ -347,6 +363,28 @@ final class RoofInstructionBuilder {
     return "Roll heavy-duty bitumen felt horizontally from the eaves upward with minimum 150mm"
         + " overlaps, fix with galvanised clout nails and lap adhesive, and cap the ridge and"
         + " verges neatly.";
+  }
+
+  private static String corrugatedSheetStep(String lower) {
+    if (lower.contains("bitumen")) {
+      return "Lay corrugated bitumen sheets starting opposite the prevailing wind with 50–70mm"
+          + " max eaves overhang, overlapping 1–2 corrugations on sides and 150–200mm on staggered"
+          + " ends. Fix strictly through corrugation crests with bitumen-capped nails/EPDM screws"
+          + " (~18–20/sheet), fit foam eaves filler strips, verge aprons, and ridge capping.";
+    }
+    if (lower.contains("polycarbonate")) {
+      return "Lay corrugated polycarbonate sheets with the UV-protected side UP. Pre-drill 3–4mm"
+          + " oversized expansion holes strictly through crests, insert crest support spacers, fix"
+          + " lightly with EPDM buttons (do not overtighten), and seal only with"
+          + " polycarbonate-safe neutral silicone/tape (never acetic silicone or PVC tape).";
+    }
+    if (lower.contains("fibre") || lower.contains("fiber") || lower.contains("cement")) {
+      return "Wear an FFP3 silica-dust respirator and cut outdoors with a low-speed saw (NO angle"
+          + " grinder). Mitre internal 4-sheet corners at 45 deg, pre-drill 2mm oversized holes"
+          + " through crests of the 2nd & 5th corrugations, fix with EPDM-washer drive screws, fit"
+          + " two-piece adjustable ridge caps, and ALWAYS use crawling boards.";
+    }
+    return null;
   }
 
   private static String purlinWarning(ShedCalculationResult calc) {

@@ -30,7 +30,33 @@ public record Shed3dGeometryDto(
       boolean monoPitch,
       boolean flatRoof,
       boolean slopeAlongLength,
-      boolean gambrel) {}
+      boolean gambrel,
+      boolean includeRoofTrim,
+      boolean includeGuttering) {
+
+    @SuppressWarnings("PMD.ExcessiveParameterList")
+    public Roof3d(
+        String roofType,
+        double pitchDegrees,
+        double riseMeters,
+        double overhangMeters,
+        boolean monoPitch,
+        boolean flatRoof,
+        boolean slopeAlongLength,
+        boolean gambrel) {
+      this(
+          roofType,
+          pitchDegrees,
+          riseMeters,
+          overhangMeters,
+          monoPitch,
+          flatRoof,
+          slopeAlongLength,
+          gambrel,
+          false,
+          false);
+    }
+  }
 
   public record Base3d(
       String baseMaterial,
@@ -56,5 +82,34 @@ public record Shed3dGeometryDto(
       String finishColour,
       String claddingHex,
       String roofHex,
-      String trimHex) {}
+      String trimHex,
+      String claddingOrientation) {
+
+    public Appearance3d {
+      claddingOrientation =
+          claddingOrientation == null || claddingOrientation.isBlank()
+              ? "Horizontal"
+              : claddingOrientation;
+    }
+
+    @SuppressWarnings("PMD.ExcessiveParameterList")
+    public Appearance3d(
+        String cladding,
+        String roofingMaterial,
+        String finishType,
+        String finishColour,
+        String claddingHex,
+        String roofHex,
+        String trimHex) {
+      this(
+          cladding,
+          roofingMaterial,
+          finishType,
+          finishColour,
+          claddingHex,
+          roofHex,
+          trimHex,
+          "Horizontal");
+    }
+  }
 }

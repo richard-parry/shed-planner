@@ -25,8 +25,11 @@ final class ElevationOpeningSvgRenderer {
       StringBuilder svg, ShedParameters params, ShedCalculationResult calc, boolean frontView) {
     WallFace face = resolveVisibleFace(params, frontView);
     int faceWindows = WallFrameSpec.windowCountForFace(params, face);
-    String leafFill = params.finishSpec().resolveTrimHex();
-    if (params.openingsConfig().hasActiveManualOpenings() || faceWindows > 1) {
+    ShedDoorType dt = params.parsedDoorType();
+    String leafFill = dt.isUpvc() ? "#f7fafc" : params.finishSpec().resolveTrimHex();
+    if (params.openingsConfig().hasActiveManualOpenings()
+        || faceWindows > 1
+        || dt.isPreHungUnit()) {
       appendScaledOpenings(svg, params, calc, face, leafFill);
       return;
     }
@@ -79,8 +82,8 @@ final class ElevationOpeningSvgRenderer {
                   (op.sillHeightMm() + op.heightMm()) * (WALL_HEIGHT / (float) wallHeightMm));
       if (op.isDoor()) {
         ShedDoorType dt = ShedDoorType.parse(op.style());
-        appendScaledDoor(
-            svg, x, y, w, h, dt == ShedDoorType.DOUBLE, dt == ShedDoorType.STABLE, leafFill);
+        String fill = dt.isUpvc() ? "#f7fafc" : leafFill;
+        appendScaledDoor(svg, x, y, w, h, dt, fill);
       } else {
         appendStyledWindow(svg, x, y, w, h, winType);
       }
@@ -88,7 +91,7 @@ final class ElevationOpeningSvgRenderer {
   }
 
   private static void appendScaledDoor(
-      StringBuilder svg, int x, int y, int w, int h, boolean dbl, boolean stable, String leafFill) {
+      StringBuilder svg, int x, int y, int w, int h, ShedDoorType dt, String leafFill) {
     svg.append(RECT_OPEN)
         .append(x)
         .append(Y_ATTR)
@@ -99,8 +102,34 @@ final class ElevationOpeningSvgRenderer {
         .append(h)
         .append(FILL_ATTR)
         .append(leafFill)
-        .append("' stroke='#3e2715' stroke-width='1.4'/>");
-    if (dbl) {
+        .append(
+            dt.isUpvc()
+                ? "' stroke='#718096' stroke-width='1.5'/>"
+                : "' stroke='#3e2715' stroke-width='1.4'/>");
+    if (dt.isFullOpeningBiFold()) {
+      int panels = dt.panelCount();
+      for (int i = 1; i < panels; i++) {
+        int px = x + i * w / panels;
+        svg.append(LINE_OPEN)
+            .append(px)
+            .append(Y1_ATTR)
+            .append(y)
+            .append(X2_ATTR)
+            .append(px)
+            .append(Y2_ATTR)
+            .append(y + h)
+            .append("' stroke='#718096' stroke-width='1.2'/>");
+      }
+      svg.append(RECT_OPEN)
+          .append(x + 3)
+          .append(Y_ATTR)
+          .append(y + 4)
+          .append(WIDTH_ATTR)
+          .append(Math.max(4, w - 6))
+          .append(HEIGHT_ATTR)
+          .append(Math.max(6, h - 10))
+          .append("' fill='#cfe8f7' opacity='0.75' stroke='#4a5568' stroke-width='0.7'/>");
+    } else if (dt == ShedDoorType.DOUBLE || dt.isFrenchDoor()) {
       int mid = x + w / 2;
       svg.append(LINE_OPEN)
           .append(mid)
@@ -111,7 +140,26 @@ final class ElevationOpeningSvgRenderer {
           .append(Y2_ATTR)
           .append(y + h)
           .append("' stroke='#3e2715' stroke-width='1.2'/>");
-    } else if (stable) {
+      if (dt.isFrenchDoor()) {
+        svg.append(RECT_OPEN)
+            .append(x + 3)
+            .append(Y_ATTR)
+            .append(y + 4)
+            .append(WIDTH_ATTR)
+            .append(Math.max(3, w / 2 - 5))
+            .append(HEIGHT_ATTR)
+            .append(Math.max(6, h - 12))
+            .append("' fill='#cfe8f7' opacity='0.8'/><rect x='")
+            .append(mid + 2)
+            .append(Y_ATTR)
+            .append(y + 4)
+            .append(WIDTH_ATTR)
+            .append(Math.max(3, w / 2 - 5))
+            .append(HEIGHT_ATTR)
+            .append(Math.max(6, h - 12))
+            .append("' fill='#cfe8f7' opacity='0.8'/>");
+      }
+    } else if (dt == ShedDoorType.STABLE) {
       int midY = y + h / 2;
       svg.append(LINE_OPEN)
           .append(x)
@@ -122,12 +170,24 @@ final class ElevationOpeningSvgRenderer {
           .append(Y2_ATTR)
           .append(midY)
           .append("' stroke='#3e2715' stroke-width='1.4'/>");
+    } else if (dt.isUpvc()) {
+      svg.append(RECT_OPEN)
+          .append(x + 4)
+          .append(Y_ATTR)
+          .append(y + 4)
+          .append(WIDTH_ATTR)
+          .append(Math.max(4, w - 8))
+          .append(HEIGHT_ATTR)
+          .append(Math.max(6, h / 2 - 4))
+          .append("' fill='#cfe8f7' stroke='#718096' stroke-width='0.8'/>");
     }
   }
 
   private static void appendStyledWindow(
       StringBuilder svg, int x, int y, int w, int h, ShedWindowType winType) {
     String paneFill = winType == ShedWindowType.STYRENE_PANEL ? "#e6f4fb" : "#cfe8f7";
+    String frameStroke =
+        winType.isUpvc() ? "' stroke='#f7fafc' stroke-width='2.4'/>" : STROKE_FRAME;
     svg.append(RECT_OPEN)
         .append(x)
         .append(Y_ATTR)
@@ -138,7 +198,18 @@ final class ElevationOpeningSvgRenderer {
         .append(h)
         .append(FILL_ATTR)
         .append(paneFill)
-        .append(STROKE_FRAME);
+        .append(frameStroke);
+    if (winType.isUpvc()) {
+      svg.append(RECT_OPEN)
+          .append(x)
+          .append(Y_ATTR)
+          .append(y)
+          .append(WIDTH_ATTR)
+          .append(w)
+          .append(HEIGHT_ATTR)
+          .append(h)
+          .append("' fill='none' stroke='#718096' stroke-width='0.9'/>");
+    }
     if (winType == ShedWindowType.STYRENE_PANEL) {
       svg.append(LINE_OPEN)
           .append(x + 4)
@@ -153,6 +224,7 @@ final class ElevationOpeningSvgRenderer {
     }
     int mx = x + w / 2;
     int my = y + h / 2;
+    String barStroke = winType.isUpvc() ? "#e2e8f0" : "#3e2715";
     svg.append(LINE_OPEN)
         .append(mx)
         .append(Y1_ATTR)
@@ -161,7 +233,9 @@ final class ElevationOpeningSvgRenderer {
         .append(mx)
         .append(Y2_ATTR)
         .append(y + h)
-        .append("' stroke='#3e2715' stroke-width='1'/>" + LINE_OPEN)
+        .append("' stroke='")
+        .append(barStroke)
+        .append("' stroke-width='1'/>" + LINE_OPEN)
         .append(x)
         .append(Y1_ATTR)
         .append(my)
@@ -169,8 +243,10 @@ final class ElevationOpeningSvgRenderer {
         .append(x + w)
         .append(Y2_ATTR)
         .append(my)
-        .append("' stroke='#3e2715' stroke-width='1'/>");
-    if (winType == ShedWindowType.OPENING) {
+        .append("' stroke='")
+        .append(barStroke)
+        .append("' stroke-width='1'/>");
+    if (winType == ShedWindowType.OPENING || winType == ShedWindowType.UPVC_OPENING) {
       svg.append(RECT_OPEN)
           .append(x + 2)
           .append(Y_ATTR)

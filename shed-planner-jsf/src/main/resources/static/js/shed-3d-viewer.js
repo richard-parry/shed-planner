@@ -442,7 +442,8 @@ class ShedViewer {
     const steelMat = new THREE.MeshStandardMaterial({ color: '#4a6b8a', roughness: 0.4, metalness: 0.6 });
     const floorDeckMat = new THREE.MeshStandardMaterial({ color: '#d7be95', roughness: 0.88 });
     const isMetal = (a.cladding || '').toLowerCase().includes('metal');
-    const claddingTex = makeWoodTexture(a.claddingHex || '#d6ab7c', isMetal);
+    const isVerticalCladding = (a.claddingOrientation || '').toLowerCase() === 'vertical';
+    const claddingTex = makeWoodTexture(a.claddingHex || '#d6ab7c', isMetal || isVerticalCladding);
     const claddingMat = new THREE.MeshStandardMaterial({
       map: claddingTex,
       roughness: isMetal ? 0.45 : 0.8,
@@ -469,14 +470,22 @@ class ShedViewer {
     });
     this.shellMaterials.push(liningMat);
 
+    const isPolycarbonate = (a.roofingMaterial || '').toLowerCase().includes('polycarbonate');
     const roofMat = new THREE.MeshStandardMaterial({
       color: a.roofHex || '#3f4a56',
-      roughness: 0.72,
+      roughness: isPolycarbonate ? 0.25 : 0.72,
       metalness: (a.roofingMaterial || '').toLowerCase().includes('metal') ? 0.45 : 0.05,
+      transparent: isPolycarbonate,
+      opacity: isPolycarbonate ? 0.72 : 1.0,
     });
     const trimMat = new THREE.MeshStandardMaterial({
       color: a.trimHex || '#8d5b34',
       roughness: 0.78,
+    });
+    const upvcMat = new THREE.MeshStandardMaterial({
+      color: '#f4f6f8',
+      roughness: 0.35,
+      metalness: 0.05,
     });
     const glassMat = new THREE.MeshStandardMaterial({
       color: '#bfe3f7',
@@ -562,6 +571,7 @@ class ShedViewer {
         claddingMat,
         liningMat,
         trimMat,
+        upvcMat,
         glassMat
       );
       this.shedRoot.add(wg);
@@ -596,7 +606,7 @@ class ShedViewer {
     this.shedRoot.add(this.scaleFigure);
   }
 
-  buildWall(wg, prof, openings, studThick, studDepth, spacingM, timberMat, claddingMat, liningMat, trimMat, glassMat) {
+  buildWall(wg, prof, openings, studThick, studDepth, spacingM, timberMat, claddingMat, liningMat, trimMat, upvcMat, glassMat) {
     const len = prof.len;
     const hL = prof.leftH;
     const hR = prof.rightH;
@@ -686,37 +696,63 @@ class ShedViewer {
       addBox(wg, ow + studThick * 2, studThick * 1.6, studDepth, ox + ow / 2, oy + oh + studThick * 0.8, frameZ, timberMat);
 
       if (op.kind === 'DOOR') {
-        this.buildDoor(wg, ox, ow, oh, op.style || 'Single Door', trimMat);
+        this.buildDoor(wg, ox, ow, oh, op.style || 'Single Door', trimMat, upvcMat, glassMat);
       } else {
         addBox(wg, ow, studThick, studDepth, ox + ow / 2, oy - studThick / 2, frameZ, timberMat);
-        this.buildWindow(wg, ox, oy, ow, oh, op.style || 'Fixed', trimMat, glassMat);
+        this.buildWindow(wg, ox, oy, ow, oh, op.style || 'Fixed', trimMat, upvcMat, glassMat);
       }
     });
   }
 
-  buildDoor(wg, ox, ow, oh, style, trimMat) {
+  buildDoor(wg, ox, ow, oh, style, trimMat, upvcMat, glassMat) {
     const lower = style.toLowerCase();
+    const isUpvc = lower.includes('upvc') || lower.includes('pvc');
+    const isFrench = lower.includes('french');
+    const isBifold = lower.includes('bi-fold') || lower.includes('bifold');
+    const frameMat = isUpvc ? upvcMat : trimMat;
     const doorDepth = 0.04;
     const zFront = 0.01;
     const hardwareMat = new THREE.MeshStandardMaterial({ color: '#2d3748', metalness: 0.7, roughness: 0.3 });
 
     // Frame architrave
-    addBox(wg, 0.05, oh + 0.04, 0.03, ox - 0.015, oh / 2, 0.005, trimMat);
-    addBox(wg, 0.05, oh + 0.04, 0.03, ox + ow + 0.015, oh / 2, 0.005, trimMat);
-    addBox(wg, ow + 0.1, 0.05, 0.03, ox + ow / 2, oh + 0.015, 0.005, trimMat);
+    addBox(wg, 0.05, oh + 0.04, 0.03, ox - 0.015, oh / 2, 0.005, frameMat);
+    addBox(wg, 0.05, oh + 0.04, 0.03, ox + ow + 0.015, oh / 2, 0.005, frameMat);
+    addBox(wg, ow + 0.1, 0.05, 0.03, ox + ow / 2, oh + 0.015, 0.005, frameMat);
 
-    if (lower.includes('double')) {
+    if (isBifold) {
+      const panels = ow >= 2.7 ? 4 : 3;
+      const leafW = ow / panels - 0.006;
+      for (let i = 0; i < panels; i++) {
+        const pivot = new THREE.Group();
+        const isRightEdge = i === panels - 1;
+        pivot.position.set(isRightEdge ? ox + ow : ox + i * (ow / panels), 0, zFront);
+        const dir = isRightEdge ? -1 : 1;
+        addBox(pivot, leafW, oh - 0.02, doorDepth, dir * (leafW / 2), oh / 2, -doorDepth / 2, frameMat);
+        addBox(pivot, Math.max(0.15, leafW - 0.14), oh - 0.24, 0.014, dir * (leafW / 2), oh / 2 + 0.02, -doorDepth / 2, glassMat);
+        wg.add(pivot);
+        this.doorPivots.push({ pivot, openAngle: isRightEdge ? Math.PI * 0.44 : -Math.PI * 0.44 });
+      }
+      return;
+    }
+
+    if (lower.includes('double') || isFrench) {
       const leafW = ow / 2 - 0.008;
       const leftPivot = new THREE.Group();
       leftPivot.position.set(ox, 0, zFront);
-      addBox(leftPivot, leafW, oh - 0.01, doorDepth, leafW / 2, oh / 2, -doorDepth / 2, trimMat);
+      addBox(leftPivot, leafW, oh - 0.01, doorDepth, leafW / 2, oh / 2, -doorDepth / 2, frameMat);
+      if (isFrench) {
+        addBox(leftPivot, Math.max(0.18, leafW - 0.16), oh - 0.28, 0.014, leafW / 2, oh / 2 + 0.04, -doorDepth / 2, glassMat);
+      }
       addBox(leftPivot, 0.03, 0.12, 0.03, leafW - 0.06, oh * 0.48, 0.015, hardwareMat);
       wg.add(leftPivot);
       this.doorPivots.push({ pivot: leftPivot, openAngle: -Math.PI * 0.44 });
 
       const rightPivot = new THREE.Group();
       rightPivot.position.set(ox + ow, 0, zFront);
-      addBox(rightPivot, leafW, oh - 0.01, doorDepth, -leafW / 2, oh / 2, -doorDepth / 2, trimMat);
+      addBox(rightPivot, leafW, oh - 0.01, doorDepth, -leafW / 2, oh / 2, -doorDepth / 2, frameMat);
+      if (isFrench) {
+        addBox(rightPivot, Math.max(0.18, leafW - 0.16), oh - 0.28, 0.014, -leafW / 2, oh / 2 + 0.04, -doorDepth / 2, glassMat);
+      }
       addBox(rightPivot, 0.03, 0.12, 0.03, -leafW + 0.06, oh * 0.48, 0.015, hardwareMat);
       wg.add(rightPivot);
       this.doorPivots.push({ pivot: rightPivot, openAngle: Math.PI * 0.44 });
@@ -738,26 +774,31 @@ class ShedViewer {
     } else {
       const pivot = new THREE.Group();
       pivot.position.set(ox, 0, zFront);
-      addBox(pivot, ow - 0.01, oh - 0.01, doorDepth, ow / 2, oh / 2, -doorDepth / 2, trimMat);
+      addBox(pivot, ow - 0.01, oh - 0.01, doorDepth, ow / 2, oh / 2, -doorDepth / 2, frameMat);
+      if (isUpvc) {
+        addBox(pivot, Math.max(0.24, ow - 0.22), oh * 0.48, 0.014, ow / 2, oh * 0.66, -doorDepth / 2, glassMat);
+      }
       addBox(pivot, 0.03, 0.12, 0.03, ow - 0.07, oh * 0.48, 0.015, hardwareMat);
       wg.add(pivot);
       this.doorPivots.push({ pivot, openAngle: -Math.PI * 0.44 });
     }
   }
 
-  buildWindow(wg, ox, oy, ow, oh, style, trimMat, glassMat) {
+  buildWindow(wg, ox, oy, ow, oh, style, trimMat, upvcMat, glassMat) {
     const lower = style.toLowerCase();
+    const isUpvc = lower.includes('upvc') || lower.includes('pvc');
+    const frameMat = isUpvc ? upvcMat : trimMat;
     // Outer frame + drip sill
-    addBox(wg, ow + 0.08, 0.04, 0.09, ox + ow / 2, oy - 0.015, 0.015, trimMat);
-    addBox(wg, ow + 0.06, 0.035, 0.05, ox + ow / 2, oy + oh + 0.01, 0.005, trimMat);
-    addBox(wg, 0.035, oh, 0.05, ox + 0.01, oy + oh / 2, 0.005, trimMat);
-    addBox(wg, 0.035, oh, 0.05, ox + ow - 0.01, oy + oh / 2, 0.005, trimMat);
+    addBox(wg, ow + 0.08, 0.04, 0.09, ox + ow / 2, oy - 0.015, 0.015, frameMat);
+    addBox(wg, ow + 0.06, 0.035, 0.05, ox + ow / 2, oy + oh + 0.01, 0.005, frameMat);
+    addBox(wg, 0.035, oh, 0.05, ox + 0.01, oy + oh / 2, 0.005, frameMat);
+    addBox(wg, 0.035, oh, 0.05, ox + ow - 0.01, oy + oh / 2, 0.005, frameMat);
 
     // Glazing pane
     addBox(wg, ow - 0.04, oh - 0.04, 0.012, ox + ow / 2, oy + oh / 2, -0.01, glassMat);
     if (!lower.includes('styrene')) {
-      addBox(wg, 0.024, oh - 0.04, 0.028, ox + ow / 2, oy + oh / 2, 0.0, trimMat);
-      addBox(wg, ow - 0.04, 0.024, 0.028, ox + ow / 2, oy + oh / 2, 0.0, trimMat);
+      addBox(wg, 0.024, oh - 0.04, 0.028, ox + ow / 2, oy + oh / 2, 0.0, frameMat);
+      addBox(wg, ow - 0.04, 0.024, 0.028, ox + ow / 2, oy + oh / 2, 0.0, frameMat);
     }
     if (lower.includes('opening')) {
       const latchMat = new THREE.MeshStandardMaterial({ color: '#1a202c', metalness: 0.8, roughness: 0.25 });
@@ -911,6 +952,30 @@ class ShedViewer {
         addBeamBetween(group, eave, pt, 0.03, 0.11, trimMat);
       });
     });
+
+    if (r.includeRoofTrim) {
+      [-1, 1].forEach((side) => {
+        const eaveOff = side * (halfSpan + over * 0.72);
+        if (frontOnLength) {
+          addBox(group, totalRun, 0.12, 0.03, 0, eavesY - 0.06, eaveOff, trimMat);
+        } else {
+          addBox(group, 0.03, 0.12, totalRun, eaveOff, eavesY - 0.06, 0, trimMat);
+        }
+      });
+    }
+    if (r.includeGuttering) {
+      const gutterMat = new THREE.MeshStandardMaterial({ color: '#2d3748', roughness: 0.4, metalness: 0.2 });
+      [-1, 1].forEach((side) => {
+        const gOff = side * (halfSpan + over * 0.82);
+        if (frontOnLength) {
+          addBox(group, totalRun, 0.07, 0.08, 0, eavesY - 0.12, gOff, gutterMat);
+          addBox(group, 0.055, eavesY, 0.055, totalRun / 2 - 0.08, eavesY / 2 - 0.06, gOff, gutterMat);
+        } else {
+          addBox(group, 0.08, 0.07, totalRun, gOff, eavesY - 0.12, 0, gutterMat);
+          addBox(group, 0.055, eavesY, 0.055, gOff, eavesY / 2 - 0.06, totalRun / 2 - 0.08, gutterMat);
+        }
+      });
+    }
   }
 
   buildHumanSilhouette() {

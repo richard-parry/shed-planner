@@ -12,7 +12,8 @@
     <ui:define name="content">
         <div id="planDashboard"
              class="plan-dashboard"
-             data-project-id="#{projectPlanBean.project != null ? projectPlanBean.project.id() : ''}">
+             data-project-id="#{projectPlanBean.project != null ? projectPlanBean.project.id() : ''}"
+             data-context-path="#{request.contextPath}">
 
             <h:panelGroup rendered="#{projectPlanBean.project != null}">
                 <div class="plan-sticky-shell">
@@ -294,6 +295,7 @@
 
                         <h:panelGroup layout="block"
                                       rendered="#{(projectPlanBean.project != null and projectVisualBean.visualGenerationAvailable) or facesContext.postback}">
+                            <div id="visualResultHost">
                             <h:panelGroup layout="block" styleClass="concept-visual-frame"
                                           rendered="#{projectPlanBean.project != null and projectVisualBean.hasVisual}">
                                 <h:panelGroup rendered="#{projectVisualBean.multipleViews}">
@@ -346,6 +348,9 @@
                                     </h:panelGroup>
                                 </div>
                             </h:panelGroup>
+                            </div>
+
+                            <div id="visualAsyncStatus" class="ai-async-status no-print" hidden="hidden" aria-live="polite"></div>
 
                             <h:form id="visualForm" styleClass="form-grid no-print" style="margin-top: 1rem;">
                                 <h:inputHidden id="visualProjectId" value="#{projectVisualBean.projectId}"/>
@@ -859,6 +864,8 @@
 
                         <h:panelGroup layout="block"
                                       rendered="#{(projectPlanBean.project != null and projectPriceCheckBean.geminiKeyConfigured) or facesContext.postback}">
+                            <div id="priceCheckAsyncStatus" class="ai-async-status no-print" hidden="hidden" aria-live="polite"></div>
+
                             <h:form id="priceCheckForm" styleClass="form-grid no-print" style="margin-top: 0.75rem;">
                                 <h:inputHidden id="priceCheckProjectId" value="#{projectPriceCheckBean.projectId}"/>
                                 <div class="form-row-two">
@@ -881,6 +888,7 @@
                                 </div>
                             </h:form>
 
+                            <div id="priceCheckResultHost">
                             <h:panelGroup layout="block"
                                           rendered="#{projectPlanBean.project != null and projectPriceCheckBean.hasPriceCheck}">
                                 <div class="planning-metrics">
@@ -983,6 +991,7 @@
                                     </details>
                                 </h:panelGroup>
                             </h:panelGroup>
+                            </div>
                         </h:panelGroup>
                     </section>
                 </h:panelGroup>
@@ -1503,6 +1512,7 @@
 
                         <h:panelGroup layout="block"
                                       rendered="#{(projectPlanBean.project != null and projectCoachBean.geminiKeyConfigured) or facesContext.postback}">
+                            <div id="coachResultHost">
                             <h:panelGroup layout="block" styleClass="coach-thread"
                                           rendered="#{projectPlanBean.project != null and projectCoachBean.hasConversation}">
                                 <div class="coach-meta">
@@ -1516,6 +1526,7 @@
                                     </div>
                                 </ui:repeat>
                             </h:panelGroup>
+                            </div>
 
                             <div class="coach-prompts">
                                 <span class="planning-metric-label">Quick Questions:</span>
@@ -1525,6 +1536,8 @@
                                             onclick="selectCoachPrompt(this)">#{prompt}</button>
                                 </ui:repeat>
                             </div>
+
+                            <div id="coachAsyncStatus" class="ai-async-status no-print" hidden="hidden" aria-live="polite"></div>
 
                             <h:form id="coachForm" styleClass="form-grid no-print" style="margin-top: 0.75rem;">
                                 <h:inputHidden id="coachProjectId" value="#{projectCoachBean.projectId}"/>
@@ -1562,6 +1575,7 @@
             </section>
         </div>
 
+        <script src="#{request.contextPath}/js/plan-ai-async.js?v=1" defer="defer"></script>
         <script type="text/javascript">
             //<![CDATA[
             (function () {

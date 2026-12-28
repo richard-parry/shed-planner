@@ -6,6 +6,8 @@ import com.shedplanner.planner.domain.MaterialItem;
 import com.shedplanner.planner.domain.ShedProject;
 import com.shedplanner.planner.domain.StageMaterial;
 import com.shedplanner.planner.service.CatalogDefaultsData.SeedMaterial;
+import com.shedplanner.planner.service.ShedCalculationResult.StockLengthAllocation;
+import com.shedplanner.planner.service.ShedCalculationResult.TimberFramePlan;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Locale;
@@ -38,6 +40,42 @@ final class PlanMaterialResolver {
     return estimatedCost;
   }
 
+  @SuppressWarnings("PMD.AvoidInstantiatingObjectsInLoops")
+  static BigDecimal addTimberPlanItems(
+      ShedProject project,
+      BuildStage stage,
+      Map<String, CatalogMaterial> catalog,
+      String materialKey,
+      TimberFramePlan timberPlan,
+      int fallbackLinearMeters) {
+    if (timberPlan != null && !timberPlan.stockAllocations().isEmpty()) {
+      ResolvedMaterial resolved = resolveMaterial(catalog, materialKey);
+      BigDecimal total = BigDecimal.ZERO;
+      for (StockLengthAllocation alloc : timberPlan.stockAllocations()) {
+        String lenLabel = String.format(Locale.ROOT, "%.1fm", alloc.stockLengthMm() / 1000.0);
+        String itemName = resolved.name() + " (" + lenLabel + " lengths)";
+        BigDecimal unitPerLength =
+            resolved
+                .unitCost()
+                .multiply(BigDecimal.valueOf(alloc.stockLengthMm()))
+                .divide(BigDecimal.valueOf(1000), 2, RoundingMode.HALF_UP);
+        BigDecimal qty = BigDecimal.valueOf(alloc.count());
+        BigDecimal lineCost = unitPerLength.multiply(qty).setScale(2, RoundingMode.HALF_UP);
+        mergeProjectMaterial(project, itemName, qty, "lengths", lineCost, resolved.supplier());
+        if (stage != null) {
+          stage.addMaterial(new StageMaterial(itemName, qty, "lengths"));
+        }
+        total = total.add(lineCost);
+      }
+      return total;
+    }
+    if (fallbackLinearMeters > 0) {
+      return addItem(
+          project, stage, catalog, materialKey, BigDecimal.valueOf(fallbackLinearMeters));
+    }
+    return BigDecimal.ZERO;
+  }
+
   static StageMaterial toStageMaterial(
       Map<String, CatalogMaterial> catalog, String materialKey, BigDecimal quantity) {
     ResolvedMaterial resolved = resolveMaterial(catalog, materialKey);
@@ -48,6 +86,9 @@ final class PlanMaterialResolver {
     String lower = cladding.toLowerCase(Locale.ROOT);
     if (lower.contains("feather")) {
       return "cladding_feather_board";
+    }
+    if (lower.contains("shiplap")) {
+      return "cladding_shiplap";
     }
     if (lower.contains("log")) {
       return "cladding_log";

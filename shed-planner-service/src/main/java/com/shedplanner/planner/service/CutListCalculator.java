@@ -33,6 +33,17 @@ final class CutListCalculator {
     addFloorCutListItems(items, calc, widthMm, lengthMm);
     addWallCutListItems(items, params, calc, widthMm, lengthMm);
     addRoofCutListItems(items, params, calc, widthMm);
+    if (params.isVerticalCladding()) {
+      items.add(
+          new CutListItemDto(
+              "Stage 5: Cladding",
+              "Counter-Batten Grid (Vertical Cladding)",
+              "25x38mm Treated Roofing Battens",
+              Math.max(4, (int) Math.ceil(calc.netWallAreaM2() * 1.15 / 2.4)),
+              "Vertical cavity + horizontal @ 500mm c/c",
+              "Standard 2.4m batten lengths",
+              "Vertical battens over studs for drainage first, then horizontal fixing battens."));
+    }
     InsulationPlanSupport.addCutListItems(items, params, calc);
     return List.copyOf(items);
   }
@@ -449,6 +460,7 @@ final class CutListCalculator {
                 roofSheath.wastePercent(),
                 roofSheath.wasteAreaM2()),
             roofSheath.layoutSummary()));
+    RoofFinishPlanSupport.addCutListItems(items, params, calc);
   }
 
   private static void addGambrelRoofItems(

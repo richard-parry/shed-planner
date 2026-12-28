@@ -36,7 +36,21 @@ class BasePlanGeneratorTest {
     generator.populateStarterPlan(project);
 
     assertMaterial(project, "Galvanised Ground Screw (750mm)", "8", "208.00", "GroundScrew UK");
-    assertMaterial(project, "100x100mm Treated Timber Bearer Beam", "9", "70.20", "Travis Perkins");
+    assertThat(project.getMaterials())
+        .anySatisfy(
+            m -> {
+              assertThat(m.getName())
+                  .startsWith("100x100mm Treated Timber Bearer Beam (")
+                  .endsWith(" lengths)");
+              assertThat(m.getUnit()).isEqualTo("lengths");
+              assertThat(m.getSuggestedSupplier()).isEqualTo("Travis Perkins");
+            });
+    assertThat(project.getMaterials())
+        .anySatisfy(
+            m -> {
+              assertThat(m.getName()).contains("C24 Treated Timber (").endsWith(" lengths)");
+              assertThat(m.getUnit()).isEqualTo("lengths");
+            });
     assertMaterial(project, "22mm P5 T&G Flooring Board (2400x600mm)", "10", "155.00", "Jewson");
     assertMaterial(
         project, "18mm OSB3 Structural Sheet (2440x1220mm)", "7", "199.50", "Travis Perkins");
@@ -238,6 +252,58 @@ class BasePlanGeneratorTest {
     assertThat(doubleDoor.getStages().get(2).getDiagrams().get(4).getContentRef())
         .contains("Twin Double Door Leaves", "1500mm");
     assertThat(doubleDoor.getFrontViewSvg()).contains("width='60'");
+  }
+
+  @Test
+  void supportsShiplapVerticalRoofTrimGutteringSheetRoofsAndUpvcDoors() {
+    CatalogMaterialRepository repo = mock(CatalogMaterialRepository.class);
+    when(repo.findAll()).thenReturn(List.of());
+    BasePlanGenerator generator = new BasePlanGenerator(repo);
+
+    Instant now = Instant.now();
+    ShedProject project = new ShedProject("u1", "Garden Room", "Upgraded spec", now, now);
+    project.addParameter(new ProjectParameter("width", "4.0", "m"));
+    project.addParameter(new ProjectParameter("length", "3.0", "m"));
+    project.addParameter(new ProjectParameter("roof_type", "Apex Roof", ""));
+    project.addParameter(new ProjectParameter("cladding", "Shiplap", ""));
+    project.addParameter(new ProjectParameter("cladding_orientation", "Vertical", ""));
+    project.addParameter(
+        new ProjectParameter("roofing_material", "Fibre Cement Corrugated Roofing Sheets", ""));
+    project.addParameter(new ProjectParameter("include_roof_trim", "true", ""));
+    project.addParameter(new ProjectParameter("include_guttering", "true", ""));
+    project.addParameter(
+        new ProjectParameter("door_type", "uPVC Bi-Fold Doors (3.0m Wide Full Opening)", ""));
+    project.addParameter(new ProjectParameter("include_windows", "Yes", ""));
+    project.addParameter(new ProjectParameter("window_type", "uPVC Opening", ""));
+
+    generator.populateStarterPlan(project);
+
+    assertThat(project.getMaterials())
+        .anyMatch(m -> m.getName().contains("Shiplap Weatherboard Cladding"))
+        .anyMatch(m -> m.getName().contains("Fibre Cement Corrugated Roofing Sheet"))
+        .anyMatch(m -> m.getName().contains("Fascia & Bargeboard"))
+        .anyMatch(m -> m.getName().contains("Roof Drip & Verge Edge Trim"))
+        .anyMatch(m -> m.getName().contains("Half-Round uPVC Shed Guttering"))
+        .anyMatch(m -> m.getName().contains("uPVC Bi-Fold"))
+        .anyMatch(m -> m.getName().contains("uPVC Opening Casement Window"))
+        .anyMatch(m -> m.getName().contains("uPVC Frame Fixings"));
+    assertThat(project.getStages().get(2).getInstructions())
+        .contains("4 jack studs", "low-expansion foam", "toe-and-heel");
+    assertThat(project.getStages().get(3).getInstructions())
+        .contains("FFP3", "crawling boards", "Roof trim:", "Guttering:");
+    assertThat(project.getStages().get(4).getInstructions())
+        .contains("Counter-batten", "vertically onto horizontal counter-battens");
+    assertThat(project.getStages().get(2).getDiagrams())
+        .extracting("title")
+        .contains(
+            "Door Opening & Pre-Hung uPVC Door Installation",
+            "Window Opening & Pre-Hung uPVC Window Installation");
+    assertThat(project.getStages().get(2).getDiagrams().get(4).getContentRef())
+        .contains("2. Pre-Hung uPVC Bi-Fold Install", "4-panel pre-hung track")
+        .doesNotContain("Ledged", "Z-braces");
+    assertThat(project.getStages().get(2).getDiagrams().get(5).getContentRef())
+        .contains("2. Pre-Hung uPVC Window Install", "Opening sash + DGU")
+        .doesNotContain("15 deg drip sill", "Inner/outer beads");
   }
 
   private void assertMaterial(

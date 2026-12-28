@@ -104,6 +104,8 @@ public final class ShedPlanCalculator {
                 insulatedArea, pirBoards, vclRolls, foilTapeRolls, liningArea, liningSheets)
             : ShedCalculationResult.InsulationCalc.NONE;
     int finishCoatingTins = params.finishSpec().coatingTinCount(wall.netWallAreaM2());
+    RoofFinishPlanSupport.RoofFinishCalc roofFinishCalc =
+        RoofFinishPlanSupport.calculate(params, roof);
 
     return new ShedCalculationResult(
         floorArea,
@@ -154,7 +156,8 @@ public final class ShedPlanCalculator {
         wall.windowCount(),
         quickJackSpec,
         insulationCalc,
-        finishCoatingTins);
+        finishCoatingTins,
+        roofFinishCalc);
   }
 
   private static TimberFramePlan computeBearerTimberPlan(int activeBearerRows, double lengthM) {

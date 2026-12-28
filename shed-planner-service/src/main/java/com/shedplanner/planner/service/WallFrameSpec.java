@@ -56,7 +56,7 @@ record WallFrameSpec(
     int studCount = (int) Math.ceil(wallLength / (params.studSpacingMm() / 1000.0)) + 1;
     WallHeights heights = computeHeights(params, calc, face);
     DoorSlot doorSlot = doorSlotForFace(params, face);
-    boolean hasDoubleDoor = doorSlot != DoorSlot.NONE && params.isDoubleDoor();
+    boolean hasDoubleDoor = doorSlot != DoorSlot.NONE && params.isWideDoor();
     int windows = windowCountForFace(params, face);
     return new WallFrameSpec(
         face,

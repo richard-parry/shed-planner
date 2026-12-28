@@ -492,6 +492,63 @@ class ShedElevationSvgBuilderTest {
         ShedElevationSvgBuilder.buildFrontViewSvg(
             manualStyrene, ShedPlanCalculator.calculate(manualStyrene));
     assertValid(msFront, "#97aeb0", "#e6f4fb");
+
+    ShedParameters upvcSingleElev =
+        new ShedParameters(
+            2.4,
+            3.0,
+            2.2,
+            "Paving Slabs",
+            "Apex Roof",
+            "Tongue and Groove",
+            "Felt",
+            400,
+            "18mm OSB",
+            "Deeper Timber Joists",
+            "Width",
+            "Front Center",
+            true,
+            "Width",
+            "Front",
+            "uPVC Single Door",
+            new ShedOpeningsConfig(1, ShedWindowType.UPVC_OPENING, false, java.util.List.of()),
+            ShedInsulationSpec.NONE,
+            ShedFinishSpec.DEFAULT);
+    String upvcSingleFront =
+        ShedElevationSvgBuilder.buildFrontViewSvg(
+            upvcSingleElev, ShedPlanCalculator.calculate(upvcSingleElev));
+    assertThat(upvcSingleFront)
+        .startsWith("<svg")
+        .endsWith("</svg>")
+        .contains("fill='#f7fafc'", "fill='#cfe8f7'")
+        .doesNotContain("#5a3a1e");
+
+    ShedParameters upvcFrenchElev =
+        new ShedParameters(
+            3.0,
+            3.0,
+            2.2,
+            "Paving Slabs",
+            "Apex Roof",
+            "Tongue and Groove",
+            "Felt",
+            400,
+            "18mm OSB",
+            "Deeper Timber Joists",
+            "Width",
+            "Front Center",
+            false,
+            "Width",
+            "",
+            "uPVC Double French Doors");
+    String upvcFrenchFront =
+        ShedElevationSvgBuilder.buildFrontViewSvg(
+            upvcFrenchElev, ShedPlanCalculator.calculate(upvcFrenchElev));
+    assertThat(upvcFrenchFront)
+        .startsWith("<svg")
+        .endsWith("</svg>")
+        .contains("fill='#f7fafc'", "opacity='0.8'")
+        .doesNotContain("#5a3a1e");
   }
 
   private void assertValid(String svg, String tokenA, String tokenB) {

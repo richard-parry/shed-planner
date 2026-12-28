@@ -58,6 +58,7 @@
             <Class name="com.shedplanner.jsf.web.CreateProjectBean"/>
             <Class name="com.shedplanner.jsf.web.GeminiSettingsBean"/>
             <Class name="com.shedplanner.jsf.web.OpeningsAndRoofForm"/>
+            <Class name="com.shedplanner.jsf.web.ProjectAiAsyncController"/>
             <Class name="com.shedplanner.jsf.web.ProjectChecklistBean"/>
             <Class name="com.shedplanner.jsf.web.ProjectCoachBean"/>
             <Class name="com.shedplanner.jsf.web.ProjectEngineeringBean"/>
@@ -97,6 +98,7 @@
             <Class name="com.shedplanner.planner.service.ShedDiagramBuilder"/>
             <Class name="com.shedplanner.planner.service.SvgBlueprintPrimitives"/>
             <Class name="com.shedplanner.planner.service.ShedElevationSvgBuilder"/>
+            <Class name="com.shedplanner.planner.service.UpvcOpeningsDiagramSupport"/>
             <Class name="com.shedplanner.jsf.web.PdfHtmlSupport"/>
             <Class name="com.shedplanner.jsf.web.PdfPlanningSectionRenderer"/>
             <Class name="com.shedplanner.jsf.web.PdfStagesSectionRenderer"/>

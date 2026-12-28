@@ -16,6 +16,7 @@ import org.springframework.stereotype.Component;
 @Component("createProjectBean")
 @Scope(value = "view", proxyMode = ScopedProxyMode.TARGET_CLASS)
 @RequiredArgsConstructor
+@SuppressWarnings({"PMD.GodClass", "PMD.ExcessivePublicCount"})
 public class CreateProjectBean {
 
   static final String DEFAULT_BASE_MATERIAL = "Paving Slabs";
@@ -186,6 +187,14 @@ public class CreateProjectBean {
     return ShedFormOptions.options().includeWindows();
   }
 
+  public boolean isCladdingOrientationApplicable() {
+    if (cladding == null || cladding.isBlank()) {
+      return true;
+    }
+    String lower = DoorOptionSupport.toAsciiLower(cladding);
+    return lower.contains("tongue") || lower.contains("shiplap");
+  }
+
   public List<String> getCladdingOptions() {
     return ShedFormOptions.options().claddings();
   }
@@ -232,7 +241,7 @@ public class CreateProjectBean {
     ShedFormOptions.addParameterIfPresent(parameters, "floor_decking", floorDecking, "");
     ShedFormOptions.addParameterIfPresent(
         parameters, "floor_support_strategy", floorSupportStrategy, "");
-    materialsFinish.appendTo(parameters);
+    materialsFinish.appendTo(parameters, isCladdingOrientationApplicable());
     ukPlanning.appendIfEnabled(parameters);
     return List.copyOf(parameters);
   }

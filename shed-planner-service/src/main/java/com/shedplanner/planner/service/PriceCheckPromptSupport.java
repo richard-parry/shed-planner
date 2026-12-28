@@ -34,7 +34,8 @@ final class PriceCheckPromptSupport {
   static String buildSystemInstruction() {
     return "You are a UK DIY quantity surveyor. Use Google Search to look up current UK retail"
         + " prices in GBP (including VAT) from UK builders' merchants and DIY retailers such as"
-        + " Wickes, B&Q, Screwfix, Travis Perkins, Jewson, Toolstation, or Selco. Return exactly"
+        + " Wickes, B&Q, Screwfix, Travis Perkins, Jewson, Toolstation, Selco, Roofing Megastore,"
+        + " Ruby UK, eDecks, Decking Delivery, or Materials Market. Return exactly"
         + " one entry in `items` for each material provided, matching `materialName` exactly."
         + " Provide realistic `liveUnitPriceGbp` and `liveTotalCostGbp` numbers, the matched"
         + " `supplierName`, a direct `sourceUrl` (empty string if unavailable), concise `notes`,"

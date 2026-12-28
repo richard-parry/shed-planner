@@ -21,7 +21,7 @@ final class OpeningLayoutEngine {
   static final int MIN_HEAD_CLEARANCE_MM = 120;
 
   static final int MIN_DOOR_WIDTH_MM = 600;
-  static final int MAX_DOOR_WIDTH_MM = 1800;
+  static final int MAX_DOOR_WIDTH_MM = 3600;
   static final int MIN_DOOR_HEIGHT_MM = 1600;
   static final int MAX_DOOR_HEIGHT_MM = 2200;
 
@@ -142,9 +142,10 @@ final class OpeningLayoutEngine {
     WallFace doorWall = resolveDoorWall(params);
     WallFrameSpec wall = walls.get(doorWall);
     int wallLenMm = wallLengthMm(wall);
+    ShedDoorType dt = params.parsedDoorType();
     int widthMm =
         Math.min(
-            params.isDoubleDoor() ? 1500 : 850,
+            dt.roughWidthMm(),
             Math.max(MIN_DOOR_WIDTH_MM, wallLenMm - 2 * MIN_CORNER_CLEARANCE_MM));
     int maxOffset =
         Math.max(MIN_CORNER_CLEARANCE_MM, wallLenMm - MIN_CORNER_CLEARANCE_MM - widthMm);
@@ -152,16 +153,11 @@ final class OpeningLayoutEngine {
     int minTop = minWallHeightAcrossSpanMm(wall, offsetMm, widthMm);
     int heightMm =
         clamp(
-            Math.min(1900, minTop - MIN_HEAD_CLEARANCE_MM), MIN_DOOR_HEIGHT_MM, MAX_DOOR_HEIGHT_MM);
+            Math.min(dt.roughHeightMm(), minTop - MIN_HEAD_CLEARANCE_MM),
+            MIN_DOOR_HEIGHT_MM,
+            MAX_DOOR_HEIGHT_MM);
     return new ShedOpening(
-        "D1",
-        ShedOpening.OpeningKind.DOOR,
-        doorWall,
-        offsetMm,
-        widthMm,
-        heightMm,
-        0,
-        params.parsedDoorType().label());
+        "D1", ShedOpening.OpeningKind.DOOR, doorWall, offsetMm, widthMm, heightMm, 0, dt.label());
   }
 
   private static int computeDoorOffset(
@@ -186,18 +182,19 @@ final class OpeningLayoutEngine {
     if (best == null) {
       return null;
     }
-    int widthMm = Math.min(DEFAULT_WINDOW_WIDTH_MM, best.length());
+    int defaultSizeMm = windowType.roughOpeningSizeMm();
+    int widthMm = Math.min(defaultSizeMm, best.length());
     int offsetMm = best.start() + (best.length() - widthMm) / 2;
     if (existing.stream().noneMatch(ShedOpening::isWindow)
-        && best.length() >= 2 * DEFAULT_WINDOW_WIDTH_MM + MIN_OPENING_GAP_MM) {
+        && best.length() >= 2 * defaultSizeMm + MIN_OPENING_GAP_MM) {
       int pairMargin = Math.max(0, (best.length() - (2 * widthMm + MIN_OPENING_GAP_MM)) / 3);
       offsetMm = best.start() + pairMargin;
     }
     int maxWinTop = minWallHeightAcrossSpanMm(wall, offsetMm, widthMm) - MIN_HEAD_CLEARANCE_MM;
-    int heightMm = DEFAULT_WINDOW_HEIGHT_MM;
+    int heightMm = defaultSizeMm;
     int sillMm = Math.min(DEFAULT_WINDOW_SILL_MM, maxWinTop - heightMm);
     if (sillMm < MIN_WINDOW_SILL_MM) {
-      heightMm = Math.min(DEFAULT_WINDOW_HEIGHT_MM, maxWinTop - MIN_WINDOW_SILL_MM);
+      heightMm = Math.min(defaultSizeMm, maxWinTop - MIN_WINDOW_SILL_MM);
       sillMm = MIN_WINDOW_SILL_MM;
     }
     if (heightMm < MIN_WINDOW_HEIGHT_MM) {

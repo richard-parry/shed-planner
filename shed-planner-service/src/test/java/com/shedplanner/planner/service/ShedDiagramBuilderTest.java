@@ -255,6 +255,55 @@ class ShedDiagramBuilderTest {
             ShedDiagramBuilder.buildWallFramingSvg(
                 doubleDoorFront, ShedPlanCalculator.calculate(doubleDoorFront), WallFace.FRONT))
         .contains("1.5x1.9m", "4ft 11in x 6ft 3in", "Double Door");
+
+    ShedParameters upvcSingleFront =
+        new ShedParameters(
+            2.4,
+            3.0,
+            2.2,
+            "Paving Slabs",
+            "Apex Roof",
+            "Tongue and Groove",
+            "Felt",
+            400,
+            "18mm OSB",
+            "Deeper Timber Joists",
+            "Width",
+            "Front Center",
+            true,
+            "Width",
+            "Front",
+            "uPVC Single Door",
+            new ShedOpeningsConfig(1, ShedWindowType.UPVC_FIXED, false, java.util.List.of()),
+            ShedInsulationSpec.NONE,
+            ShedFinishSpec.DEFAULT);
+    assertThat(
+            ShedDiagramBuilder.buildWallFramingSvg(
+                upvcSingleFront, ShedPlanCalculator.calculate(upvcSingleFront), WallFace.FRONT))
+        .contains("uPVC DOOR", "0.92x1.95m", "0.62x0.62m", "uPVC (+20mm)");
+
+    ShedParameters upvcBiFoldFront =
+        new ShedParameters(
+            4.0,
+            3.0,
+            2.2,
+            "Paving Slabs",
+            "Apex Roof",
+            "Tongue and Groove",
+            "Felt",
+            400,
+            "18mm OSB",
+            "Deeper Timber Joists",
+            "Width",
+            "Front Center",
+            false,
+            "Width",
+            "",
+            "uPVC Bi-Fold Doors (3.0m Wide Full Opening)");
+    assertThat(
+            ShedDiagramBuilder.buildWallFramingSvg(
+                upvcBiFoldFront, ShedPlanCalculator.calculate(upvcBiFoldFront), WallFace.FRONT))
+        .contains("uPVC BI-FOLD", "3.02x1.95m");
   }
 
   private void assertValidSvg(String svg, String expectedToken) {

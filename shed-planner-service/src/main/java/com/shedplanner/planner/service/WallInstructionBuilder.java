@@ -21,31 +21,14 @@ final class WallInstructionBuilder {
     WallHeightSpec ws = calc.wallHeightSpec();
     TimberFramePlan wallTimber = calc.wallTimberPlan();
     SheetMaterialPlan wallSheath = calc.wallSheathingPlan();
-    boolean doubleDoor = params.isDoubleDoor();
+    ShedDoorType doorType = params.parsedDoorType();
     int roughW = WallPlanCalculator.doorRoughWidthMm(params);
     int headerMm = roughW + 2 * calc.wallStudSection().thicknessMm();
-    String windowLocation = WallFrameSpec.describeWindowPlacement(params);
 
-    String doorNote = buildDoorNote(params, doubleDoor, roughW, headerMm);
-    String windowStepNote =
-        calc.windowCount() > 0
-            ? String.format(
-                Locale.ROOT,
-                " Frame %d x 600x600mm window opening(s) on %s with header, sill, and cripple"
-                    + " studs. Build timber frames with 15 deg sloped drip sill, glazing"
-                    + " beads/silicone, top flashing, and wrap breather membrane into reveals.",
-                calc.windowCount(),
-                windowLocation)
-            : " See the 4 wall frames plus door and optional window frame blueprints below.";
-    String windowSummaryNote =
-        calc.windowCount() > 0
-            ? String.format(
-                Locale.ROOT,
-                "- Windows: %d x 600x600mm glazed shed window unit(s) (%s) deducted from wall"
-                    + " sheathing/cladding area.%n",
-                calc.windowCount(),
-                windowLocation)
-            : "- Windows: Windowless design (no window openings framed).%n";
+    String doorNote =
+        UpvcOpeningInstructionSupport.buildDoorNote(params, doorType, roughW, headerMm);
+    String windowStepNote = UpvcOpeningInstructionSupport.buildWindowStepNote(params, calc);
+    String windowSummaryNote = UpvcOpeningInstructionSupport.buildWindowSummaryNote(params, calc);
 
     String overviewText;
     String frameStep;
@@ -170,7 +153,7 @@ final class WallInstructionBuilder {
       wallHeightNote = windowSummaryNote;
     }
 
-    String doorLeafStep = buildDoorLeafStep(doubleDoor, params.isStableDoor());
+    String doorLeafStep = UpvcOpeningInstructionSupport.buildDoorInstallStep(doorType);
 
     return String.format(
         Locale.ROOT,
@@ -215,48 +198,5 @@ final class WallInstructionBuilder {
         wallSheath.netCoveredAreaM2(),
         wallSheath.wasteAreaM2(),
         wallSheath.wastePercent());
-  }
-
-  private static String buildDoorNote(
-      ShedParameters params, boolean doubleDoor, int roughW, int headerMm) {
-    String label = doubleDoor ? "double doorway" : "doorway";
-    String headerNote =
-        doubleDoor ? " (2x " + headerMm + "mm lintel on edge)" : " (" + headerMm + "mm header)";
-    if (params.isFrontOnLengthWall()) {
-      return String.format(
-          Locale.ROOT,
-          "Front elevation is the %.1fm length wall; frame the %s (%dx1900mm)%s on the %s wall.",
-          params.lengthMeters(),
-          label,
-          roughW,
-          headerNote,
-          params.doorPlacement());
-    }
-    return String.format(
-        Locale.ROOT,
-        "Frame the %s (%dx1900mm)%s on the %s wall.",
-        label,
-        roughW,
-        headerNote,
-        params.doorPlacement());
-  }
-
-  private static String buildDoorLeafStep(boolean doubleDoor, boolean stableDoor) {
-    if (doubleDoor) {
-      return "Build twin ledged-and-braced door leaves (~740x1885mm each) from vertical T&G boards,"
-          + " 3 horizontal ledges, and mirrored diagonal Z-braces sloping UP from outer bottom"
-          + " hinge corners toward the top centre meeting stile. Fit heavy T-hinges, central"
-          + " overlapping cover strip, top/bottom shoot bolts on passive leaf, and padbolt.";
-    }
-    if (stableDoor) {
-      return "Build the split stable (Dutch) door as two independent leaves (~834x940mm each) from"
-          + " vertical T&G boards with 2 horizontal ledges and 1 upward diagonal brace per leaf."
-          + " Fit a chamfered weather drip bar along the upper leaf bottom edge, 4 T-hinges, dual"
-          + " latches, and an internal slide bolt uniting both halves.";
-    }
-    return "Build the ledged-and-braced door leaf (~834x1885mm, 3mm perimeter gap) from vertical"
-        + " T&G boards, 3 horizontal ledges, and diagonal Z-braces sloping UP from the bottom"
-        + " hinge corner to the top latch corner so load transfers into hinges. Hang on 3"
-        + " T-hinges with Brenton padbolt.";
   }
 }

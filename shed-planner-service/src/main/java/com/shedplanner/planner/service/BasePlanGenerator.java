@@ -3,6 +3,7 @@ package com.shedplanner.planner.service;
 import static com.shedplanner.planner.service.PlanMaterialResolver.KEY_MOT_SUBBASE;
 import static com.shedplanner.planner.service.PlanMaterialResolver.KEY_STRUCTURAL_SCREWS;
 import static com.shedplanner.planner.service.PlanMaterialResolver.addItem;
+import static com.shedplanner.planner.service.PlanMaterialResolver.addTimberPlanItems;
 import static com.shedplanner.planner.service.PlanMaterialResolver.resolveCladdingKey;
 import static com.shedplanner.planner.service.PlanMaterialResolver.roundUpQuarter;
 import static com.shedplanner.planner.service.PlanMaterialResolver.toStageMaterial;
@@ -154,12 +155,13 @@ public class BasePlanGenerator {
                   BigDecimal.valueOf(calc.activeGroundSupports())));
       cost =
           cost.add(
-              addItem(
+              addTimberPlanItems(
                   project,
                   stage,
                   catalog,
                   "bearer_timber_100x100",
-                  BigDecimal.valueOf(calc.bearerLinearMeters())));
+                  calc.bearerTimberPlan(),
+                  calc.bearerLinearMeters()));
     }
     breakdown.add(
         new PreviewCostCategoryDto("Foundation & Base", cost.setScale(2, RoundingMode.HALF_UP)));
@@ -232,12 +234,13 @@ public class BasePlanGenerator {
             "Floor Framing & Decking",
             StageInstructionBuilder.buildFloorInstructions(params, calc));
     BigDecimal cost =
-        addItem(
+        addTimberPlanItems(
             project,
             stage,
             catalog,
             calc.selectedFloorOption().section().materialKey(),
-            BigDecimal.valueOf(calc.floorJoistLinearMeters()));
+            calc.floorTimberPlan(),
+            calc.floorJoistLinearMeters());
     cost =
         cost.add(
             addItem(
@@ -287,12 +290,13 @@ public class BasePlanGenerator {
             "Wall Framing & 9mm OSB Sheathing",
             StageInstructionBuilder.buildWallInstructions(params, calc));
     BigDecimal cost =
-        addItem(
+        addTimberPlanItems(
             project,
             stage,
             catalog,
             calc.wallStudSection().materialKey(),
-            BigDecimal.valueOf(calc.wallTimberLinearMeters()));
+            calc.wallTimberPlan(),
+            calc.wallTimberLinearMeters());
     cost =
         cost.add(
             addItem(
@@ -312,6 +316,9 @@ public class BasePlanGenerator {
       cost =
           cost.add(
               addItem(project, stage, catalog, doorType.hardwareMaterialKey(), BigDecimal.ONE));
+    }
+    if (params.hasUpvcOpenings()) {
+      cost = cost.add(addItem(project, stage, catalog, "upvc_frame_fixings_kit", BigDecimal.ONE));
     }
     breakdown.add(
         new PreviewCostCategoryDto("Walls & Openings", cost.setScale(2, RoundingMode.HALF_UP)));
@@ -337,12 +344,12 @@ public class BasePlanGenerator {
             ShedDiagramBuilder.buildWallFramingSvg(params, calc, WallFace.RIGHT_SIDE)));
     stage.addDiagram(
         new StageDiagram(
-            "Door Opening & Ledged Door Construction",
+            OpeningsDiagramBuilder.doorDiagramTitle(params),
             FORMAT_SVG,
             OpeningsDiagramBuilder.buildDoorConstructionSvg(params, calc)));
     stage.addDiagram(
         new StageDiagram(
-            "Window Opening & Timber Frame Detail",
+            OpeningsDiagramBuilder.windowDiagramTitle(params),
             FORMAT_SVG,
             OpeningsDiagramBuilder.buildWindowFrameSvg(params, calc)));
     return stage;
@@ -360,12 +367,13 @@ public class BasePlanGenerator {
             "Roof Structure, 18mm OSB Decking & Weatherproofing",
             StageInstructionBuilder.buildRoofInstructions(params, calc));
     BigDecimal cost =
-        addItem(
+        addTimberPlanItems(
             project,
             stage,
             catalog,
             calc.rafterSection().materialKey(),
-            BigDecimal.valueOf(calc.roofTimberLinearMeters()));
+            calc.roofTimberPlan(),
+            calc.roofTimberLinearMeters());
     cost =
         cost.add(
             addItem(
@@ -379,6 +387,7 @@ public class BasePlanGenerator {
                 calc.roofCoveringKey(),
                 BigDecimal.valueOf(calc.roofCoveringQuantity())));
     cost = cost.add(addItem(project, stage, catalog, "roof_consumables", BigDecimal.ONE));
+    cost = cost.add(RoofFinishPlanSupport.addMaterials(project, stage, catalog, params, calc));
     breakdown.add(
         new PreviewCostCategoryDto(
             "Roof & Weatherproofing", cost.setScale(2, RoundingMode.HALF_UP)));
