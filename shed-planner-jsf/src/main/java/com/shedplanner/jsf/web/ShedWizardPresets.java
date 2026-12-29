@@ -104,14 +104,39 @@ final class ShedWizardPresets {
 
   private ShedWizardPresets() {}
 
+  /**
+   * Returns the starter use-case presets displayed in the shed design wizard.
+   *
+   * <p>Exposes the immutable {@code USE_CASE_PRESETS} list containing preconfigured parameter sets
+   * for common shed archetypes (Garden Storage, Workshop, Bike Shed, and Garden Office).
+   *
+   * @return immutable list of starter use-case presets
+   */
   static List<UseCasePreset> useCasePresets() {
     return USE_CASE_PRESETS;
   }
 
+  /**
+   * Returns the quick-size footprint presets displayed as selector chips in the wizard.
+   *
+   * <p>Exposes the immutable {@code QUICK_SIZE_PRESETS} list pairing imperial labels and metric
+   * hints with canonical width and length values in metres.
+   *
+   * @return immutable list of quick-size footprint presets
+   */
   static List<QuickSizePreset> quickSizePresets() {
     return QUICK_SIZE_PRESETS;
   }
 
+  /**
+   * Looks up a starter use-case preset by its unique identifier.
+   *
+   * <p>Returns {@code null} when {@code id} is {@code null} or blank. Otherwise trims {@code id}
+   * and scans {@code USE_CASE_PRESETS} for an exact {@code id()} match.
+   *
+   * @param id preset identifier to locate
+   * @return matching {@link UseCasePreset}, or {@code null} if not found or blank
+   */
   static UseCasePreset findUseCasePreset(String id) {
     if (id == null || id.isBlank()) {
       return null;
@@ -123,6 +148,19 @@ final class ShedWizardPresets {
         .orElse(null);
   }
 
+  /**
+   * Checks whether the current shed width and length match a quick-size preset within tolerance.
+   *
+   * <p>Returns {@code false} if {@code preset} is {@code null}. Otherwise parses {@code
+   * widthMeters} and {@code lengthMeters} via {@code ShedFormOptions.parseDimension} using
+   * canonical defaults and bounds, parses the preset's target dimensions as doubles, and verifies
+   * that both axes are within {@code SIZE_MATCH_TOLERANCE_M} (0.02 m) of the preset.
+   *
+   * @param preset quick-size preset to compare against
+   * @param widthMeters current width value in metres
+   * @param lengthMeters current length value in metres
+   * @return {@code true} if both axes match {@code preset} within 0.02 m
+   */
   static boolean matchesSize(QuickSizePreset preset, String widthMeters, String lengthMeters) {
     if (preset == null) {
       return false;
@@ -145,10 +183,30 @@ final class ShedWizardPresets {
         && Math.abs(currentL - targetL) <= SIZE_MATCH_TOLERANCE_M;
   }
 
+  /**
+   * Creates a unitless {@link ProjectParameterDto} for preset definitions.
+   *
+   * <p>Instantiates a {@link ProjectParameterDto} with the specified key and value and an empty
+   * string for the unit.
+   *
+   * @param key parameter identifier
+   * @param value parameter value string
+   * @return parameter DTO with an empty unit
+   */
   private static ProjectParameterDto param(String key, String value) {
     return new ProjectParameterDto(key, value, "");
   }
 
+  /**
+   * Creates a {@link ProjectParameterDto} with an explicit unit for preset definitions.
+   *
+   * <p>Instantiates a {@link ProjectParameterDto} directly from the given key, value, and unit.
+   *
+   * @param key parameter identifier
+   * @param value parameter value string
+   * @param unit measurement unit string
+   * @return parameter DTO populated with the given key, value, and unit
+   */
   private static ProjectParameterDto param(String key, String value, String unit) {
     return new ProjectParameterDto(key, value, unit);
   }

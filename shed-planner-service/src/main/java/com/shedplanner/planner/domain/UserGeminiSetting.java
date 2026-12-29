@@ -26,14 +26,41 @@ public class UserGeminiSetting {
   @Column(name = "masked_api_key", nullable = false, length = 32)
   private String maskedApiKey;
 
+  @Column(name = "ai_provider_preference", length = 32)
+  private String aiProviderPreference;
+
   @Column(name = "updated_at", nullable = false)
   private Instant updatedAt;
 
   public UserGeminiSetting(
       String ownerId, String encryptedApiKey, String maskedApiKey, Instant updatedAt) {
+    this(ownerId, encryptedApiKey, maskedApiKey, "AUTO", updatedAt);
+  }
+
+  public UserGeminiSetting(
+      String ownerId,
+      String encryptedApiKey,
+      String maskedApiKey,
+      String aiProviderPreference,
+      Instant updatedAt) {
     this.ownerId = ownerId;
     this.encryptedApiKey = encryptedApiKey;
     this.maskedApiKey = maskedApiKey;
+    this.aiProviderPreference = aiProviderPreference;
     this.updatedAt = updatedAt;
+  }
+
+  /**
+   * Checks whether this user settings record currently stores a non-blank encrypted Gemini API key.
+   *
+   * <p>Used when resolving AI provider capabilities for the user (for example, when deciding
+   * whether Gemini features can be enabled alongside provider preferences) by verifying that {@code
+   * encryptedApiKey} is neither {@code null} nor blank.
+   *
+   * @return {@code true} if {@code encryptedApiKey} is non-null and contains non-whitespace
+   *     characters; {@code false} otherwise
+   */
+  public boolean hasApiKey() {
+    return encryptedApiKey != null && !encryptedApiKey.isBlank();
   }
 }

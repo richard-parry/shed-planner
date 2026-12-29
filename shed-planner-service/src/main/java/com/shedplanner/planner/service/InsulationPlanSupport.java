@@ -22,6 +22,22 @@ final class InsulationPlanSupport {
 
   private InsulationPlanSupport() {}
 
+  /**
+   * Appends Stage 6 (Insulation, Vapour Barrier &amp; Internal Lining) to the project when
+   * configured.
+   *
+   * <p>Returns immediately if {@link ShedInsulationSpec#hasInsulationOrLining()} is {@code false}.
+   * Otherwise creates {@link BuildStage} 6 with step-by-step instructions, resolves and sums costs
+   * for PIR boards, vapour barrier membrane, foil insulation tape, and internal lining sheets via
+   * {@code PlanMaterialResolver.addItem}, records the rounded {@link PreviewCostCategoryDto} entry,
+   * attaches the section SVG diagram, and adds the stage to {@code project}.
+   *
+   * @param project shed project receiving the build stage and material items
+   * @param params validated shed parameters containing the {@link ShedInsulationSpec}
+   * @param calc precomputed structural and insulation quantity calculations
+   * @param catalog lookup map of catalog materials keyed by material key
+   * @param breakdown mutable cost breakdown list to append the insulation/lining category total
+   */
   static void buildStageIfNeeded(
       ShedProject project,
       ShedParameters params,
@@ -83,6 +99,19 @@ final class InsulationPlanSupport {
     project.addStage(stage);
   }
 
+  /**
+   * Appends Stage 6 cut-list entries for PIR insulation boards and internal lining panels when
+   * applicable.
+   *
+   * <p>Skips processing if {@link ShedInsulationSpec#hasInsulationOrLining()} is {@code false}.
+   * When insulated with positive PIR board count, adds a 2400x1200mm foil-faced PIR cut-list item;
+   * when lined with positive sheet count, adds an internal lining item sized {@code 2400x600mm} for
+   * T&amp;G OSB18 or {@code 2440x1220mm} for other linings.
+   *
+   * @param items mutable cut-list collection to append Stage 6 items to
+   * @param params shed parameters providing the insulation and lining specification
+   * @param calc calculation result providing computed PIR board and lining sheet counts
+   */
   static void addCutListItems(
       List<CutListItemDto> items, ShedParameters params, ShedCalculationResult calc) {
     ShedInsulationSpec ins = params.insulationSpec();
@@ -115,6 +144,18 @@ final class InsulationPlanSupport {
     }
   }
 
+  /**
+   * Builds the multi-section Stage 6 installation guide text.
+   *
+   * <p>Assembles an overview paragraph from {@link #buildOverview(ShedInsulationSpec)}, numbered
+   * installation steps from {@link #appendSteps(StringBuilder, ShedInsulationSpec, InsulationCalc,
+   * int)}, and design/material summary notes reporting net areas and 10%-waste material counts.
+   *
+   * @param ins insulation and lining specification
+   * @param ic calculated insulation and lining areas and material quantities
+   * @param studDepthMm depth of wall studs in millimetres for friction-fit cavity guidance
+   * @return formatted multi-line Stage 6 instructions string
+   */
   private static String buildInstructions(
       ShedInsulationSpec ins, InsulationCalc ic, int studDepthMm) {
     StringBuilder sb = new StringBuilder(640);
@@ -142,6 +183,16 @@ final class InsulationPlanSupport {
     return sb.toString();
   }
 
+  /**
+   * Formats the one-sentence Stage 6 overview describing the selected insulation and lining scope.
+   *
+   * <p>Handles three combinations: both PIR insulation and internal lining, PIR insulation with
+   * vapour control layer only, or internal lining only (mentioning ceiling coverage when roof
+   * insulation scope applies).
+   *
+   * @param ins insulation and lining specification
+   * @return concise Stage 6 overview sentence
+   */
   private static String buildOverview(ShedInsulationSpec ins) {
     if (ins.isInsulated() && ins.hasLining()) {
       return String.format(
@@ -167,6 +218,20 @@ final class InsulationPlanSupport {
         ins.internalLining());
   }
 
+  /**
+   * Appends numbered Stage 6 installation steps to the instruction builder.
+   *
+   * <p>When insulated, appends Step 1 (friction-fitting PIR boards between studs/joists with a 25mm
+   * roof ventilation gap) and Step 2 (sealing seams with foil tape and stapling the vapour control
+   * layer). When lined, appends the next sequential step (3 if insulated, 1 otherwise) for fixing
+   * internal lining sheets.
+   *
+   * @param sb target {@link StringBuilder} receiving the numbered steps
+   * @param ins insulation and lining specification
+   * @param ic calculated material quantities (PIR boards, foil tape rolls, VCL rolls, lining
+   *     sheets)
+   * @param studDepthMm wall stud cavity depth in millimetres
+   */
   private static void appendSteps(
       StringBuilder sb, ShedInsulationSpec ins, InsulationCalc ic, int studDepthMm) {
     if (ins.isInsulated()) {
@@ -199,6 +264,19 @@ final class InsulationPlanSupport {
     }
   }
 
+  /**
+   * Generates an SVG cross-section diagram illustrating the insulated wall and internal lining
+   * build-up.
+   *
+   * <p>Renders layered rectangles from interior to exterior (internal lining, vapour control layer,
+   * PIR insulation/cavity, 9mm OSB3, breather membrane, and finish-coloured cladding) with numbered
+   * legend labels and a footer summarizing scope, stud cavity depth, and finish colour.
+   *
+   * @param params shed parameters supplying cladding name and finish colour/hex styling
+   * @param calc calculation result supplying wall stud depth
+   * @param ins insulation and lining specification controlling labels and fill colours
+   * @return complete SVG markup string for the Stage 6 section diagram
+   */
   static String buildSectionSvg(
       ShedParameters params, ShedCalculationResult calc, ShedInsulationSpec ins) {
     String claddingHex = params.finishSpec().resolveCladdingHex(params.cladding());

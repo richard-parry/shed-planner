@@ -29,6 +29,17 @@ final class PdfStagesSectionRenderer {
 
   private PdfStagesSectionRenderer() {}
 
+  /**
+   * Appends the DIY Build Checklist section and completion progress pill to the PDF HTML buffer.
+   *
+   * <p>Returns early if {@code PlanInstructionParser.isDiyChecklistAvailable(DiyChecklistDto)} is
+   * {@code false}. Otherwise formats the completion summary via {@code
+   * PlanInstructionParser.checklistProgressSummary(DiyChecklistDto)} and renders a 2x2 table of
+   * checklist panels for tools/PPE, base gotchas, roof gotchas, and cost tips.
+   *
+   * @param html target XHTML buffer
+   * @param checklist DIY checklist DTO to render, or {@code null}
+   */
   static void appendChecklist(StringBuilder html, DiyChecklistDto checklist) {
     if (!PlanInstructionParser.isDiyChecklistAvailable(checklist)) {
       return;
@@ -55,6 +66,16 @@ final class PdfStagesSectionRenderer {
     html.append(TR_CLOSE).append(TABLE_CLOSE).append(SECTION_CLOSE);
   }
 
+  /**
+   * Appends the Build Stages section containing ordered stage cards to the PDF HTML buffer.
+   *
+   * <p>Opens the {@code Build Stages} section and emits an empty-state paragraph when {@code
+   * stages} is empty; otherwise iterates through each {@code BuildStageDto} to render its numbered
+   * stage heading and delegates instructions, materials, and diagrams to helper methods.
+   *
+   * @param html target XHTML buffer
+   * @param stages ordered list of build stage DTOs
+   */
   static void appendBuildStages(StringBuilder html, List<BuildStageDto> stages) {
     appendSectionStart(html, "Build Stages");
     if (stages.isEmpty()) {
@@ -76,6 +97,17 @@ final class PdfStagesSectionRenderer {
     html.append(SECTION_CLOSE);
   }
 
+  /**
+   * Appends one category panel cell inside the 2x2 DIY checklist table.
+   *
+   * <p>Writes a {@code <td class="checklist-panel">} element with {@code titleHtml} verbatim inside
+   * {@code <h3>}, followed by an empty-state paragraph when {@code items} is empty or each item via
+   * {@code appendChecklistItem(StringBuilder, ChecklistItemDto)}.
+   *
+   * @param html target XHTML buffer
+   * @param titleHtml pre-escaped panel heading HTML
+   * @param items checklist items belonging to the category
+   */
   private static void appendChecklistPanel(
       StringBuilder html, String titleHtml, List<ChecklistItemDto> items) {
     html.append("<td class=\"checklist-panel\"><h3 class=\"checklist-panel-title\">")
@@ -91,6 +123,16 @@ final class PdfStagesSectionRenderer {
     html.append(TD_CLOSE);
   }
 
+  /**
+   * Appends a single DIY checklist item card showing completion status, priority badge, and detail.
+   *
+   * <p>Adds {@code checklist-item-done} and {@code [DONE]} (or {@code [OPEN]}) based on {@code
+   * item.completed()}, displays the XML-escaped title, selects {@code badge-essential} or {@code
+   * badge-optional} from {@code item.essential()}, and renders the XML-escaped category and detail.
+   *
+   * @param html target XHTML buffer
+   * @param item checklist item to render
+   */
   private static void appendChecklistItem(StringBuilder html, ChecklistItemDto item) {
     html.append("<div class=\"checklist-item-box")
         .append(item.completed() ? " checklist-item-done" : "")
@@ -113,6 +155,16 @@ final class PdfStagesSectionRenderer {
         .append(DIV_CLOSE);
   }
 
+  /**
+   * Parses and appends formatted build stage instruction lines into the current stage card.
+   *
+   * <p>Delegates line splitting and classification to {@code PlanInstructionParser.parse(String)},
+   * then maps {@code HEADING}, {@code STEP}, {@code BULLET}, and fallback paragraph lines to their
+   * corresponding PDF XHTML elements with XML-escaped text.
+   *
+   * @param html target XHTML buffer
+   * @param instructions raw multi-line instruction text, or {@code null}
+   */
   private static void appendStageInstructions(StringBuilder html, String instructions) {
     for (ProjectPlanBean.InstructionLine line : PlanInstructionParser.parse(instructions)) {
       switch (line.type()) {
@@ -136,6 +188,16 @@ final class PdfStagesSectionRenderer {
     }
   }
 
+  /**
+   * Appends the stage-specific materials list inside a build stage card.
+   *
+   * <p>Renders the {@code Materials Required for This Stage} subheading followed by an empty-state
+   * message when {@code materials} is empty, or an unordered list of XML-escaped material names,
+   * null-safe quantity strings, and units.
+   *
+   * @param html target XHTML buffer
+   * @param materials materials assigned to the build stage
+   */
   private static void appendStageMaterials(StringBuilder html, List<StageMaterialDto> materials) {
     html.append(
         "<div class=\"stage-materials\"><h4 class=\"stage-materials-title\">Materials Required"
@@ -158,6 +220,17 @@ final class PdfStagesSectionRenderer {
     html.append(DIV_CLOSE);
   }
 
+  /**
+   * Appends all diagrams associated with a build stage using single-card or two-column grid layout.
+   *
+   * <p>When {@code diagrams.size() <= 1}, renders each diagram inside a {@code diagram-box} with
+   * CSS class {@code "diagram-svg"}; when multiple diagrams are present, lays them out two per row
+   * inside {@code <table class="stage-diagram-grid">} with class {@code "diagram-svg-grid"},
+   * leaving the second cell empty if the count is odd.
+   *
+   * @param html target XHTML buffer
+   * @param diagrams diagrams attached to the build stage
+   */
   private static void appendStageDiagrams(StringBuilder html, List<StageDiagramDto> diagrams) {
     if (diagrams.size() <= SINGLE_DIAGRAM_LIMIT) {
       for (StageDiagramDto diagram : diagrams) {
@@ -180,6 +253,17 @@ final class PdfStagesSectionRenderer {
     html.append(TABLE_CLOSE);
   }
 
+  /**
+   * Appends the title and body of a single stage diagram as either an SVG image or escaped text.
+   *
+   * <p>Writes an XML-escaped title and format suffix, then embeds a Base64 data URI {@code <img>}
+   * via {@code PdfHtmlSupport.toPdfSvgDataUri(String)} when {@code isSvgDiagram(StageDiagramDto)}
+   * returns {@code true}, or falls back to an XML-escaped {@code <div class="diagram-text">}.
+   *
+   * @param html target XHTML buffer
+   * @param diagram stage diagram DTO to render
+   * @param svgCssClass CSS class applied to the {@code <img>} element when rendering SVG content
+   */
   private static void appendDiagramContent(
       StringBuilder html, StageDiagramDto diagram, String svgCssClass) {
     html.append("<span class=\"diagram-title\">")
@@ -202,6 +286,16 @@ final class PdfStagesSectionRenderer {
     }
   }
 
+  /**
+   * Checks whether a stage diagram declares SVG format and contains valid inline SVG markup.
+   *
+   * <p>Returns {@code false} if {@code diagram}, its format, or its content reference is {@code
+   * null}; otherwise trims the format to match {@code "SVG"} or {@code "svg"} and verifies the
+   * content with {@code SvgDataUriHelper.isSvgContent(String)}.
+   *
+   * @param diagram stage diagram DTO to inspect, or {@code null}
+   * @return {@code true} if the diagram should be embedded as an SVG data URI image
+   */
   private static boolean isSvgDiagram(StageDiagramDto diagram) {
     if (diagram == null || diagram.format() == null || diagram.contentRef() == null) {
       return false;

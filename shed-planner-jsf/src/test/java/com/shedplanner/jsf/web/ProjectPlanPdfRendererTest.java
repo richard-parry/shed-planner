@@ -133,7 +133,7 @@ class ProjectPlanPdfRendererTest {
             List.of(),
             List.of());
 
-    byte[] pdfBytes = renderer.render(minimal, null);
+    byte[] pdfBytes = renderer.render(minimal, (ProjectVisualDto) null);
     try (PDDocument document = Loader.loadPDF(pdfBytes)) {
       assertThat(document.getNumberOfPages()).isGreaterThanOrEqualTo(1);
       assertThat(new PDFTextStripper().getText(document)).contains("Minimal Shed");

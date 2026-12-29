@@ -19,6 +19,17 @@ final class RoofInstructionBuilder {
 
   private RoofInstructionBuilder() {}
 
+  /**
+   * Builds the full Stage 4 roof framing, truss/joist assembly, and weatherproofing instructions.
+   *
+   * <p>Inspects {@code params.roofType()} and {@code params.isFlatRoof()} to dispatch between
+   * {@link #buildGambrelInstructions}, {@link #buildApexInstructions}, and {@link
+   * #buildMonoPitchOrFlatInstructions}.
+   *
+   * @param params parsed shed design parameters
+   * @param calc computed roof, timber, sheathing, and birdsmouth calculations
+   * @return formatted Stage 4 instruction text containing overview, steps, and design notes
+   */
   static String build(ShedParameters params, ShedCalculationResult calc) {
     String lower = params.roofType().toLowerCase(Locale.ROOT);
     if (lower.contains("barn") || lower.contains("gambrel")) {
@@ -30,6 +41,18 @@ final class RoofInstructionBuilder {
     return buildMonoPitchOrFlatInstructions(params, calc);
   }
 
+  /**
+   * Generates Stage 4 instructions for an Apex (pitched gable) roof using gusseted trusses.
+   *
+   * <p>Computes truss pair counts, millimetre dimensions, and peak gusset totals, then formats an
+   * overview, 5-step jig/cutting/gusseting/erection/weatherproofing guide, and design notes
+   * covering cut angles, timber waste, birdsmouth geometry, sheathing waste, optional purlin
+   * warnings, roof finish notes, and corrugated sheet guidance.
+   *
+   * @param params parsed shed design parameters
+   * @param calc computed shed and roof calculation results
+   * @return formatted Stage 4 instruction string for Apex roofs
+   */
   private static String buildApexInstructions(ShedParameters params, ShedCalculationResult calc) {
     TimberFramePlan roofTimber = calc.roofTimberPlan();
     SheetMaterialPlan roofSheath = calc.roofSheathingPlan();
@@ -122,6 +145,18 @@ final class RoofInstructionBuilder {
             params.roofingMaterial(), calc.roofPitchDegrees()));
   }
 
+  /**
+   * Generates Stage 4 instructions for a Barn (Gambrel) dual-pitch gusseted truss roof.
+   *
+   * <p>Calculates lower/upper rafter cut lengths, knuckle inset and height from {@code
+   * GAMBREL_LOWER_RUN_RATIO} and {@code RoofPlanCalculator.GAMBREL_LOWER_PITCH_DEG}, horizontal
+   * collar tie span, 6 gusset plates per truss, and knuckle mitre angles, formatting the full
+   * overview, 5-step jig and assembly guide, and technical design notes.
+   *
+   * @param params parsed shed design parameters
+   * @param calc computed shed and roof calculation results
+   * @return formatted Stage 4 instruction string for Gambrel roofs
+   */
   private static String buildGambrelInstructions(
       ShedParameters params, ShedCalculationResult calc) {
     TimberFramePlan roofTimber = calc.roofTimberPlan();
@@ -226,6 +261,18 @@ final class RoofInstructionBuilder {
             params.roofingMaterial(), calc.roofPitchDegrees()));
   }
 
+  /**
+   * Generates Stage 4 instructions for Pent, Lean-To, and Flat single-slope roofs.
+   *
+   * <p>Adapts overhang descriptions (flush against the supporting wall for Lean-To vs 300mm all
+   * around) and joist framing guidance (flat roof drainage fall direction vs pitched mono-pitch
+   * wall-plate blocking), then formats the overview, 5-step build sequence, and timber, birdsmouth,
+   * sheathing, and weatherproofing notes.
+   *
+   * @param params parsed shed design parameters
+   * @param calc computed shed and roof calculation results
+   * @return formatted Stage 4 instruction string for mono-pitch and flat roofs
+   */
   private static String buildMonoPitchOrFlatInstructions(
       ShedParameters params, ShedCalculationResult calc) {
     TimberFramePlan roofTimber = calc.roofTimberPlan();
@@ -321,6 +368,17 @@ final class RoofInstructionBuilder {
             params.roofingMaterial(), calc.roofPitchDegrees()));
   }
 
+  /**
+   * Formats a concise sentence describing the birdsmouth notch cuts for a rafter.
+   *
+   * <p>Interpolates notch count per rafter, placement {@code location}, overhang distance from the
+   * rafter end, seat/plumb cut angles and lengths, and perpendicular depth against the 1/3 depth
+   * limit from {@link BirdsmouthSpec}.
+   *
+   * @param bm calculated birdsmouth specification
+   * @param location human-readable description of where the notch sits on the rafter
+   * @return formatted instruction sentence for laying out the birdsmouth cut
+   */
   private static String birdsmouthSentence(BirdsmouthSpec bm, String location) {
     return String.format(
         Locale.ROOT,
@@ -337,6 +395,16 @@ final class RoofInstructionBuilder {
         bm.maxAllowedDepthMm());
   }
 
+  /**
+   * Builds the Step 5 weatherproofing instruction paragraph for the selected roofing covering.
+   *
+   * <p>Delegates first to {@link #corrugatedSheetStep(String)} for corrugated sheet products, then
+   * matches EPDM, box-profile metal, felt shingles, or liquid membrane, defaulting to heavy-duty
+   * bitumen felt instructions.
+   *
+   * @param roofingMaterial user-selected roofing material name
+   * @return weatherproofing installation instruction string
+   */
   private static String weatherproofingStep(String roofingMaterial) {
     String lower = roofingMaterial.toLowerCase(Locale.ROOT);
     String sheetStep = corrugatedSheetStep(lower);
@@ -365,6 +433,16 @@ final class RoofInstructionBuilder {
         + " verges neatly.";
   }
 
+  /**
+   * Returns specialized Step 5 installation instructions if the roofing is a corrugated sheet type.
+   *
+   * <p>Matches lowercased material names containing {@code "bitumen"}, {@code "polycarbonate"}, or
+   * {@code "fibre"}/{@code "fiber"}/{@code "cement"} and returns tailored fixing, expansion-hole,
+   * and safety instructions, or {@code null} for non-corrugated coverings.
+   *
+   * @param lower lowercased roofing material name
+   * @return corrugated sheet step text, or {@code null} if not a corrugated sheet product
+   */
   private static String corrugatedSheetStep(String lower) {
     if (lower.contains("bitumen")) {
       return "Lay corrugated bitumen sheets starting opposite the prevailing wind with 50–70mm"
@@ -387,6 +465,16 @@ final class RoofInstructionBuilder {
     return null;
   }
 
+  /**
+   * Produces a structural warning line when the roof clear span requires an intermediate purlin.
+   *
+   * <p>Checks {@code calc.requiresIntermediatePurlin()} and returns a newline-prefixed warning note
+   * advising an intermediate purlin or central support beam, or {@code ""} if within single C24
+   * stock span limits.
+   *
+   * @param calc computed shed calculation result
+   * @return warning line or empty string
+   */
   private static String purlinWarning(ShedCalculationResult calc) {
     return calc.requiresIntermediatePurlin()
         ? System.lineSeparator()

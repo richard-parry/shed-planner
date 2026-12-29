@@ -21,6 +21,24 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @EnableWebSecurity
 public class SecurityConfig {
 
+  /**
+   * Configures the Spring Security HTTP filter chain for stateless token-based API and H2 console
+   * access.
+   *
+   * <p>Disables CSRF, allows same-origin framing for the H2 console, enforces {@code
+   * SessionCreationPolicy.STATELESS}, and serializes JSON {@code ErrorResponse} payloads for 401
+   * Unauthorized and 403 Forbidden responses. Permits {@code /actuator/health} and {@code
+   * /h2-console-auth}, restricts {@code /h2-console/**} and {@code /api/admin/**} to {@code
+   * ROLE_ADMIN}, requires authentication for {@code /api/**} and all other requests, and registers
+   * {@code authTokenFilter} before {@code UsernamePasswordAuthenticationFilter}.
+   *
+   * @param http Spring {@code HttpSecurity} builder
+   * @param authTokenFilter bearer/cookie token authentication filter to run before
+   *     username/password authentication
+   * @param objectMapper Jackson mapper used to write JSON error bodies on auth failures
+   * @return the built {@code SecurityFilterChain}
+   * @throws Exception if Spring Security encounters an error while configuring the filter chain
+   */
   @Bean
   SecurityFilterChain securityFilterChain(
       HttpSecurity http, AuthTokenFilter authTokenFilter, ObjectMapper objectMapper)

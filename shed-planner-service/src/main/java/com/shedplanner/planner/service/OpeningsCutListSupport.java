@@ -13,6 +13,23 @@ final class OpeningsCutListSupport {
 
   private OpeningsCutListSupport() {}
 
+  /**
+   * Appends Stage 3 cut-list items for doors, door framing, and (when present) windows.
+   *
+   * <p>Computes door jack stud length (clamped to {@code ws.lowStudCutMm()}), header length ({@code
+   * roughWidth + 2 * studThickness}), and jack count (4 for full-opening bi-folds, 2 otherwise).
+   * Adds {@link CutListItemDto} entries for door jack studs, door header/lintel, the door unit/leaf
+   * via {@link #buildDoorUnitOrLeafItem(ShedDoorType)}, and delegates to {@link
+   * #addWindowItems(List, ShedParameters, ShedCalculationResult, String, int)} when {@code
+   * calc.windowCount() > 0}.
+   *
+   * @param items mutable Stage 3 cut-list collection to populate
+   * @param params shed parameters specifying door and window types and placements
+   * @param calc calculation results supplying window count
+   * @param studLabel timber section label used for framing members
+   * @param studThickness thickness of wall studs in millimetres for header length allowance
+   * @param ws wall height specification supplying low-stud cut length
+   */
   static void addItems(
       List<CutListItemDto> items,
       ShedParameters params,
@@ -49,6 +66,20 @@ final class OpeningsCutListSupport {
     }
   }
 
+  /**
+   * Appends Stage 3 cut-list entries for window rough framing and window units.
+   *
+   * <p>Computes window header/sill lengths from {@link ShedWindowType#roughOpeningSizeMm()} and
+   * adds entries for window headers &amp; sills (2 per window), window trimmer studs (2 per
+   * window), and either a pre-hung uPVC unit or a treated timber frame with 15-degree drip sill and
+   * glazing beads depending on {@code winType.isUpvc()}.
+   *
+   * @param items mutable cut-list collection to append window entries to
+   * @param params shed parameters providing window type and placement description
+   * @param calc calculation result providing total window count
+   * @param studLabel timber section label for headers, sills, and trimmer studs
+   * @param studThickness wall stud thickness in millimetres
+   */
   private static void addWindowItems(
       List<CutListItemDto> items,
       ShedParameters params,
@@ -109,6 +140,16 @@ final class OpeningsCutListSupport {
     }
   }
 
+  /**
+   * Formats a parenthetical width/type note for the Door Jack Studs cut-list description.
+   *
+   * <p>Tailors the suffix for full-opening bi-fold doors (noting 2 jacks per side), double or
+   * French doors, uPVC single doors (+20mm rough allowance), stable doors, or standard single
+   * doors.
+   *
+   * @param dt parsed door type enum
+   * @return parenthetical description suffix including trailing period
+   */
   private static String doorWidthNote(ShedDoorType dt) {
     if (dt.isFullOpeningBiFold()) {
       return " (" + dt.roughWidthMm() + "mm bi-fold opening; 2 jacks per side).";
@@ -122,6 +163,16 @@ final class OpeningsCutListSupport {
     return dt == ShedDoorType.STABLE ? " (850mm stable doorway)." : " (approx. 850mm opening).";
   }
 
+  /**
+   * Generates structural notes for the Door Header / Lintel cut-list entry.
+   *
+   * <p>Specifies heavy doubled structural lintels for full-opening bi-fold tracks, doubled lintels
+   * on edge for wide openings, or standard doubled headers for single doors.
+   *
+   * @param dt parsed door type enum
+   * @param headerLen computed header length in millimetres
+   * @return concise structural note for the lintel item
+   */
   private static String headerNotes(ShedDoorType dt, int headerLen) {
     if (dt.isFullOpeningBiFold()) {
       return "Heavy doubled structural lintel (2x "
@@ -134,6 +185,17 @@ final class OpeningsCutListSupport {
     return "Doubled header over rough doorway opening.";
   }
 
+  /**
+   * Builds the cut-list entry representing either a pre-hung door unit or site-built door leaves.
+   *
+   * <p>Returns a pre-hung door unit &amp; cill entry with uPVC or timber installation notes when
+   * {@link ShedDoorType#isPreHungUnit()} is {@code true}; otherwise emits ledge and Z-brace timber
+   * requirements for double (10 pieces), stable split-leaf (7 pieces), or single ledged doors (5
+   * pieces).
+   *
+   * @param dt parsed door type enum
+   * @return {@link CutListItemDto} describing the door unit or framing components
+   */
   private static CutListItemDto buildDoorUnitOrLeafItem(ShedDoorType dt) {
     if (dt.isPreHungUnit()) {
       String notes =

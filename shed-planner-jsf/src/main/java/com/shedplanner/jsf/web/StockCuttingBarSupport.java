@@ -18,6 +18,17 @@ public final class StockCuttingBarSupport {
 
   private StockCuttingBarSupport() {}
 
+  /**
+   * Groups a project's stock-length timber cutting bars by construction stage and material.
+   *
+   * <p>Returns an empty list if {@code project} is {@code null} or has no cutting bars. Otherwise
+   * preserves encounter order using a {@link LinkedHashMap} keyed by normalized {@code (stage,
+   * material)} pairs, converts each bucket via {@link #toGroupView(GroupKey, List)}, and returns an
+   * immutable list of group views.
+   *
+   * @param project project detail DTO containing raw stock cutting bars
+   * @return immutable list of material group view models for UI rendering
+   */
   @SuppressWarnings("PMD.AvoidInstantiatingObjectsInLoops")
   static List<CuttingMaterialGroupView> buildGroups(ProjectDetailDto project) {
     if (project == null || project.stockCuttingBars().isEmpty()) {
@@ -35,6 +46,18 @@ public final class StockCuttingBarSupport {
     return List.copyOf(result);
   }
 
+  /**
+   * Aggregates raw cutting bars belonging to the same stage and material into a group view model.
+   *
+   * <p>Sums total bar counts (clamping each bar count to at least 1), total stock length in
+   * millimetres, and total non-negative waste in millimetres across {@code rawBars}, converts each
+   * bar via {@link #toBarView(StockCuttingBarDto)}, computes the average offcut percentage when
+   * total stock is positive, and formats summary labels with {@link Locale#ROOT}.
+   *
+   * @param key normalized stage and material grouping key
+   * @param rawBars cutting bars assigned to this group
+   * @return aggregated {@link CuttingMaterialGroupView} with formatted totals and bar views
+   */
   private static CuttingMaterialGroupView toGroupView(
       GroupKey key, List<StockCuttingBarDto> rawBars) {
     int totalBars = 0;
@@ -58,6 +81,18 @@ public final class StockCuttingBarSupport {
         barViews);
   }
 
+  /**
+   * Converts a single stock-length cutting bar DTO into a CSS-proportional {@link CuttingBarView}.
+   *
+   * <p>Clamps {@code stockLengthMm} to at least 1 and allocates each cut segment's percentage width
+   * against a remaining 100% width budget so segments never overflow. Marks inline labels visible
+   * when segment width is at least 11% ({@code MIN_INLINE_LABEL_PCT}) and waste width is at least
+   * 10% ({@code MIN_WASTE_INLINE_PCT}), distinguishes offcut-harvested noggins in tooltips and
+   * summaries, and formats the offcut summary line.
+   *
+   * @param bar raw stock cutting bar DTO
+   * @return {@link CuttingBarView} containing proportional CSS widths and tooltips
+   */
   @SuppressWarnings("PMD.AvoidInstantiatingObjectsInLoops")
   private static CuttingBarView toBarView(StockCuttingBarDto bar) {
     int stockLen = Math.max(1, bar.stockLengthMm());
@@ -100,10 +135,27 @@ public final class StockCuttingBarSupport {
         summary);
   }
 
+  /**
+   * Formats a numeric percentage for inline CSS {@code width} rules.
+   *
+   * <p>Formats {@code value} with two decimal places and a trailing {@code %} using {@link
+   * Locale#ROOT}.
+   *
+   * @param value percentage value in the range {@code 0.0} to {@code 100.0}
+   * @return CSS percentage string such as {@code "42.50%"}
+   */
   private static String formatPercent(double value) {
     return String.format(Locale.ROOT, "%.2f%%", value);
   }
 
+  /**
+   * Normalizes nullable text used for grouping keys and display headings.
+   *
+   * <p>Returns {@code ""} when {@code value} is {@code null}, or {@code value.trim()} otherwise.
+   *
+   * @param value nullable input text
+   * @return trimmed non-null string
+   */
   private static String safeText(String value) {
     return value == null ? "" : value.trim();
   }

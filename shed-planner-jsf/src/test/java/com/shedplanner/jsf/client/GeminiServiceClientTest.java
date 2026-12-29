@@ -14,6 +14,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.shedplanner.jsf.dto.CheckPricesRequest;
 import com.shedplanner.jsf.dto.GeminiKeyStatusDto;
 import com.shedplanner.jsf.dto.GenerateVisualRequest;
+import com.shedplanner.jsf.dto.GenerateVisualViewRequest;
 import com.shedplanner.jsf.dto.ProjectPriceCheckDto;
 import com.shedplanner.jsf.dto.ProjectVisualDto;
 import java.io.IOException;
@@ -122,6 +123,26 @@ class GeminiServiceClientTest {
                     "tok", PROJECT_ID, new GenerateVisualRequest("Garden", "16:9"))
                 .modelName())
         .isEqualTo("gemini-nano-banana-2.1");
+
+    mockServer.reset();
+    mockServer
+        .expect(requestTo(visualUrl + "/views/exterior_front_angle"))
+        .andExpect(method(HttpMethod.POST))
+        .andExpect(header(HttpHeaders.AUTHORIZATION, "Bearer tok"))
+        .andExpect(jsonPath("$.settingNote").value("Garden"))
+        .andExpect(jsonPath("$.aspectRatio").value("16:9"))
+        .andExpect(jsonPath("$.seed").value(572662306))
+        .andExpect(jsonPath("$.resetExisting").value(true))
+        .andRespond(withSuccess(json, MediaType.APPLICATION_JSON));
+    assertThat(
+            client
+                .generateProjectVisualView(
+                    "tok",
+                    PROJECT_ID,
+                    "exterior_front_angle",
+                    new GenerateVisualViewRequest("Garden", "16:9", 572662306, true))
+                .imageBase64())
+        .isEqualTo("abc==");
 
     mockServer.reset();
     mockServer
@@ -249,6 +270,47 @@ class GeminiServiceClientTest {
     assertThatThrownBy(() -> client.deleteProjectPriceCheck("tok", PROJECT_ID))
         .isInstanceOf(RemoteServiceException.class)
         .hasMessage("Unable to clear live price check");
+
+    mockServer.reset();
+    mockServer
+        .expect(
+            requestTo(
+                BASE_URL + "/api/projects/" + PROJECT_ID + "/visual/views/exterior_front_angle"))
+        .andExpect(method(HttpMethod.POST))
+        .andRespond(
+            withBadRequest()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"message\":\"Unknown visual view\"}"));
+    assertThatThrownBy(
+            () ->
+                client.generateProjectVisualView(
+                    "tok",
+                    PROJECT_ID,
+                    "exterior_front_angle",
+                    new GenerateVisualViewRequest("Garden", "16:9", 42, true)))
+        .isInstanceOf(RemoteServiceException.class)
+        .hasMessage("Unknown visual view");
+
+    mockServer.reset();
+    mockServer
+        .expect(
+            requestTo(
+                BASE_URL + "/api/projects/" + PROJECT_ID + "/visual/views/exterior_front_angle"))
+        .andExpect(method(HttpMethod.POST))
+        .andRespond(
+            request -> {
+              throw new IOException("connection refused");
+            });
+    assertThatThrownBy(
+            () ->
+                client.generateProjectVisualView(
+                    "tok",
+                    PROJECT_ID,
+                    "exterior_front_angle",
+                    new GenerateVisualViewRequest("Garden", "16:9", 42, true)))
+        .isInstanceOf(RemoteServiceException.class)
+        .extracting("statusCode")
+        .isEqualTo(503);
     mockServer.verify();
   }
 }

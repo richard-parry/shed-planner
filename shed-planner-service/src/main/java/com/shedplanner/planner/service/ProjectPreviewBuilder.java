@@ -22,6 +22,21 @@ final class ProjectPreviewBuilder {
 
   private ProjectPreviewBuilder() {}
 
+  /**
+   * Builds a stateless {@code ProjectPreviewDto} from a preview request without persisting any
+   * project data.
+   *
+   * <p>Constructs a transient {@code ShedProject}, applies {@code request.parameters()} via {@code
+   * ProjectUpdateSupport.applyParameters}, generates the starter plan and category cost breakdown
+   * via {@code basePlanGenerator.populateStarterPlanWithBreakdown}, computes {@code
+   * ShedParameters}, {@code ShedCalculationResult}, and {@code UkPlanningInputs}, and delegates DTO
+   * assembly to {@code build}.
+   *
+   * @param basePlanGenerator generator used to compute the starter bill of materials and cost
+   *     breakdown
+   * @param request preview request containing user-selected shed parameters
+   * @return assembled {@code ProjectPreviewDto}
+   */
   static ProjectPreviewDto buildPreview(
       BasePlanGenerator basePlanGenerator, ProjectPreviewRequest request) {
     ShedProject transientProject =
@@ -35,6 +50,22 @@ final class ProjectPreviewBuilder {
     return build(params, calc, planningInputs, breakdown);
   }
 
+  /**
+   * Assembles a {@code ProjectPreviewDto} from precomputed shed parameters, engineering results,
+   * planning inputs, and cost categories.
+   *
+   * <p>Renders front, side, and floor-framing SVGs; rounds dimensional metrics and roof pitch;
+   * formats the pitch summary via {@code formatRoofPitchSummary}; totals cost categories via {@code
+   * sumCosts}; maps UK planning permission assessment via {@code toPlanningStatus}; generates 3D
+   * geometry via {@code Shed3dGeometryBuilder.build}; and validates manual openings via {@code
+   * OpeningLayoutEngine.validate} when manual opening mode is enabled.
+   *
+   * @param params normalized shed parameters
+   * @param calc computed engineering and framing calculations
+   * @param planningInputs UK planning permission inputs derived from project parameters
+   * @param costBreakdown itemized cost categories returned by the plan generator
+   * @return assembled {@code ProjectPreviewDto}
+   */
   static ProjectPreviewDto build(
       ShedParameters params,
       ShedCalculationResult calc,
@@ -80,6 +111,19 @@ final class ProjectPreviewBuilder {
         validationIssues);
   }
 
+  /**
+   * Formats a concise summary label describing the shed roof type, pitch angle, and configuration.
+   *
+   * <p>For flat roofs, reports the fall angle, fall axis ({@code length} or {@code width}), and
+   * drop in millimeters ({@code Math.round(calc.roofRiseM() * 1000.0)}); for pitched roofs, formats
+   * the roof type name with {@code single pitch} or {@code dual pitch} based on {@code
+   * calc.wallHeightSpec().monoPitch()}.
+   *
+   * @param params normalized shed parameters
+   * @param calc computed engineering calculations containing roof rise and wall height specs
+   * @param pitchDeg rounded roof pitch angle in degrees
+   * @return human-readable roof pitch summary string
+   */
   private static String formatRoofPitchSummary(
       ShedParameters params, ShedCalculationResult calc, double pitchDeg) {
     if (params.isFlatRoof()) {
@@ -94,6 +138,16 @@ final class ProjectPreviewBuilder {
     return String.format(Locale.ROOT, "%s · %.1f° dual pitch", params.roofType(), pitchDeg);
   }
 
+  /**
+   * Sums estimated costs across a list of preview cost categories.
+   *
+   * <p>Ignores {@code null} entries or entries with a {@code null} {@code estimatedCost()}, sums
+   * from {@code BigDecimal.ZERO}, and scales the result to 2 decimal places using {@code
+   * RoundingMode.HALF_UP}.
+   *
+   * @param breakdown list of cost breakdown categories; may be {@code null}
+   * @return total estimated cost scaled to 2 decimal places
+   */
   private static BigDecimal sumCosts(List<PreviewCostCategoryDto> breakdown) {
     BigDecimal total = BigDecimal.ZERO;
     if (breakdown != null) {
@@ -106,6 +160,17 @@ final class ProjectPreviewBuilder {
     return total.setScale(2, RoundingMode.HALF_UP);
   }
 
+  /**
+   * Converts a detailed {@code UkPlanningAssessmentDto} into a compact {@code
+   * PreviewPlanningStatusDto} indicator.
+   *
+   * <p>Returns a {@code DISABLED} status when {@code assessment} is null or disabled; otherwise
+   * maps {@code STATUS_REQUIRED} to {@code FAIL}, {@code STATUS_PERMITTED_WITH_CHECKS} to {@code
+   * ADVISORY}, and all other statuses to {@code PASS}.
+   *
+   * @param assessment evaluated UK planning permission assessment; may be {@code null}
+   * @return compact planning status DTO for preview display
+   */
   private static PreviewPlanningStatusDto toPlanningStatus(UkPlanningAssessmentDto assessment) {
     if (assessment == null || !assessment.enabled()) {
       return new PreviewPlanningStatusDto(
@@ -125,6 +190,14 @@ final class ProjectPreviewBuilder {
     return new PreviewPlanningStatusDto(true, level, assessment.status(), assessment.headline());
   }
 
+  /**
+   * Rounds a floating-point value to the given number of decimal places using {@code
+   * RoundingMode.HALF_UP}.
+   *
+   * @param value numeric value to round
+   * @param scale number of decimal places to retain
+   * @return rounded {@code double} value
+   */
   private static double round(double value, int scale) {
     return BigDecimal.valueOf(value).setScale(scale, RoundingMode.HALF_UP).doubleValue();
   }

@@ -6,6 +6,7 @@ import com.shedplanner.jsf.client.RemoteServiceException;
 import com.shedplanner.jsf.dto.AiJobStatusDto;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -63,6 +64,40 @@ class AiAsyncJobTrackerTest {
     assertThat(unexpectedRes.status()).isEqualTo(AiJobStatusDto.STATUS_FAILED);
     assertThat(unexpectedRes.errorMessage())
         .isEqualTo("Unable to complete AI request. Please try again.");
+  }
+
+  @Test
+  void publishesIntermediateProgressWhileRunning() throws InterruptedException {
+    UUID projectId = UUID.randomUUID();
+    CountDownLatch progressPublished = new CountDownLatch(1);
+    CountDownLatch allowFinish = new CountDownLatch(1);
+
+    AiJobStatusDto submitted =
+        tracker.submitWithProgress(
+            projectId,
+            "alice",
+            "visual",
+            progress -> {
+              progress.accept("partial-1-of-4");
+              progressPublished.countDown();
+              try {
+                allowFinish.await(5, TimeUnit.SECONDS);
+              } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+              }
+              return "final-4-of-4";
+            });
+
+    assertThat(progressPublished.await(5, TimeUnit.SECONDS)).isTrue();
+    Optional<AiJobStatusDto> running = tracker.findForUser(projectId, "alice", submitted.jobId());
+    assertThat(running).isPresent();
+    assertThat(running.get().status()).isEqualTo(AiJobStatusDto.STATUS_RUNNING);
+    assertThat(running.get().result()).isEqualTo("partial-1-of-4");
+
+    allowFinish.countDown();
+    AiJobStatusDto finished = awaitCompletion(projectId, "alice", submitted.jobId());
+    assertThat(finished.status()).isEqualTo(AiJobStatusDto.STATUS_COMPLETED);
+    assertThat(finished.result()).isEqualTo("final-4-of-4");
   }
 
   private AiJobStatusDto awaitCompletion(UUID projectId, String user, String jobId)

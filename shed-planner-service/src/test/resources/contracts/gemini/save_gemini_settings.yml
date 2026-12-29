@@ -17,3 +17,5 @@ response:
     updatedAt: "2026-01-15T10:00:00Z"
     localAiFallbackEnabled: true
     localAiModel: flux.1-dev-ggml
+    localAiTextModel: gemma-3-4b-it
+    aiProviderPreference: AUTO

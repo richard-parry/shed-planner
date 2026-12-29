@@ -1,0 +1,21 @@
+description: Get stored plain-English planning explainer for a project
+request:
+  method: GET
+  url: /api/projects/22222222-2222-2222-2222-222222222222/ai/planning-explainer
+  headers:
+    Authorization: Bearer valid-token
+response:
+  status: 200
+  headers:
+    Content-Type: application/json
+  body:
+    projectId: 22222222-2222-2222-2222-222222222222
+    providerName: LocalAI
+    modelName: gemma-3-4b-it
+    generatedAt: "2026-01-15T10:00:00Z"
+    planningPlainEnglish: Height and area appear within typical Class E limits.
+    structuralPlainEnglish: Floor joists are comfortably within C24 span limits.
+    keyActionPoints:
+      - Confirm boundary height rule with your council.
+    neighbourCourtesyNote: Hi Alex, we are planning a compact garden shed next month.
+    disclaimer: Informal guidance only. Confirm with your LPA before building.

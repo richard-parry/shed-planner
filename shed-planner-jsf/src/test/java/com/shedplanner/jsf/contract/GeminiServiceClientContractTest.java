@@ -7,6 +7,7 @@ import com.shedplanner.jsf.client.GeminiServiceClient;
 import com.shedplanner.jsf.dto.CheckPricesRequest;
 import com.shedplanner.jsf.dto.GeminiKeyStatusDto;
 import com.shedplanner.jsf.dto.GenerateVisualRequest;
+import com.shedplanner.jsf.dto.GenerateVisualViewRequest;
 import com.shedplanner.jsf.dto.ProjectPriceCheckDto;
 import com.shedplanner.jsf.dto.ProjectVisualDto;
 import java.util.Optional;
@@ -43,12 +44,19 @@ class GeminiServiceClientContractTest {
     assertThat(status.maskedKey()).isEqualTo("AIza...1234");
     assertThat(status.localAiFallbackEnabled()).isTrue();
     assertThat(status.localAiModel()).isEqualTo("flux.1-dev-ggml");
+    assertThat(status.localAiTextModel()).isEqualTo("gemma-3-4b-it");
+    assertThat(status.aiProviderPreference()).isEqualTo("AUTO");
 
     GeminiKeyStatusDto saved = client.saveApiKey("valid-token", "AIzaSyTestKeyValue1234");
     assertThat(saved.configured()).isTrue();
     assertThat(saved.maskedKey()).isEqualTo("AIza...1234");
     assertThat(saved.localAiFallbackEnabled()).isTrue();
     assertThat(saved.localAiModel()).isEqualTo("flux.1-dev-ggml");
+    assertThat(saved.localAiTextModel()).isEqualTo("gemma-3-4b-it");
+    assertThat(saved.aiProviderPreference()).isEqualTo("AUTO");
+
+    GeminiKeyStatusDto updatedPref = client.updateProviderPreference("valid-token", "LOCALAI");
+    assertThat(updatedPref.aiProviderPreference()).isEqualTo("LOCALAI");
 
     client.deleteApiKey("valid-token");
 
@@ -67,6 +75,17 @@ class GeminiServiceClientContractTest {
     assertThat(generated.projectId()).isEqualTo(PROJECT_ID);
     assertThat(generated.imageBase64()).isEqualTo("iVBORw0KGgo=");
     assertThat(generated.views()).hasSize(4);
+
+    ProjectVisualDto generatedView =
+        client.generateProjectVisualView(
+            "valid-token",
+            PROJECT_ID,
+            "exterior_front_angle",
+            new GenerateVisualViewRequest("Sunny cottage garden", "16:9", 572662306, true));
+    assertThat(generatedView.projectId()).isEqualTo(PROJECT_ID);
+    assertThat(generatedView.modelName()).isEqualTo("flux.1-dev-ggml");
+    assertThat(generatedView.views()).hasSize(1);
+    assertThat(generatedView.views().get(0).viewKey()).isEqualTo("exterior_front_angle");
 
     client.deleteProjectVisual("valid-token", PROJECT_ID);
 

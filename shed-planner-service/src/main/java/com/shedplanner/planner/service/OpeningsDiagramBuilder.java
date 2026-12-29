@@ -43,6 +43,15 @@ final class OpeningsDiagramBuilder {
 
   private OpeningsDiagramBuilder() {}
 
+  /**
+   * Resolves the display title for the Stage 3 door construction diagram.
+   *
+   * <p>Distinguishes uPVC pre-hung doors, non-uPVC pre-hung units (e.g., French or bi-fold), and
+   * traditional ledged and braced doors.
+   *
+   * @param params shed parameters containing the selected door type
+   * @return human-readable diagram title string
+   */
   static String doorDiagramTitle(ShedParameters params) {
     ShedDoorType dt = params.parsedDoorType();
     if (dt.isUpvc()) {
@@ -53,12 +62,31 @@ final class OpeningsDiagramBuilder {
         : "Door Opening & Ledged Door Construction";
   }
 
+  /**
+   * Resolves the display title for the Stage 3 window frame diagram.
+   *
+   * @param params shed parameters containing the selected window type
+   * @return title indicating either pre-hung uPVC installation or timber frame detail
+   */
   static String windowDiagramTitle(ShedParameters params) {
     return params.openingsConfig().windowType().isUpvc()
         ? "Window Opening & Pre-Hung uPVC Window Installation"
         : "Window Opening & Timber Frame Detail";
   }
 
+  /**
+   * Generates the dual-panel SVG diagram for door rough opening framing and door leaf/unit setup.
+   *
+   * <p>Computes rough opening width, height, and lintel length from {@link WallPlanCalculator} and
+   * {@code calc.wallStudSection()}, renders the left rough-opening panel via {@link
+   * #appendDoorOpeningPanel(StringBuilder, ShedDoorType, int, int, int)}, renders either a pre-hung
+   * installation panel or ledged/stable/double leaf diagram on the right, and appends two footer
+   * caption lines summarizing dimensions, stud section, header, and fitting guidance.
+   *
+   * @param params shed parameters defining door type and placement
+   * @param calc calculation results supplying stud thickness and display label
+   * @return complete SVG document string for the door diagram
+   */
   static String buildDoorConstructionSvg(ShedParameters params, ShedCalculationResult calc) {
     ShedDoorType dt = params.parsedDoorType();
     boolean doubleDoor = dt.isWideOpening();
@@ -102,6 +130,18 @@ final class OpeningsDiagramBuilder {
     return svg.toString();
   }
 
+  /**
+   * Generates the dual-panel SVG diagram for window rough opening framing and sill/glazing detail.
+   *
+   * <p>Renders the framed wall opening on the left via {@link
+   * #appendWindowOpeningPanel(StringBuilder, int, int, boolean)} and either uPVC installation
+   * details or the timber frame/drip-sill cross-section on the right, followed by status and
+   * technical footer lines indicating active window count or optional retrofit status.
+   *
+   * @param params shed parameters defining window type and placement
+   * @param calc calculation results supplying window count and stud thickness
+   * @return complete SVG document string for the window diagram
+   */
   static String buildWindowFrameSvg(ShedParameters params, ShedCalculationResult calc) {
     ShedWindowType winType = params.openingsConfig().windowType();
     int winW = WallPlanCalculator.windowOpeningSizeMm(params);
@@ -136,10 +176,34 @@ final class OpeningsDiagramBuilder {
     return svg.toString();
   }
 
+  /**
+   * Appends a simplified elevation door graphic using default timber leaf styling.
+   *
+   * <p>Delegates to {@link #appendElevationDoor(StringBuilder, int, boolean, boolean, String)} with
+   * {@code stableDoor = false} and fill color {@code "#8d5b34"}.
+   *
+   * @param svg target SVG {@link StringBuilder}
+   * @param doorX left X coordinate of the door in the elevation diagram
+   * @param doubleDoor {@code true} to draw twin door leaves, {@code false} for a single leaf
+   */
   static void appendElevationDoor(StringBuilder svg, int doorX, boolean doubleDoor) {
     appendElevationDoor(svg, doorX, doubleDoor, false, "#8d5b34");
   }
 
+  /**
+   * Appends a single, stable (Dutch), or double door graphic to an elevation SVG.
+   *
+   * <p>Draws a single 38x44 rectangle (with split mid-rail and dual latches/braces when {@code
+   * stableDoor} is {@code true}, or Z-bracing and single handle otherwise) or a 60x44 twin-leaf
+   * rectangle with center meeting stile, mirrored diagonal braces, and dual handles when {@code
+   * doubleDoor} is {@code true}.
+   *
+   * @param svg target SVG {@link StringBuilder}
+   * @param doorX left X coordinate of the door leaf rectangle
+   * @param doubleDoor {@code true} for twin leaves; {@code false} for single/stable door
+   * @param stableDoor {@code true} to render split upper/lower stable leaves when single
+   * @param leafFill SVG fill color hex string for the door leaf
+   */
   static void appendElevationDoor(
       StringBuilder svg, int doorX, boolean doubleDoor, boolean stableDoor, String leafFill) {
     if (!doubleDoor) {
@@ -180,6 +244,20 @@ final class OpeningsDiagramBuilder {
         .append("' cy='90' r='1.8' fill='#e2e8f0'/>");
   }
 
+  /**
+   * Appends the left panel illustrating rough opening framing (plates, studs, header, dimensions).
+   *
+   * <p>Sizes the schematic opening width for bi-fold (72), wide (64), or standard (44) doors, draws
+   * top/bottom plates, delegates stud and lintel geometry to {@link
+   * #appendDoorOpeningStuds(StringBuilder, int, int, boolean)}, marks cripple studs and dashed
+   * cut-out sole plate, and adds horizontal/vertical dimension callouts and framing notes.
+   *
+   * @param svg target SVG {@link StringBuilder}
+   * @param dt parsed door type controlling layout width, stud count, and notes
+   * @param roughW rough opening width in millimetres
+   * @param roughH rough opening height in millimetres
+   * @param headerMm calculated lintel header length in millimetres
+   */
   private static void appendDoorOpeningPanel(
       StringBuilder svg, ShedDoorType dt, int roughW, int roughH, int headerMm) {
     boolean biFold = dt.isFullOpeningBiFold();
@@ -215,6 +293,18 @@ final class OpeningsDiagramBuilder {
         .append(txt(85, 94, FONT_LABEL, MUTED_COLOR, doorMidNote(dt, false)));
   }
 
+  /**
+   * Draws king studs, jack studs, and lintel header around the door opening schematic.
+   *
+   * <p>When {@code biFold} is {@code true}, renders outer king studs, double pairs of inner jack
+   * studs (4 total), and an extended header spanning {@code openW + 20}; otherwise renders single
+   * king/jack stud pairs and a standard {@code openW + 10} header.
+   *
+   * @param svg target SVG {@link StringBuilder}
+   * @param openX left X coordinate of the clear rough opening
+   * @param openW width of the clear rough opening in SVG units
+   * @param biFold {@code true} for full-opening bi-fold framing with doubled jack studs
+   */
   private static void appendDoorOpeningStuds(
       StringBuilder svg, int openX, int openW, boolean biFold) {
     if (biFold) {
@@ -234,6 +324,13 @@ final class OpeningsDiagramBuilder {
     rect(svg, openX - 5, 42, openW + 10, 8, HEADER_COLOR);
   }
 
+  /**
+   * Returns the left-panel title for the door rough opening diagram.
+   *
+   * @param dt parsed door type enum
+   * @return heading string tailored to bi-fold structural openings, pre-hung (+20mm) openings, or
+   *     standard rough opening frames
+   */
   private static String doorOpeningHeading(ShedDoorType dt) {
     if (dt.isFullOpeningBiFold()) {
       return "1. Structural Opening (+20mm)";
@@ -241,6 +338,13 @@ final class OpeningsDiagramBuilder {
     return dt.isPreHungUnit() ? "1. Rough Opening (+20mm)" : "1. Rough Opening Frame";
   }
 
+  /**
+   * Returns either the first or second centered annotation line inside the door opening panel.
+   *
+   * @param dt parsed door type enum
+   * @param firstLine {@code true} for the upper line, {@code false} for the lower line
+   * @return concise framing or threshold instruction string
+   */
   private static String doorMidNote(ShedDoorType dt, boolean firstLine) {
     if (dt.isFullOpeningBiFold()) {
       return firstLine ? "4x jack studs" : "Level DPC (<2mm)";
@@ -251,6 +355,18 @@ final class OpeningsDiagramBuilder {
     return firstLine ? "Cut sole plate" : "after raising wall";
   }
 
+  /**
+   * Appends the right panel depicting ledged &amp; braced single, stable split, or double door
+   * leaves.
+   *
+   * <p>Selects the appropriate heading and renders board grooves, horizontal ledges, diagonal
+   * braces sloping upward from the hinge side, T-hinges, latches/shoot-bolts, and two-line leaf
+   * dimensions and bracing reminders.
+   *
+   * @param svg target SVG {@link StringBuilder}
+   * @param doubleDoor {@code true} to draw mirrored twin door leaves
+   * @param stableDoor {@code true} to draw upper/lower split leaves with a weather drip bar
+   */
   private static void appendDoorLeafPanel(
       StringBuilder svg, boolean doubleDoor, boolean stableDoor) {
     String heading =
@@ -310,6 +426,18 @@ final class OpeningsDiagramBuilder {
         .append(txt(255, 152, FONT_LABEL, ACCENT_BLUE, "Shoot bolts + mirrored Z-braces"));
   }
 
+  /**
+   * Appends the left panel showing window rough opening framing (header, sill, trimmers, cripples).
+   *
+   * <p>Draws top/bottom wall plates, king studs, trimmer studs, header, bottom sill, top/bottom
+   * cripple studs, a shaded glazing opening, horizontal/vertical dimension callouts, and an
+   * optional {@code "10mm gap/side"} label when {@code upvc} is {@code true}.
+   *
+   * @param svg target SVG {@link StringBuilder}
+   * @param winW window rough opening dimension in millimetres
+   * @param headerMm window header timber length in millimetres
+   * @param upvc {@code true} if rendering a pre-hung uPVC rough opening allowance
+   */
   private static void appendWindowOpeningPanel(
       StringBuilder svg, int winW, int headerMm, boolean upvc) {
     String heading = "1. " + winW + "x" + winW + "mm Wall Opening";
@@ -341,6 +469,16 @@ final class OpeningsDiagramBuilder {
     svg.append(txt(85, 118, FONT_LABEL, MUTED_COLOR, "Cripple studs"));
   }
 
+  /**
+   * Appends the right panel showing a vertical cross-section of a timber window frame and drip
+   * sill.
+   *
+   * <p>Draws wall framing blocks, top lintel/head, inner and outer glazing beads, vertical glazing
+   * pane, dashed breather membrane wrapped into the reveal, top drip flashing, sloped 15-degree
+   * timber drip sill polygon, and component callout labels.
+   *
+   * @param svg target SVG {@link StringBuilder}
+   */
   private static void appendWindowSectionPanel(StringBuilder svg) {
     svg.append(txt(255, 16, FONT_TITLE, INK_COLOR, "2. Frame & Drip Sill Section"))
         .append(GROUP_STROKE)
@@ -370,6 +508,16 @@ final class OpeningsDiagramBuilder {
         .append(txt(255, 149, "6.2", MUTED_COLOR, "Membrane wrapped into reveal"));
   }
 
+  /**
+   * Appends an SVG {@code <rect>} element using the builder's active stroke group attributes.
+   *
+   * @param svg target SVG {@link StringBuilder}
+   * @param x X coordinate of the top-left corner
+   * @param y Y coordinate of the top-left corner
+   * @param w rectangle width
+   * @param h rectangle height
+   * @param fill SVG fill color string
+   */
   private static void rect(StringBuilder svg, int x, int y, int w, int h, String fill) {
     svg.append(RECT_OPEN)
         .append(x)
@@ -384,6 +532,16 @@ final class OpeningsDiagramBuilder {
         .append(STROKE_END);
   }
 
+  /**
+   * Builds a centered SVG {@code <text>} element with XML-escaped content.
+   *
+   * @param x centered X coordinate
+   * @param y baseline Y coordinate
+   * @param size SVG font-size attribute value
+   * @param fill SVG text fill color
+   * @param text unescaped label text (escaped via {@link UnitFormatSupport#escapeSvgText(String)})
+   * @return serialized {@code <text>} SVG snippet
+   */
   private static String txt(int x, int y, String size, String fill, String text) {
     return "<text x='"
         + x

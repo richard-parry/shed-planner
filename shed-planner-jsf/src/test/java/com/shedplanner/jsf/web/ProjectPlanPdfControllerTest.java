@@ -1,15 +1,20 @@
 package com.shedplanner.jsf.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.shedplanner.jsf.client.GeminiServiceClient;
 import com.shedplanner.jsf.client.PlannerServiceClient;
+import com.shedplanner.jsf.client.ProjectAiAdvisorClient;
+import com.shedplanner.jsf.client.ProjectCoachClient;
 import com.shedplanner.jsf.client.RemoteServiceException;
 import com.shedplanner.jsf.dto.AuthResponse;
+import com.shedplanner.jsf.dto.DesignAuditReportDto;
 import com.shedplanner.jsf.dto.ProjectDetailDto;
 import com.shedplanner.jsf.dto.ProjectVisualDto;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -28,6 +33,8 @@ class ProjectPlanPdfControllerTest {
 
   private PlannerServiceClient plannerServiceClient;
   private GeminiServiceClient geminiServiceClient;
+  private ProjectAiAdvisorClient advisorClient;
+  private ProjectCoachClient coachClient;
   private UserSessionBean userSession;
   private ProjectPlanPdfRenderer pdfRenderer;
   private ProjectPlanPdfController controller;
@@ -36,11 +43,18 @@ class ProjectPlanPdfControllerTest {
   void setUp() {
     plannerServiceClient = mock(PlannerServiceClient.class);
     geminiServiceClient = mock(GeminiServiceClient.class);
+    advisorClient = mock(ProjectAiAdvisorClient.class);
+    coachClient = mock(ProjectCoachClient.class);
     userSession = new UserSessionBean("admin");
     pdfRenderer = mock(ProjectPlanPdfRenderer.class);
     controller =
         new ProjectPlanPdfController(
-            plannerServiceClient, geminiServiceClient, userSession, pdfRenderer);
+            plannerServiceClient,
+            geminiServiceClient,
+            advisorClient,
+            coachClient,
+            userSession,
+            pdfRenderer);
   }
 
   @Test
@@ -93,12 +107,30 @@ class ProjectPlanPdfControllerTest {
     ProjectVisualDto visual =
         new ProjectVisualDto(PROJECT_ID, "image/png", "abc", "", "16:9", "model", Instant.now());
 
+    DesignAuditReportDto audit =
+        new DesignAuditReportDto(
+            PROJECT_ID,
+            "LocalAI",
+            "gemma-3-4b-it",
+            Instant.now(),
+            "SOLID",
+            "Good",
+            BigDecimal.ZERO,
+            List.of());
     when(plannerServiceClient.getProject("tok", PROJECT_ID)).thenReturn(project);
     when(geminiServiceClient.getProjectVisual("tok", PROJECT_ID))
         .thenReturn(Optional.of(visual))
         .thenThrow(new RemoteServiceException(503, "Gemini down", null));
-    when(pdfRenderer.render(project, visual)).thenReturn(PDF_BYTES);
-    when(pdfRenderer.render(project, null)).thenReturn(PDF_BYTES);
+    when(advisorClient.getDesignAudit("tok", PROJECT_ID))
+        .thenReturn(Optional.of(audit))
+        .thenThrow(new RemoteServiceException(503, "Advisor down", null));
+    when(geminiServiceClient.getProjectPriceCheck("tok", PROJECT_ID)).thenReturn(Optional.empty());
+    when(advisorClient.getMaterialSubstitutions("tok", PROJECT_ID)).thenReturn(Optional.empty());
+    when(advisorClient.getPlanningExplainer("tok", PROJECT_ID)).thenReturn(Optional.empty());
+    when(advisorClient.getWeekendSchedule("tok", PROJECT_ID)).thenReturn(Optional.empty());
+    when(coachClient.getConversation("tok", PROJECT_ID)).thenReturn(Optional.empty());
+    when(pdfRenderer.render(any(ProjectDetailDto.class), any(ProjectPlanAiSections.class)))
+        .thenReturn(PDF_BYTES);
 
     ResponseEntity<byte[]> withVisual = controller.downloadProjectPlanPdf(PROJECT_ID.toString());
     assertThat(withVisual.getStatusCode()).isEqualTo(HttpStatus.OK);

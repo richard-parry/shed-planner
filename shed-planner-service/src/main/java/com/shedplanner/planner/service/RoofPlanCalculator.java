@@ -46,6 +46,24 @@ final class RoofPlanCalculator {
 
   private RoofPlanCalculator() {}
 
+  /**
+   * Computes complete roof geometry, C24 rafter sizing, OSB3 sheathing count, and covering quantity
+   * for a shed.
+   *
+   * <p>Dispatches based on {@code params.isFlatRoof()} and {@code params.roofType()} to {@link
+   * #computeFlatRoof}, {@link #computeMonoPitchRoof}, {@link #computeGambrelRoof}, or {@link
+   * #computeApexRoof}, then resolves the catalog covering key via {@link
+   * #resolveRoofCoveringKey(String)}, computes covering units via {@link
+   * #computeRoofCoveringQuantity(String, double)}, and calculates 18mm OSB3 sheet count with 10%
+   * waste.
+   *
+   * @param params parsed shed parameters specifying roof type, slope direction, and covering
+   * @param width shed width in metres
+   * @param length shed length in metres
+   * @param spacingMm rafter/stud centre spacing in millimetres
+   * @param spacingM rafter/stud centre spacing in metres
+   * @return populated {@link RoofCalc} record containing geometry, sizing, and material counts
+   */
   static RoofCalc computeRoof(
       ShedParameters params, double width, double length, int spacingMm, double spacingM) {
     String lowerRoof = params.roofType().toLowerCase(Locale.ROOT);
@@ -93,6 +111,16 @@ final class RoofPlanCalculator {
         coveringQty);
   }
 
+  /**
+   * Calculates the drainage pitch in degrees for a flat roof given its span.
+   *
+   * <p>Computes {@code atan(FLAT_ROOF_TARGET_DROP_M / max(1.0, spanMeters))} in degrees, clamps the
+   * result between {@link #FLAT_ROOF_MIN_PITCH_DEG} and {@link #FLAT_ROOF_MAX_PITCH_DEG}, and
+   * rounds to one decimal place.
+   *
+   * @param spanMeters roof drainage span in metres
+   * @return flat roof pitch in degrees rounded to 0.1 degree
+   */
   static double calculateFlatRoofPitchDegrees(double spanMeters) {
     double safeSpan = Math.max(1.0, spanMeters);
     double rawDeg = Math.toDegrees(Math.atan(FLAT_ROOF_TARGET_DROP_M / safeSpan));
@@ -100,6 +128,22 @@ final class RoofPlanCalculator {
     return Math.round(clamped * 10.0) / 10.0;
   }
 
+  /**
+   * Computes birdsmouth notch geometry while respecting the structural 1/3 rafter-depth limit.
+   *
+   * <p>Caps perpendicular notch depth at {@code max(10, rafterDepthMm / 3)}, shrinks the seat cut
+   * length if {@code wallPlateWidthMm * sin(pitch)} would exceed that limit, calculates plumb cut
+   * depth ({@code seatMm * tan(pitch)}) and plumb angle ({@code 90 - pitchDeg}), and sets cuts per
+   * rafter to 2 for mono-pitch roofs or 1 for dual-slope trusses.
+   *
+   * @param pitchDeg roof pitch angle in degrees
+   * @param rafterDepthMm vertical profile depth of the rafter timber in millimetres
+   * @param wallPlateWidthMm width of the supporting top wall plate in millimetres
+   * @param overhangAlongSlopeMm eaves overhang measured along the rafter slope in millimetres
+   * @param monoPitch {@code true} for single-slope roofs requiring notches at both high and low
+   *     plates
+   * @return computed {@link BirdsmouthSpec}
+   */
   static BirdsmouthSpec computeBirdsmouth(
       double pitchDeg,
       int rafterDepthMm,
@@ -125,6 +169,22 @@ final class RoofPlanCalculator {
         cutsPerRafter);
   }
 
+  /**
+   * Computes geometry and C24 joist selection for a flat roof sloping along either length or width.
+   *
+   * <p>Determines drainage span and perpendicular run from {@code slopeAlongLength}, computes pitch
+   * via {@link #calculateFlatRoofPitchDegrees(double)}, adds 300mm overhangs on all four sides,
+   * selects the C24 joist section and purlin flag from {@link UkSpanTables}, and calculates extra
+   * tapered wall/gable area.
+   *
+   * @param width shed width in metres
+   * @param length shed length in metres
+   * @param spacingMm joist spacing in millimetres
+   * @param spacingM joist spacing in metres
+   * @param slopeAlongLength {@code true} if the roof drains along {@code length}; {@code false} if
+   *     along {@code width}
+   * @return {@link RoofCalc} with geometry and timber sizing (covering fields populated by caller)
+   */
   private static RoofCalc computeFlatRoof(
       double width, double length, int spacingMm, double spacingM, boolean slopeAlongLength) {
     double slopeSpan = slopeAlongLength ? length : width;
@@ -162,6 +222,21 @@ final class RoofPlanCalculator {
         0);
   }
 
+  /**
+   * Computes geometry and C24 joist selection for a Pent or Lean-To mono-pitch roof at 10 degrees.
+   *
+   * <p>Uses {@link #FLAT_PITCH_DEG} across {@code width}, omits the high-side eaves overhang when
+   * {@code leanTo} is {@code true} (2 overhangs otherwise), computes total roof area and tapered
+   * wall/gable cladding area, and looks up flat-roof C24 joist sizing in {@link UkSpanTables}.
+   *
+   * @param width shed width in metres
+   * @param length shed length in metres
+   * @param roofLength overall roof length including gable overhangs in metres
+   * @param spacingMm joist spacing in millimetres
+   * @param rafterCount number of rafter/joist members along {@code roofLength}
+   * @param leanTo {@code true} for a lean-to roof flush against an adjacent wall on the high side
+   * @return {@link RoofCalc} with mono-pitch geometry and timber sizing
+   */
   private static RoofCalc computeMonoPitchRoof(
       double width,
       double length,
@@ -200,6 +275,20 @@ final class RoofPlanCalculator {
         0);
   }
 
+  /**
+   * Computes geometry and C24 rafter selection for a symmetrical Apex gable roof at 22.5 degrees.
+   *
+   * <p>Derives rise and clear rafter span over {@code width / 2.0} at {@link #APEX_PITCH_DEG}, adds
+   * the eaves overhang along the slope, doubles the slope area for both sides, selects C24 pitched
+   * rafters and purlin flag via {@link UkSpanTables}, and doubles {@code rafterPairs} for total
+   * rafter members.
+   *
+   * @param width shed width in metres
+   * @param roofLength overall roof length including gable overhangs in metres
+   * @param spacingMm truss spacing in millimetres
+   * @param rafterPairs number of truss pairs along {@code roofLength}
+   * @return {@link RoofCalc} with Apex geometry and rafter sizing
+   */
   private static RoofCalc computeApexRoof(
       double width, double roofLength, int spacingMm, int rafterPairs) {
     double pitchRad = Math.toRadians(APEX_PITCH_DEG);
@@ -233,6 +322,20 @@ final class RoofPlanCalculator {
         0);
   }
 
+  /**
+   * Computes geometry and C24 rafter selection for a Barn (Gambrel) dual-pitch roof.
+   *
+   * <p>Splits each half-width into 25% lower run at {@link #GAMBREL_LOWER_PITCH_DEG} (60 deg) and
+   * 75% upper run at {@link #GAMBREL_UPPER_PITCH_DEG} (20 deg), derives lower and upper rafter
+   * lengths, uses the longer segment as the clear span for {@link UkSpanTables} sizing, and
+   * computes the composite pentagonal gable area.
+   *
+   * @param width shed width in metres
+   * @param roofLength overall roof length including gable overhangs in metres
+   * @param spacingMm truss spacing in millimetres
+   * @param rafterPairs number of gambrel truss pairs along {@code roofLength}
+   * @return {@link RoofCalc} with Gambrel geometry and rafter sizing
+   */
   private static RoofCalc computeGambrelRoof(
       double width, double roofLength, int spacingMm, int rafterPairs) {
     double halfWidth = width / 2.0;
@@ -269,6 +372,16 @@ final class RoofPlanCalculator {
         0);
   }
 
+  /**
+   * Resolves a user-facing roofing material name to its catalog material key.
+   *
+   * <p>Scans {@link #ROOF_COVERING_KEYS} in priority order using case-insensitive substring
+   * matching against {@code roofingMaterial}, defaulting to {@code "roofing_felt"} if no keyword
+   * matches.
+   *
+   * @param roofingMaterial user-selected roofing material label
+   * @return catalog key corresponding to the roofing covering
+   */
   private static String resolveRoofCoveringKey(String roofingMaterial) {
     String lower = roofingMaterial.toLowerCase(Locale.ROOT);
     for (var entry : ROOF_COVERING_KEYS) {
@@ -279,6 +392,17 @@ final class RoofPlanCalculator {
     return "roofing_felt";
   }
 
+  /**
+   * Computes the purchase quantity of roof covering units for a given catalog key and roof area.
+   *
+   * <p>Applies material-specific waste multipliers and unit coverage factors (sheet coverage for
+   * bitumen, polycarbonate, and fibre cement; square-metre area with waste for EPDM and metal;
+   * pack/tin/roll coverage for shingles, liquid membrane, and felt), rounding up to whole units.
+   *
+   * @param coveringKey catalog material key returned by {@link #resolveRoofCoveringKey(String)}
+   * @param roofAreaM2 total roof surface area in square metres
+   * @return integer number of sheets, packs, rolls, tins, or square metres required
+   */
   private static int computeRoofCoveringQuantity(String coveringKey, double roofAreaM2) {
     return switch (coveringKey) {
       case "roofing_bitumen_sheets" ->

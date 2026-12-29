@@ -17,6 +17,23 @@ final class WallInstructionBuilder {
 
   private WallInstructionBuilder() {}
 
+  /**
+   * Builds the formatted Stage 3 wall framing, opening preparation, and sheathing instructions for
+   * a shed build plan. Used by stage instruction assembly to present tailored step-by-step guidance
+   * and material summaries.
+   *
+   * <p>Internally extracts wall height specifications, wall timber plans, and sheathing metrics
+   * from {@code calc}, delegates door rough-opening, window step, and door installation text
+   * generation to {@link UpvcOpeningInstructionSupport}, branches across flat-roof, mono-pitch, and
+   * uniform wall geometries to format overview, framing, and height-note strings, and interpolates
+   * stud, noggin, OSB3 sheet, and timber waste statistics into a multi-section report.
+   *
+   * @param params validated shed configuration parameters including dimensions, roof type, stud
+   *     spacing, and door settings
+   * @param calc computed structural and material quantities for the shed design
+   * @return formatted Stage 3 instruction text covering overview, numbered steps, and material
+   *     notes
+   */
   static String build(ShedParameters params, ShedCalculationResult calc) {
     WallHeightSpec ws = calc.wallHeightSpec();
     TimberFramePlan wallTimber = calc.wallTimberPlan();

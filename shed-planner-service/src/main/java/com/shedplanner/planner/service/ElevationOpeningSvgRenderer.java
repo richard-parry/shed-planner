@@ -21,6 +21,22 @@ final class ElevationOpeningSvgRenderer {
 
   private ElevationOpeningSvgRenderer() {}
 
+  /**
+   * Appends SVG door and window elements for either the front or visible side elevation.
+   *
+   * <p>Used when building 2D elevation diagrams so openings reflect user placement, counts, and
+   * door/window styles accurately.
+   *
+   * <p>Internally, it resolves the visible {@link WallFace}, selects white uPVC or exterior trim
+   * fill, delegates to {@link #appendScaledOpenings} when manual openings, multiple face windows,
+   * or pre-hung units are configured, and otherwise falls back to fixed-position legacy door and
+   * window rendering via {@link ElevationSlope#resolveOpenings} and {@link OpeningsDiagramBuilder}.
+   *
+   * @param svg target SVG markup buffer
+   * @param params shed configuration parameters
+   * @param calc precomputed shed calculation results
+   * @param frontView {@code true} for the front elevation, {@code false} for the side elevation
+   */
   static void appendOpenings(
       StringBuilder svg, ShedParameters params, ShedCalculationResult calc, boolean frontView) {
     WallFace face = resolveVisibleFace(params, frontView);
@@ -43,6 +59,20 @@ final class ElevationOpeningSvgRenderer {
     }
   }
 
+  /**
+   * Determines which shed wall face is shown in the current 2D elevation view.
+   *
+   * <p>Used by {@link #appendOpenings} so the side elevation automatically picks the side wall that
+   * contains the door or any side-only windows.
+   *
+   * <p>Internally, it returns {@link WallFace#FRONT} for {@code frontView}, otherwise prefers the
+   * side containing the door ({@code LEFT_SIDE} or {@code RIGHT_SIDE}), or {@code LEFT_SIDE} if
+   * only the left side has windows, defaulting to {@code RIGHT_SIDE}.
+   *
+   * @param params shed configuration parameters
+   * @param frontView {@code true} for front view, {@code false} for side view
+   * @return the {@link WallFace} rendered in the elevation
+   */
   private static WallFace resolveVisibleFace(ShedParameters params, boolean frontView) {
     if (frontView) {
       return WallFace.FRONT;
@@ -59,6 +89,24 @@ final class ElevationOpeningSvgRenderer {
     return leftOnlyWin ? WallFace.LEFT_SIDE : WallFace.RIGHT_SIDE;
   }
 
+  /**
+   * Renders all resolved openings on a wall face scaled proportionally to the SVG wall box.
+   *
+   * <p>Used by {@link #appendOpenings} when exact opening offsets, multiple windows, or pre-hung
+   * doors/windows are active and fixed schematic coordinates would be inaccurate.
+   *
+   * <p>Internally, it derives wall length and minimum wall height from {@link WallFrameSpec}, maps
+   * each {@link ShedOpening} belonging to {@code face} from millimetres into SVG pixel coordinates
+   * relative to {@code WALL_LEFT}, {@code WALL_WIDTH}, {@code WALL_BOTTOM}, and {@code WALL_HEIGHT}
+   * (clamping minimum rendered size), and dispatches doors to {@link #appendScaledDoor} and windows
+   * to {@link #appendStyledWindow}.
+   *
+   * @param svg target SVG markup buffer
+   * @param params shed configuration parameters
+   * @param calc precomputed shed calculation results
+   * @param face wall face whose openings are rendered
+   * @param leafFill default SVG hex fill colour for timber door leaves
+   */
   private static void appendScaledOpenings(
       StringBuilder svg,
       ShedParameters params,
@@ -90,6 +138,25 @@ final class ElevationOpeningSvgRenderer {
     }
   }
 
+  /**
+   * Appends SVG geometry for a single scaled door opening according to its {@link ShedDoorType}.
+   *
+   * <p>Used by {@link #appendScaledOpenings} to draw timber, uPVC, double, French, stable, or
+   * multi-panel bi-fold doors with appropriate panel dividers and glazing panes.
+   *
+   * <p>Internally, it emits the outer door rectangle with uPVC or timber stroke styling, then
+   * branches on {@code dt}: bi-fold doors draw {@code panelCount()} vertical mullions and a large
+   * glazing pane; double/French doors draw a centre stile and optional twin glass panes; stable
+   * doors draw a horizontal split line; and single uPVC doors draw an upper half-glazed pane.
+   *
+   * @param svg target SVG markup buffer
+   * @param x left SVG x-coordinate in pixels
+   * @param y top SVG y-coordinate in pixels
+   * @param w rendered door width in pixels
+   * @param h rendered door height in pixels
+   * @param dt parsed door type controlling frame stroke and leaf details
+   * @param leafFill SVG fill colour for the door leaf
+   */
   private static void appendScaledDoor(
       StringBuilder svg, int x, int y, int w, int h, ShedDoorType dt, String leafFill) {
     svg.append(RECT_OPEN)
@@ -183,6 +250,24 @@ final class ElevationOpeningSvgRenderer {
     }
   }
 
+  /**
+   * Appends SVG geometry for a styled window opening (fixed, opening, styrene, or uPVC).
+   *
+   * <p>Used by both {@link #appendOpenings} and {@link #appendScaledOpenings} to render timber or
+   * uPVC frames, crossbars, styrene reflection lines, and opening casement indicators.
+   *
+   * <p>Internally, it draws the base window rectangle with styrene or glass fill and timber or uPVC
+   * frame stroke, adds a thin outer border for uPVC frames, draws a diagonal highlight and returns
+   * early for {@link ShedWindowType#STYRENE_PANEL}, or draws centred horizontal/vertical glazing
+   * bars plus an inner casement outline and handle dot for opening window types.
+   *
+   * @param svg target SVG markup buffer
+   * @param x left SVG x-coordinate in pixels
+   * @param y top SVG y-coordinate in pixels
+   * @param w rendered window width in pixels
+   * @param h rendered window height in pixels
+   * @param winType window style controlling frame colour, glazing bars, and opening sash details
+   */
   private static void appendStyledWindow(
       StringBuilder svg, int x, int y, int w, int h, ShedWindowType winType) {
     String paneFill = winType == ShedWindowType.STYRENE_PANEL ? "#e6f4fb" : "#cfe8f7";

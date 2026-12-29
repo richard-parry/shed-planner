@@ -18,6 +18,18 @@ public class SsoController {
     this.userSession = userSession;
   }
 
+  /**
+   * Handles {@code GET /sso} callbacks by exchanging a single-sign-on code for a user session.
+   *
+   * <p>Redirects immediately to {@code /login.xhtml} if {@code code} is {@code null} or blank.
+   * Otherwise trims the code, exchanges it via {@link AuthServiceClient#exchangeSsoCode(String)},
+   * stores the returned credentials in {@link UserSessionBean#login(AuthResponse)}, and redirects
+   * to {@code /projects.xhtml}; if the remote exchange raises {@link RemoteServiceException},
+   * redirects back to {@code /login.xhtml}.
+   *
+   * @param code optional one-time SSO authorization code from the query string
+   * @return Spring MVC redirect view name targeting {@code /projects.xhtml} or {@code /login.xhtml}
+   */
   @GetMapping("/sso")
   public String ssoLogin(@RequestParam(name = "code", required = false) String code) {
     if (code == null || code.isBlank()) {

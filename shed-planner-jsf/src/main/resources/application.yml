@@ -17,7 +17,7 @@ shed:
     common-auth-enabled: ${COMMON_AUTH_ENABLED:true}
     auth-fallback-enabled: ${SHED_AUTH_FALLBACK_ENABLED:false}
     planner-base-url: ${SHED_PLANNER_BASE_URL:http://localhost:8082}
-    planner-read-timeout-seconds: ${SHED_PLANNER_READ_TIMEOUT_SECONDS:300}
+    planner-read-timeout-seconds: ${SHED_PLANNER_READ_TIMEOUT_SECONDS:600}
 
 joinfaces:
   faces:

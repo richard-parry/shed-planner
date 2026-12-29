@@ -23,6 +23,22 @@ final class PlanMaterialResolver {
 
   private PlanMaterialResolver() {}
 
+  /**
+   * Resolves a material from the catalog, merges its costed line item into the project, and
+   * optionally attaches a material entry to a build stage.
+   *
+   * <p>Resolves pricing and supplier metadata via {@code resolveMaterial}, computes {@code quantity
+   * * unitCost} rounded to 2 decimal places ({@code RoundingMode.HALF_UP}), merges the entry into
+   * {@code project} via {@code mergeProjectMaterial}, and appends a {@code StageMaterial} to {@code
+   * stage} when {@code stage} is non-null.
+   *
+   * @param project target shed project whose bill of materials is updated
+   * @param stage optional build stage to receive the stage material entry, or {@code null}
+   * @param catalog lookup map of catalog materials keyed by material key
+   * @param materialKey catalog key identifying the material
+   * @param quantity required quantity in the material's catalog unit
+   * @return estimated line cost rounded to 2 decimal places
+   */
   static BigDecimal addItem(
       ShedProject project,
       BuildStage stage,
@@ -40,6 +56,25 @@ final class PlanMaterialResolver {
     return estimatedCost;
   }
 
+  /**
+   * Adds optimized stock-length timber allocations from a {@code TimberFramePlan} to the project
+   * and build stage, or falls back to linear-meter pricing when allocations are unavailable.
+   *
+   * <p>When {@code timberPlan} has non-empty {@code stockAllocations()}, resolves the base timber
+   * item, calculates per-length pricing as {@code unitCost * stockLengthMm / 1000} rounded to 2
+   * decimal places, merges each {@code "lengths"} allocation into {@code project} (and {@code
+   * stage} if non-null), and sums the resulting line costs. Otherwise delegates to {@code addItem}
+   * when {@code fallbackLinearMeters > 0}, or returns {@code BigDecimal.ZERO}.
+   *
+   * @param project target shed project whose bill of materials is updated
+   * @param stage optional build stage to receive the stage material entries, or {@code null}
+   * @param catalog lookup map of catalog materials keyed by material key
+   * @param materialKey catalog key for the base timber section
+   * @param timberPlan computed stock-length allocation plan, may be {@code null}
+   * @param fallbackLinearMeters linear meters to bill via {@code addItem} when no stock allocations
+   *     exist
+   * @return total estimated cost across all added timber items
+   */
   @SuppressWarnings("PMD.AvoidInstantiatingObjectsInLoops")
   static BigDecimal addTimberPlanItems(
       ShedProject project,
@@ -76,12 +111,31 @@ final class PlanMaterialResolver {
     return BigDecimal.ZERO;
   }
 
+  /**
+   * Resolves a catalog key into a standalone {@code StageMaterial} entry without mutating the
+   * project's aggregate bill of materials.
+   *
+   * @param catalog lookup map of catalog materials keyed by material key
+   * @param materialKey catalog key identifying the material
+   * @param quantity quantity required for the build stage
+   * @return resolved {@code StageMaterial} containing display name, quantity, and unit
+   */
   static StageMaterial toStageMaterial(
       Map<String, CatalogMaterial> catalog, String materialKey, BigDecimal quantity) {
     ResolvedMaterial resolved = resolveMaterial(catalog, materialKey);
     return new StageMaterial(resolved.name(), quantity, resolved.unit());
   }
 
+  /**
+   * Maps a human-readable cladding description to its canonical catalog material key.
+   *
+   * <p>Normalizes {@code cladding} to lowercase using {@code Locale.ROOT} and checks for {@code
+   * "feather"}, {@code "shiplap"}, {@code "log"}, and {@code "metal"}, defaulting to {@code
+   * "cladding_tongue_groove"} when no specific match is found.
+   *
+   * @param cladding cladding type label configured on the shed project
+   * @return catalog material key for the matched cladding type
+   */
   static String resolveCladdingKey(String cladding) {
     String lower = cladding.toLowerCase(Locale.ROOT);
     if (lower.contains("feather")) {
@@ -99,11 +153,36 @@ final class PlanMaterialResolver {
     return "cladding_tongue_groove";
   }
 
+  /**
+   * Rounds a floating-point quantity up to the nearest quarter unit ({@code 0.25}), clamping at a
+   * minimum of {@code 0.25}.
+   *
+   * <p>Computes {@code Math.max(0.25, Math.ceil(value * 4.0) / 4.0)} and scales the resulting
+   * {@code BigDecimal} to 2 decimal places with {@code RoundingMode.HALF_UP}.
+   *
+   * @param value raw calculated quantity
+   * @return quantity rounded up to the next {@code 0.25} increment
+   */
   static BigDecimal roundUpQuarter(double value) {
     double rounded = Math.max(0.25, Math.ceil(value * 4.0) / 4.0);
     return BigDecimal.valueOf(rounded).setScale(2, RoundingMode.HALF_UP);
   }
 
+  /**
+   * Merges a material line item into {@code project}, aggregating quantity and cost if an item with
+   * the same name and unit already exists.
+   *
+   * <p>Scans {@code project.getMaterials()} for an existing entry matching both {@code name} and
+   * {@code unit}; if found, increments its quantity and estimated cost in place, otherwise appends
+   * a new {@code MaterialItem} with {@code supplier}.
+   *
+   * @param project target shed project
+   * @param name display name of the material
+   * @param quantity quantity to add
+   * @param unit unit of measure
+   * @param estimatedCost estimated cost to add
+   * @param supplier suggested supplier name used when inserting a new line item
+   */
   private static void mergeProjectMaterial(
       ShedProject project,
       String name,
@@ -121,6 +200,18 @@ final class PlanMaterialResolver {
     project.addMaterial(new MaterialItem(name, quantity, unit, estimatedCost, supplier));
   }
 
+  /**
+   * Resolves material display name, unit, unit cost, and supplier from the live catalog with seeded
+   * and hardcoded fallbacks.
+   *
+   * <p>Looks up {@code key} in {@code catalog} first; if absent, falls back to {@code
+   * CatalogDataSeeder.defaults().findMaterial(key)}; if still missing, returns a default entry with
+   * unit {@code "units"}, cost {@code BigDecimal.TEN}, and {@code DEFAULT_FALLBACK_SUPPLIER}.
+   *
+   * @param catalog lookup map of catalog materials keyed by material key
+   * @param key catalog key to resolve
+   * @return resolved material metadata tuple
+   */
   private static ResolvedMaterial resolveMaterial(
       Map<String, CatalogMaterial> catalog, String key) {
     CatalogMaterial cm = catalog.get(key);

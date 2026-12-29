@@ -36,14 +36,41 @@ public enum ShedWindowType {
     this.upvc = upvc;
   }
 
+  /**
+   * Returns the human-readable UI label for this window type.
+   *
+   * <p>Used in display summaries, configuration controls, and parameter reporting.
+   *
+   * <p>Returns the enum constant's configured {@code label} field.
+   *
+   * @return display label such as {@code "Fixed"} or {@code "uPVC Opening"}
+   */
   public String label() {
     return label;
   }
 
+  /**
+   * Returns the bill-of-materials catalog key associated with this window type.
+   *
+   * <p>Used by BOM calculators to look up pricing and SKU entries for windows.
+   *
+   * <p>Returns the enum constant's configured {@code materialKey} field.
+   *
+   * @return material catalog key (e.g., {@code "shed_window_600"})
+   */
   public String materialKey() {
     return materialKey;
   }
 
+  /**
+   * Returns the natural-language phrase describing this window style for visual generation prompts.
+   *
+   * <p>Used by {@link ShedVisualPromptBuilder} when assembling window descriptions.
+   *
+   * <p>Returns the enum constant's configured {@code promptPhrase} field.
+   *
+   * @return descriptive window phrase for image prompts
+   */
   public String promptPhrase() {
     return promptPhrase;
   }
@@ -52,10 +79,34 @@ public enum ShedWindowType {
     return upvc;
   }
 
+  /**
+   * Returns the square rough-opening width and height in millimeters for framing this window type.
+   *
+   * <p>Used by wall framing and opening-layout calculations to size header and trimmer spaces.
+   *
+   * <p>Returns {@link #UPVC_ROUGH_SIZE_MM} (620mm) when {@code upvc} is {@code true}, or {@link
+   * #TIMBER_ROUGH_SIZE_MM} (600mm) for timber-framed windows.
+   *
+   * @return rough opening size in millimeters
+   */
   public int roughOpeningSizeMm() {
     return upvc ? UPVC_ROUGH_SIZE_MM : TIMBER_ROUGH_SIZE_MM;
   }
 
+  /**
+   * Parses a raw string value into a {@link ShedWindowType}, defaulting to {@link #FIXED}.
+   *
+   * <p>Used during parameter loading to tolerate varied user or legacy labels.
+   *
+   * <p>Returns {@link #FIXED} for null or blank inputs; normalizes to ASCII lowercase and checks
+   * for {@code "upvc"}/{@code "pvc"} (selecting {@link #UPVC_OPENING} if {@code "opening"} or
+   * {@code "casement"} is also present, else {@link #UPVC_FIXED}), then checks for {@code
+   * "opening"}/{@code "casement"} ({@link #OPENING}), {@code "styrene"} ({@link #STYRENE_PANEL}),
+   * and otherwise falls back to {@link #FIXED}.
+   *
+   * @param raw raw window type parameter string
+   * @return resolved {@link ShedWindowType} enum constant
+   */
   public static ShedWindowType parse(String raw) {
     if (raw == null || raw.isBlank()) {
       return FIXED;

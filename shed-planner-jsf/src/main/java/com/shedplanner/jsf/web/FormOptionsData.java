@@ -169,10 +169,38 @@ record FormOptionsData(
         floorSupportStrategies);
   }
 
+  /**
+   * Returns an unmodifiable copy of the given list, substituting an empty list when {@code null}.
+   *
+   * <p>Used by the {@link FormOptionsData} compact constructor to guarantee non-null, immutable
+   * option lists loaded from YAML configuration.
+   *
+   * <p>Implementation: returns {@link List#of()} if {@code items} is {@code null}, or {@link
+   * List#copyOf(java.util.Collection)} otherwise.
+   *
+   * @param <T> element type of the option list
+   * @param items source list parsed from configuration (may be {@code null})
+   * @return unmodifiable non-null list containing the elements of {@code items}, or empty list
+   */
   private static <T> List<T> immutable(List<T> items) {
     return items == null ? List.of() : List.copyOf(items);
   }
 
+  /**
+   * Returns an unmodifiable copy of {@code items}, or {@code fallback} when {@code items} is {@code
+   * null} or empty.
+   *
+   * <p>Used by the {@link FormOptionsData} compact constructor so optional YAML sections gracefully
+   * fall back to built-in default option lists.
+   *
+   * <p>Implementation: checks {@code items == null || items.isEmpty()}, returning {@code fallback}
+   * directly in that case or {@link List#copyOf(java.util.Collection)} otherwise.
+   *
+   * @param <T> element type of the option list
+   * @param items source list parsed from configuration (may be {@code null} or empty)
+   * @param fallback default immutable list used when {@code items} provides no entries
+   * @return unmodifiable non-empty list from {@code items}, or {@code fallback}
+   */
   private static <T> List<T> immutableOrDefault(List<T> items, List<T> fallback) {
     return items == null || items.isEmpty() ? fallback : List.copyOf(items);
   }

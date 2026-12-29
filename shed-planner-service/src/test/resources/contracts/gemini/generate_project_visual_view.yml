@@ -1,0 +1,30 @@
+description: Generate a single concept visual view for a project using LocalAI with a deterministic seed
+request:
+  method: POST
+  url: /api/projects/22222222-2222-2222-2222-222222222222/visual/views/exterior_front_angle
+  headers:
+    Authorization: Bearer valid-token
+    Content-Type: application/json
+  body:
+    settingNote: Sunny cottage garden
+    aspectRatio: "16:9"
+    seed: 572662306
+    resetExisting: true
+response:
+  status: 200
+  headers:
+    Content-Type: application/json
+  body:
+    projectId: 22222222-2222-2222-2222-222222222222
+    mimeType: image/png
+    imageBase64: iVBORw0KGgo=
+    settingNote: Sunny cottage garden
+    aspectRatio: "16:9"
+    modelName: flux.1-dev-ggml
+    generatedAt: "2026-01-15T10:00:00Z"
+    views:
+      - viewKey: exterior_front_angle
+        label: Front Three-Quarter Exterior
+        category: EXTERIOR
+        mimeType: image/png
+        imageBase64: iVBORw0KGgo=

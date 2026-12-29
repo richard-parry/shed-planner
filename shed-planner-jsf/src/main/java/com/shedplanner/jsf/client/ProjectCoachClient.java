@@ -33,6 +33,19 @@ public class ProjectCoachClient {
     this.objectMapper = objectMapper;
   }
 
+  /**
+   * Loads the existing build coach conversation for a shed project if one has started.
+   *
+   * <p>Issues an authenticated {@code GET} request to {@code /api/projects/{id}/coach}. Returns
+   * {@link Optional#empty()} if the server returns HTTP 204 No Content or a {@code null} body. Maps
+   * HTTP error responses via {@code extractErrorMessage} and transport errors to HTTP 503.
+   *
+   * @param token JWT bearer token for the authenticated user
+   * @param projectId unique identifier of the target project
+   * @return {@link Optional} containing the {@link ProjectCoachConversationDto}, or empty if no
+   *     conversation exists
+   * @throws RemoteServiceException if the planner service returns an error status or is unreachable
+   */
   public Optional<ProjectCoachConversationDto> getConversation(String token, UUID projectId) {
     try {
       ResponseEntity<ProjectCoachConversationDto> response =
@@ -57,6 +70,20 @@ public class ProjectCoachClient {
     }
   }
 
+  /**
+   * Submits a question to the project's AI build coach and returns the updated conversation.
+   *
+   * <p>Sends an authenticated JSON {@code POST} request to {@code /api/projects/{id}/coach}
+   * containing the user's question and returns the updated {@link ProjectCoachConversationDto}
+   * including the new turn. Maps HTTP error responses via {@code extractErrorMessage} and transport
+   * failures to HTTP 503.
+   *
+   * @param token JWT bearer token for the authenticated user
+   * @param projectId unique identifier of the target project
+   * @param request question payload sent to the build coach
+   * @return updated {@link ProjectCoachConversationDto} containing the conversation history
+   * @throws RemoteServiceException if the coach request fails or the planner service is unreachable
+   */
   public ProjectCoachConversationDto askQuestion(
       String token, UUID projectId, CoachQuestionRequest request) {
     try {
@@ -76,6 +103,17 @@ public class ProjectCoachClient {
     }
   }
 
+  /**
+   * Clears the build coach conversation history for the specified project.
+   *
+   * <p>Issues an authenticated {@code DELETE} request to {@code /api/projects/{id}/coach} expecting
+   * a bodiless response. Translates HTTP error responses via {@code extractErrorMessage} and
+   * transport errors to HTTP 503.
+   *
+   * @param token JWT bearer token for the authenticated user
+   * @param projectId unique identifier of the target project
+   * @throws RemoteServiceException if the planner service returns an error status or is unreachable
+   */
   public void clearConversation(String token, UUID projectId) {
     try {
       plannerRestClient
@@ -94,6 +132,17 @@ public class ProjectCoachClient {
     }
   }
 
+  /**
+   * Parses a user-facing error message from a {@link RestClientResponseException} response body.
+   *
+   * <p>Reads the response body string and, if non-blank, parses it via Jackson {@code objectMapper}
+   * to extract the {@code "message"} field. Returns {@code fallback} when the body is blank,
+   * unparseable, or lacks a non-blank {@code "message"} property.
+   *
+   * @param ex HTTP error response exception thrown by {@code RestClient}
+   * @param fallback default message returned when extraction fails
+   * @return extracted server message, or {@code fallback}
+   */
   private String extractErrorMessage(RestClientResponseException ex, String fallback) {
     String body = ex.getResponseBodyAsString();
     if (body.isBlank()) {

@@ -50,6 +50,18 @@ final class OpeningLayoutEngine {
 
   private OpeningLayoutEngine() {}
 
+  /**
+   * Resolves the effective list of doors and windows for a shed configuration.
+   *
+   * <p>Returns the user's explicit {@code manualOpenings} verbatim when {@link
+   * ShedOpeningsConfig#hasActiveManualOpenings()} is {@code true}; otherwise delegates to {@link
+   * #generateAutoOpenings(ShedParameters, ShedCalculationResult)} to compute a rule-compliant
+   * layout automatically.
+   *
+   * @param params shed parameters containing opening preferences and manual overrides
+   * @param calc structural calculation results providing wall dimensions and heights
+   * @return immutable or configured list of {@link ShedOpening} instances
+   */
   static List<ShedOpening> resolveOpenings(ShedParameters params, ShedCalculationResult calc) {
     if (params.openingsConfig().hasActiveManualOpenings()) {
       return params.openingsConfig().manualOpenings();
@@ -57,6 +69,19 @@ final class OpeningLayoutEngine {
     return generateAutoOpenings(params, calc);
   }
 
+  /**
+   * Automatically places a door and the target number of windows onto valid wall spans.
+   *
+   * <p>Builds per-wall {@link WallFrameSpec} geometry via {@link #wallSpecsByFace(ShedParameters,
+   * ShedCalculationResult)}, places the primary door via {@link #buildAutoDoor(ShedParameters,
+   * Map)}, checks {@link #targetWindowCount(ShedParameters)}, and distributes remaining windows
+   * across preferred and spillover walls via {@link #placeAutoWindows(List, ShedParameters, Map,
+   * ShedOpening, int)}.
+   *
+   * @param params shed parameters specifying door, window count, and placement preferences
+   * @param calc structural calculation result supplying wall framing geometry
+   * @return unmodifiable list of automatically placed {@link ShedOpening} objects
+   */
   static List<ShedOpening> generateAutoOpenings(ShedParameters params, ShedCalculationResult calc) {
     Map<WallFace, WallFrameSpec> walls = wallSpecsByFace(params, calc);
     List<ShedOpening> placed = new ArrayList<>();
@@ -71,12 +96,35 @@ final class OpeningLayoutEngine {
     return List.copyOf(placed);
   }
 
+  /**
+   * Validates candidate openings against wall geometry, clearances, and lean-to restrictions.
+   *
+   * <p>Builds wall specs via {@link #wallSpecsByFace(ShedParameters, ShedCalculationResult)} and
+   * delegates all geometric and rule checks to {@link OpeningValidator#validate(List, Map,
+   * WallFace)}.
+   *
+   * @param openings list of doors and windows to validate
+   * @param params shed parameters providing wall dimensions and lean-to blocked wall
+   * @param calc structural calculation results used to derive wall heights and lengths
+   * @return list of validation issues (empty when all openings are valid)
+   */
   static List<OpeningValidationIssueDto> validate(
       List<ShedOpening> openings, ShedParameters params, ShedCalculationResult calc) {
     return OpeningValidator.validate(
         openings, wallSpecsByFace(params, calc), params.leanToBlockedWall());
   }
 
+  /**
+   * Computes the linear-interpolated wall framing height at horizontal offset {@code xMm}.
+   *
+   * <p>Returns {@code wall.leftHeightMm()} immediately for zero-length or level-top walls;
+   * otherwise clamps {@code xMm} to {@code [0, wallLengthMm(wall)]} and linearly interpolates
+   * between {@code leftHeightMm()} and {@code rightHeightMm()} rounded to the nearest millimetre.
+   *
+   * @param wall wall frame specification defining length and left/right heights
+   * @param xMm horizontal distance from the wall's left edge in millimetres
+   * @return interpolated wall height in millimetres at {@code xMm}
+   */
   static int wallHeightAtMm(WallFrameSpec wall, int xMm) {
     int wallLenMm = wallLengthMm(wall);
     if (wallLenMm <= 0 || wall.leftHeightMm() == wall.rightHeightMm()) {
@@ -88,15 +136,47 @@ final class OpeningLayoutEngine {
         Math.round(wall.leftHeightMm() + ratio * (wall.rightHeightMm() - wall.leftHeightMm()));
   }
 
+  /**
+   * Finds the minimum wall height across an opening's horizontal span.
+   *
+   * <p>Evaluates {@link #wallHeightAtMm(WallFrameSpec, int)} at {@code startXMm} and at {@code
+   * startXMm + Math.max(0, widthMm)} and returns the lesser height, leveraging the linearity of
+   * sloped top plates.
+   *
+   * @param wall wall frame specification
+   * @param startXMm left offset of the span in millimetres
+   * @param widthMm span width in millimetres
+   * @return minimum wall height in millimetres across the span
+   */
   static int minWallHeightAcrossSpanMm(WallFrameSpec wall, int startXMm, int widthMm) {
     return Math.min(
         wallHeightAtMm(wall, startXMm), wallHeightAtMm(wall, startXMm + Math.max(0, widthMm)));
   }
 
+  /**
+   * Converts a wall's length from metres to rounded millimetres.
+   *
+   * @param wall wall frame specification whose {@code wallLengthMeters()} is converted
+   * @return wall length in millimetres
+   */
   static int wallLengthMm(WallFrameSpec wall) {
     return (int) Math.round(wall.wallLengthMeters() * 1000.0);
   }
 
+  /**
+   * Places up to {@code targetWindows} windows round-robin across preferred and spillover walls.
+   *
+   * <p>Initializes a per-wall occupancy map seeded with {@code door}, orders candidate walls via
+   * {@link #buildPreferredWallOrder(ShedParameters)}, and iterates rounds calling {@link
+   * #tryPlaceWindowOnWall(String, ShedWindowType, WallFrameSpec, List)} until {@code targetWindows}
+   * are placed or an entire round makes no progress.
+   *
+   * @param placed mutable output list receiving each placed window
+   * @param params shed parameters providing window type and placement preference
+   * @param walls map of wall geometry keyed by {@link WallFace}
+   * @param door already-placed primary door to avoid overlapping
+   * @param targetWindows desired total number of windows to place
+   */
   private static void placeAutoWindows(
       List<ShedOpening> placed,
       ShedParameters params,
@@ -128,6 +208,11 @@ final class OpeningLayoutEngine {
     }
   }
 
+  /**
+   * Creates an {@link EnumMap} mapping every {@link WallFace} to an empty mutable list of openings.
+   *
+   * @return initialized per-wall opening map containing all four wall faces
+   */
   private static Map<WallFace, List<ShedOpening>> initWallMap() {
     Map<WallFace, List<ShedOpening>> map = new EnumMap<>(WallFace.class);
     map.put(WallFace.FRONT, new ArrayList<>());
@@ -137,6 +222,19 @@ final class OpeningLayoutEngine {
     return map;
   }
 
+  /**
+   * Creates the automatically placed primary door {@link ShedOpening} ({@code D1}).
+   *
+   * <p>Resolves the target wall via {@link #resolveDoorWall(ShedParameters)}, clamps rough door
+   * width to fit inside corner clearances, computes horizontal offset via {@link
+   * #computeDoorOffset(ShedParameters, int, int, int)}, and clamps door height between {@link
+   * #MIN_DOOR_HEIGHT_MM} and {@link #MAX_DOOR_HEIGHT_MM} while preserving {@link
+   * #MIN_HEAD_CLEARANCE_MM} below the lowest wall point across the door span.
+   *
+   * @param params shed parameters specifying door type and placement
+   * @param walls wall geometry map keyed by {@link WallFace}
+   * @return placed door {@link ShedOpening} with ID {@code "D1"}
+   */
   private static ShedOpening buildAutoDoor(
       ShedParameters params, Map<WallFace, WallFrameSpec> walls) {
     WallFace doorWall = resolveDoorWall(params);
@@ -160,6 +258,19 @@ final class OpeningLayoutEngine {
         "D1", ShedOpening.OpeningKind.DOOR, doorWall, offsetMm, widthMm, heightMm, 0, dt.label());
   }
 
+  /**
+   * Calculates the horizontal left offset in millimetres for the auto-placed door.
+   *
+   * <p>Uses a 14% wall-length inset for left-biased doors, mirrors that inset from the right edge
+   * for right-biased doors, or centers the door on the wall, clamping the result between {@link
+   * #MIN_CORNER_CLEARANCE_MM} and {@code maxOffset}.
+   *
+   * @param params shed parameters indicating left, right, or centered door placement
+   * @param wallLenMm total wall length in millimetres
+   * @param widthMm door rough opening width in millimetres
+   * @param maxOffset maximum valid left offset keeping right corner clearance
+   * @return clamped door offset from the left edge of the wall in millimetres
+   */
   private static int computeDoorOffset(
       ShedParameters params, int wallLenMm, int widthMm, int maxOffset) {
     int edgeInset = (int) Math.round(wallLenMm * 0.14);
@@ -172,6 +283,21 @@ final class OpeningLayoutEngine {
     return clamp((wallLenMm - widthMm) / 2, MIN_CORNER_CLEARANCE_MM, maxOffset);
   }
 
+  /**
+   * Attempts to place a single window into the widest free horizontal interval on {@code wall}.
+   *
+   * <p>Computes free intervals via {@link #computeFreeIntervals(int, List)}, picks the longest
+   * interval at least {@link #MIN_WINDOW_WIDTH_MM} wide, centers the window (or offsets at a third
+   * margin when the wall has no windows yet and can fit two side-by-side windows), and resolves
+   * height and sill height within head-clearance and {@link #MIN_WINDOW_SILL_MM} bounds. Returns
+   * {@code null} if no horizontal or vertical fit meets minimum dimensions.
+   *
+   * @param id opening identifier (e.g., {@code "W1"})
+   * @param windowType selected window style supplying nominal opening dimensions and label
+   * @param wall target wall geometry
+   * @param existing openings already placed on {@code wall}
+   * @return placed window {@link ShedOpening}, or {@code null} if the wall cannot accommodate it
+   */
   private static ShedOpening tryPlaceWindowOnWall(
       String id, ShedWindowType windowType, WallFrameSpec wall, List<ShedOpening> existing) {
     Interval best =
@@ -211,6 +337,17 @@ final class OpeningLayoutEngine {
         windowType.label());
   }
 
+  /**
+   * Computes available horizontal placement intervals on a wall after subtracting clearances.
+   *
+   * <p>Starts with {@code [MIN_CORNER_CLEARANCE_MM, wallLenMm - MIN_CORNER_CLEARANCE_MM]}, sorts
+   * {@code existing} openings from left to right, and carves out each opening's span padded on both
+   * sides by {@link #MIN_OPENING_GAP_MM}, returning all remaining positive-length intervals.
+   *
+   * @param wallLenMm total wall length in millimetres
+   * @param existing openings already occupying the wall
+   * @return ordered list of free horizontal intervals eligible for new windows
+   */
   @SuppressWarnings("PMD.AvoidInstantiatingObjectsInLoops")
   private static List<Interval> computeFreeIntervals(int wallLenMm, List<ShedOpening> existing) {
     int lo = MIN_CORNER_CLEARANCE_MM;
@@ -235,11 +372,31 @@ final class OpeningLayoutEngine {
     return result;
   }
 
+  /**
+   * Determines the target number of windows for automatic layout.
+   *
+   * <p>Uses {@link ShedOpeningsConfig#explicitWindowCount()} when non-null; otherwise falls back to
+   * {@link WallWindowLayout#totalWindowCount(ShedParameters)}.
+   *
+   * @param params shed parameters containing openings configuration
+   * @return target window count to place
+   */
   private static int targetWindowCount(ShedParameters params) {
     Integer explicit = params.openingsConfig().explicitWindowCount();
     return explicit != null ? explicit : WallWindowLayout.totalWindowCount(params);
   }
 
+  /**
+   * Builds the prioritized order of {@link WallFace} targets for automatic window placement.
+   *
+   * <p>Looks up normalized {@code windowPlacement} in {@code PLACEMENT_PREFERENCES} (falling back
+   * to legacy per-face counts from {@link WallWindowLayout#legacyWindowCountForFace(ShedParameters,
+   * WallFace)}), appends any missing walls from {@code SPILLOVER_ORDER}, and removes walls blocked
+   * for openings (such as lean-to host walls).
+   *
+   * @param params shed parameters specifying window placement preference and lean-to constraints
+   * @return ordered list of unblocked wall faces to try when placing windows
+   */
   private static List<WallFace> buildPreferredWallOrder(ShedParameters params) {
     List<WallFace> ordered = new ArrayList<>();
     List<WallFace> explicit =
@@ -262,6 +419,16 @@ final class OpeningLayoutEngine {
     return ordered;
   }
 
+  /**
+   * Resolves which {@link WallFace} receives the auto-placed door, respecting blocked walls.
+   *
+   * <p>Inspects the door placement flags on {@code params} ({@code back}, {@code left side}, {@code
+   * right side}, defaulting to {@code FRONT}) and falls back to {@link WallFace#FRONT} if the
+   * chosen wall is blocked for openings.
+   *
+   * @param params shed parameters specifying door placement and blocked wall state
+   * @return target {@link WallFace} for the primary door
+   */
   private static WallFace resolveDoorWall(ShedParameters params) {
     WallFace candidate;
     if (params.isDoorOnBack()) {
@@ -274,6 +441,13 @@ final class OpeningLayoutEngine {
     return params.isWallBlockedForOpenings(candidate) ? WallFace.FRONT : candidate;
   }
 
+  /**
+   * Builds a map of {@link WallFrameSpec} geometry for all four shed wall faces.
+   *
+   * @param params shed parameters defining dimensions, roof style, and cladding
+   * @param calc calculation results supplying stud heights and framing specs
+   * @return {@link EnumMap} mapping each {@link WallFace} to its {@link WallFrameSpec}
+   */
   private static Map<WallFace, WallFrameSpec> wallSpecsByFace(
       ShedParameters params, ShedCalculationResult calc) {
     Map<WallFace, WallFrameSpec> map = new EnumMap<>(WallFace.class);
@@ -283,11 +457,24 @@ final class OpeningLayoutEngine {
     return map;
   }
 
+  /**
+   * Clamps an integer value inclusively between {@code min} and {@code max}.
+   *
+   * @param val candidate integer value
+   * @param min inclusive lower bound
+   * @param max inclusive upper bound
+   * @return clamped value in {@code [min, max]}
+   */
   private static int clamp(int val, int min, int max) {
     return Math.max(min, Math.min(max, val));
   }
 
   private record Interval(int start, int end) {
+    /**
+     * Returns the span length of this horizontal wall interval in millimetres.
+     *
+     * @return interval length {@code end - start}
+     */
     int length() {
       return end - start;
     }

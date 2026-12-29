@@ -11,6 +11,17 @@ final class ShedGeometryJsonSupport {
 
   private ShedGeometryJsonSupport() {}
 
+  /**
+   * Serializes a 3D shed geometry payload into a JSON string for the frontend Three.js viewer.
+   *
+   * <p>Returns an empty string when {@code geometry} is {@code null}. Otherwise serializes the DTO
+   * using the shared Jackson {@link ObjectMapper}, returning an empty string if serialization fails
+   * with a {@link JsonProcessingException}.
+   *
+   * @param geometry the backend 3D geometry DTO to serialize, may be {@code null}
+   * @return compact JSON representation of {@code geometry}, or {@code ""} if {@code null} or
+   *     unserializable
+   */
   static String toJson(Shed3dGeometryDto geometry) {
     if (geometry == null) {
       return "";

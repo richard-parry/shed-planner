@@ -18,6 +18,23 @@ final class StageInstructionBuilder {
 
   private StageInstructionBuilder() {}
 
+  /**
+   * Generates the Stage 1 foundation build instructions tailored to the selected base type.
+   *
+   * <p>Used by build-plan assemblers to provide DIY overview, numbered steps, and engineering notes
+   * for concrete/slab/grid/gravel solid bases, elevated ground-screw/pier foundations, or QuickJack
+   * Pro grids.
+   *
+   * <p>Delegates to {@link #buildQuickJackFoundationInstructions(ShedParameters,
+   * ShedCalculationResult)} when QuickJack is active; formats solid-base excavation, sub-base, and
+   * {@link #solidBaseStep(String)} instructions with elevated option comparisons when {@link
+   * ShedParameters#isSolidBase()} is true; otherwise formats elevated bearer-row, support-spacing,
+   * and timber stock summaries.
+   *
+   * @param params normalized shed parameters
+   * @param calc engineering calculation result containing support counts and bearer timber plans
+   * @return formatted multi-section foundation instruction string
+   */
   static String buildFoundationInstructions(ShedParameters params, ShedCalculationResult calc) {
     if (params.usesQuickJack() && calc.quickJackSpec() != null) {
       return buildQuickJackFoundationInstructions(params, calc);
@@ -107,6 +124,21 @@ final class StageInstructionBuilder {
         alt.clearSpanM());
   }
 
+  /**
+   * Generates the Stage 2 floor framing and decking instructions.
+   *
+   * <p>Used to guide users through cutting rim/internal joists, hanging joists at configured
+   * centers, installing mid-span noggins, and fixing either 18mm OSB3 or 22mm T&amp;G flooring
+   * boards.
+   *
+   * <p>Pulls joist counts, noggin allocation (from offcuts vs. new stock), timber waste metrics,
+   * and sheet/board layout stats from {@code calc.floorTimberPlan()} and {@code
+   * calc.floorDeckPlan()}, formatting them into overview, step-by-step, and material-note sections.
+   *
+   * @param params normalized shed parameters
+   * @param calc engineering calculation result containing floor timber and deck plans
+   * @return formatted multi-section floor construction instructions
+   */
   static String buildFloorInstructions(ShedParameters params, ShedCalculationResult calc) {
     TimberFramePlan floorTimber = calc.floorTimberPlan();
     SheetMaterialPlan deckPlan = calc.floorDeckPlan();
@@ -176,14 +208,54 @@ final class StageInstructionBuilder {
         deckSummary);
   }
 
+  /**
+   * Generates the Stage 3 wall framing and sheathing instructions.
+   *
+   * <p>Used by stage plan generators to obtain detailed wall stud, header, opening, and OSB3
+   * sheathing guidance.
+   *
+   * <p>Delegates directly to {@link WallInstructionBuilder#build(ShedParameters,
+   * ShedCalculationResult)}.
+   *
+   * @param params normalized shed parameters
+   * @param calc engineering calculation result
+   * @return formatted multi-section wall construction instructions
+   */
   static String buildWallInstructions(ShedParameters params, ShedCalculationResult calc) {
     return WallInstructionBuilder.build(params, calc);
   }
 
+  /**
+   * Generates the Stage 4 roof framing, decking, and weatherproofing instructions.
+   *
+   * <p>Used by stage plan generators to produce roof-type-specific rafter, birdsmouth, covering,
+   * trim, and guttering instructions.
+   *
+   * <p>Delegates directly to {@link RoofInstructionBuilder#build(ShedParameters,
+   * ShedCalculationResult)}.
+   *
+   * @param params normalized shed parameters
+   * @param calc engineering calculation result
+   * @return formatted multi-section roof construction instructions
+   */
   static String buildRoofInstructions(ShedParameters params, ShedCalculationResult calc) {
     return RoofInstructionBuilder.build(params, calc);
   }
 
+  /**
+   * Generates the exterior cladding, breather membrane, battening, and finish coating instructions.
+   *
+   * <p>Used for the final weatherproofing and exterior finish build stage.
+   *
+   * <p>Determines waste percentage (15% for feather edge, 10% otherwise), delegates orientation
+   * tags, batten/counter-batten steps, cladding installation steps, window sealing notes, and
+   * exterior coating notes to private helpers, and formats the combined guide.
+   *
+   * @param params normalized shed parameters
+   * @param calc engineering calculation result containing cladding area, membrane rolls, nail
+   *     packs, and finish tin counts
+   * @return formatted multi-section cladding and exterior finish instructions
+   */
   static String buildCladdingInstructions(ShedParameters params, ShedCalculationResult calc) {
     String lowerCladding = params.cladding().toLowerCase(Locale.ROOT);
     boolean vertical = params.isVerticalCladding();
@@ -231,6 +303,18 @@ final class StageInstructionBuilder {
         finishNote);
   }
 
+  /**
+   * Builds the trim and sealant clause appended to Step 4 of cladding instructions when windows are
+   * present.
+   *
+   * <p>Called by {@link #buildCladdingInstructions(ShedParameters, ShedCalculationResult)}.
+   *
+   * <p>Returns an empty string if windows are disabled; otherwise distinguishes uPVC trims and
+   * low-modulus neutral-cure silicone from standard timber window trim and exterior silicone.
+   *
+   * @param params normalized shed parameters
+   * @return window trim and sealant clause, or an empty string
+   */
   private static String buildWindowSealNote(ShedParameters params) {
     if (!params.includeWindows()) {
       return "";
@@ -240,6 +324,18 @@ final class StageInstructionBuilder {
         : ", window trim, and exterior silicone sealant around window frames";
   }
 
+  /**
+   * Builds Step 2 of the cladding guide describing treated drainage battens or vertical
+   * counter-battens.
+   *
+   * <p>Called by {@link #buildCladdingInstructions(ShedParameters, ShedCalculationResult)}.
+   *
+   * <p>Returns two-layer vertical-then-horizontal counter-batten instructions when {@code vertical}
+   * is {@code true}, or single-layer vertical batten instructions aligned to wall studs otherwise.
+   *
+   * @param vertical whether cladding boards are installed vertically
+   * @return numbered Step 2 batten installation text
+   */
   private static String buildCladdingBattenStep(boolean vertical) {
     return vertical
         ? "2. Counter-batten for vertical cladding: fix vertical treated battens (25x38mm) over"
@@ -250,6 +346,19 @@ final class StageInstructionBuilder {
             + " form a ventilated drainage cavity, and staple insect mesh along the bottom gap.";
   }
 
+  /**
+   * Returns a parenthetical orientation tag for cladding overviews when orientation is
+   * configurable.
+   *
+   * <p>Called by {@link #buildCladdingInstructions(ShedParameters, ShedCalculationResult)}.
+   *
+   * <p>Returns {@code ""} if {@link ShedParameters#supportsCladdingOrientation()} is {@code false};
+   * otherwise returns {@code " (vertical)"} or {@code " (horizontal)"}.
+   *
+   * @param params normalized shed parameters
+   * @param vertical whether cladding is installed vertically
+   * @return orientation parenthetical tag, or an empty string
+   */
   private static String buildCladdingOrientationTag(ShedParameters params, boolean vertical) {
     if (!params.supportsCladdingOrientation()) {
       return "";
@@ -257,6 +366,19 @@ final class StageInstructionBuilder {
     return vertical ? " (vertical)" : " (horizontal)";
   }
 
+  /**
+   * Formats the cladding orientation bullet point in the notes section when orientation is
+   * supported.
+   *
+   * <p>Called by {@link #buildCladdingInstructions(ShedParameters, ShedCalculationResult)}.
+   *
+   * <p>Returns {@code ""} when orientation is unsupported; otherwise formats horizontal or vertical
+   * guidance including counter-batten and 15-30 degree drip-bevel reminders for vertical boards.
+   *
+   * @param params normalized shed parameters
+   * @param vertical whether cladding is installed vertically
+   * @return formatted orientation note line, or an empty string
+   */
   private static String buildCladdingOrientationNote(ShedParameters params, boolean vertical) {
     if (!params.supportsCladdingOrientation()) {
       return "";
@@ -268,6 +390,19 @@ final class StageInstructionBuilder {
         vertical ? " (counter-battened; bevel bottom board ends 15–30 deg to shed drips)" : "");
   }
 
+  /**
+   * Formats the exterior coating bullet point when paint, stain, or preservative tins are required.
+   *
+   * <p>Called by {@link #buildCladdingInstructions(ShedParameters, ShedCalculationResult)}.
+   *
+   * <p>Checks {@link ShedFinishSpec#requiresCoatingTins()}; returns {@code ""} when
+   * untreated/default or formats the 2-coat colour, finish type, and 2.5L tin count from {@code
+   * calc.finishCoatingTins()}.
+   *
+   * @param params normalized shed parameters
+   * @param calc engineering calculation result providing finish tin count
+   * @return formatted exterior coating note line, or an empty string
+   */
   private static String buildExteriorFinishNote(ShedParameters params, ShedCalculationResult calc) {
     if (!params.finishSpec().requiresCoatingTins()) {
       return "";
@@ -280,6 +415,21 @@ final class StageInstructionBuilder {
         calc.finishCoatingTins());
   }
 
+  /**
+   * Generates Stage 1 foundation instructions specifically for a QuickJack Pro adjustable support
+   * grid.
+   *
+   * <p>Called by {@link #buildFoundationInstructions(ShedParameters, ShedCalculationResult)} when
+   * QuickJack is active and computed in {@code calc.quickJackSpec()}.
+   *
+   * <p>Formats grid counts, Corner/T-Bracket/Cross Plate quantities, screw-pile installation, 200mm
+   * spanner leveling, load-per-jack vs. plate capacity metrics, alternative floor strategy
+   * comparisons, and an overload warning if {@code spec.exceedsPlateCapacity()} is {@code true}.
+   *
+   * @param params normalized shed parameters
+   * @param calc engineering calculation result containing the {@code QuickJackSpec}
+   * @return formatted QuickJack foundation instructions
+   */
   private static String buildQuickJackFoundationInstructions(
       ShedParameters params, ShedCalculationResult calc) {
     ShedCalculationResult.QuickJackSpec spec = calc.quickJackSpec();
@@ -339,6 +489,19 @@ final class StageInstructionBuilder {
         capacityWarning);
   }
 
+  /**
+   * Returns Step 3 laying/pouring instructions tailored to the selected solid base material.
+   *
+   * <p>Called by {@link #buildFoundationInstructions(ShedParameters, ShedCalculationResult)} for
+   * solid foundations.
+   *
+   * <p>Matches lowercased {@code baseMaterial} for {@code "concrete"} (C25 slab), {@code "grid"}
+   * (500x500mm gravel-filled grids), or {@code "gravel"} (80mm edged pea gravel), falling back to
+   * screeded sand and 600x600mm paving slabs.
+   *
+   * @param baseMaterial configured solid base material name
+   * @return Step 3 construction guidance for that solid base type
+   */
   private static String solidBaseStep(String baseMaterial) {
     String lower = baseMaterial.toLowerCase(Locale.ROOT);
     if (lower.contains("concrete")) {
@@ -357,6 +520,19 @@ final class StageInstructionBuilder {
         + "tightly together, tapping level with a rubber mallet.";
   }
 
+  /**
+   * Returns Step 3 cladding installation guidance matched to the cladding profile and orientation.
+   *
+   * <p>Called by {@link #buildCladdingInstructions(ShedParameters, ShedCalculationResult)}.
+   *
+   * <p>Matches lowercased cladding name for feather edge, loglap, box-profile metal sheets, or
+   * shiplap (horizontal vs. vertical), defaulting to tongue-and-groove (vertical or horizontal)
+   * installation instructions.
+   *
+   * @param lowerCladding lowercased cladding material name
+   * @param vertical whether vertical installation is enabled
+   * @return Step 3 cladding installation guidance
+   */
   private static String claddingInstallStep(String lowerCladding, boolean vertical) {
     if (lowerCladding.contains("feather")) {
       return "Fit feather edge boards horizontally with the thick edge down, overlapping each course "

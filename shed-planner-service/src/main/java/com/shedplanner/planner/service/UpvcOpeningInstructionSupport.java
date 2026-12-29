@@ -10,6 +10,22 @@ final class UpvcOpeningInstructionSupport {
 
   private UpvcOpeningInstructionSupport() {}
 
+  /**
+   * Builds the wall-framing instruction sentence describing the door structural or rough opening.
+   *
+   * <p>Used in step-by-step build instructions and BOM notes to specify opening dimensions, wall
+   * placement, and required stud/lintel support. Prepends the front-wall length context when {@code
+   * params.isFrontOnLengthWall()} is {@code true}, then branches by door family: bi-fold doors
+   * specify 4 jack studs and a doubled C24 lintel; French doors specify +20mm allowance with
+   * doubled king/jack studs and doubled lintel; other uPVC doors specify +20mm allowance with
+   * single header; and traditional timber double/single doors note their doorway and header sizes.
+   *
+   * @param params shed configuration carrying door placement and front-wall orientation
+   * @param dt selected door type
+   * @param roughW rough structural opening width in millimetres
+   * @param headerMm required header/lintel depth in millimetres
+   * @return formatted door opening framing note
+   */
   static String buildDoorNote(ShedParameters params, ShedDoorType dt, int roughW, int headerMm) {
     String prefix =
         params.isFrontOnLengthWall()
@@ -71,6 +87,19 @@ final class UpvcOpeningInstructionSupport {
         params.doorPlacement());
   }
 
+  /**
+   * Builds the detailed door fabrication or installation instruction step for the selected door
+   * type.
+   *
+   * <p>Used in the build guide to provide type-specific fitting steps: pre-hung bi-fold, uPVC
+   * French, timber French, and uPVC single doors include DPC/membrane wrapping, silicone cill
+   * bedding, de-glazing, bridge-packer spacing, toe-and-heel glazing, low-expansion foam, and
+   * drainage clearance; traditional double, stable (Dutch), and single ledged-and-braced timber
+   * doors detail leaf dimensions, Z-brace orientation, hinges, and latches.
+   *
+   * @param dt selected {@code ShedDoorType}
+   * @return complete installation or carpentry instruction text for the door
+   */
   static String buildDoorInstallStep(ShedDoorType dt) {
     if (dt.isFullOpeningBiFold()) {
       return "Install "
@@ -130,6 +159,19 @@ final class UpvcOpeningInstructionSupport {
         + " T-hinges with Brenton padbolt.";
   }
 
+  /**
+   * Builds the window framing and installation instruction suffix for the build steps.
+   *
+   * <p>When {@code calc.windowCount() <= 0}, returns a fallback pointer to the wall frame and door
+   * blueprints. Otherwise resolves the window type and placement summary via {@code
+   * WallFrameSpec.describeWindowPlacement}, emitting either pre-hung uPVC installation guidance
+   * (breather membrane, silicone cill bedding, de-glazing, bridge packers, toe-and-heel,
+   * low-expansion foam, drainage slots) or 600x600mm traditional timber window carpentry steps.
+   *
+   * @param params shed configuration carrying window type and placement
+   * @param calc calculated shed plan containing total window count
+   * @return formatted window framing/installation guidance string
+   */
   static String buildWindowStepNote(ShedParameters params, ShedCalculationResult calc) {
     if (calc.windowCount() <= 0) {
       return " See the 4 wall frames plus door and optional window frame blueprints below.";
@@ -161,6 +203,18 @@ final class UpvcOpeningInstructionSupport {
         location);
   }
 
+  /**
+   * Builds the bullet-point window summary line for the project overview or cutting summary.
+   *
+   * <p>Returns a windowless notice when {@code calc.windowCount() <= 0}, or formats the window
+   * count, rough opening dimensions, unit style (pre-hung double-glazed uPVC vs. glazed shed), and
+   * placed wall summary from {@code WallFrameSpec.describeWindowPlacement} with a trailing newline
+   * format specifier.
+   *
+   * @param params shed configuration carrying window type and placement
+   * @param calc calculated shed plan containing total window count
+   * @return format-ready summary line (containing {@code %n}) describing project windows
+   */
   static String buildWindowSummaryNote(ShedParameters params, ShedCalculationResult calc) {
     if (calc.windowCount() <= 0) {
       return "- Windows: Windowless design (no window openings framed).%n";

@@ -26,6 +26,16 @@ public final class ApiKeyCryptoService {
 
   private final SecretKey secretKey;
 
+  /**
+   * Initializes the AES-256-GCM key used to encrypt and decrypt stored Gemini API keys.
+   *
+   * <p>Validates that {@code properties.encryptionSecret()} is non-null and non-blank, then hashes
+   * its UTF-8 bytes with SHA-256 to derive a fixed 256-bit {@link SecretKeySpec} for AES.
+   *
+   * @param properties configuration properties supplying the master encryption secret
+   * @throws IllegalStateException if the encryption secret is missing/blank or SHA-256 is
+   *     unavailable
+   */
   public ApiKeyCryptoService(GeminiProperties properties) {
     String secret = properties.encryptionSecret();
     if (secret == null || secret.isBlank()) {
@@ -40,6 +50,19 @@ public final class ApiKeyCryptoService {
     }
   }
 
+  /**
+   * Encrypts a plaintext Gemini API key for persistent storage.
+   *
+   * <p>Used when saving user-provided API keys so secrets are never stored in cleartext. Generates
+   * a fresh 12-byte random IV via {@link SecureRandom}, encrypts the UTF-8 plaintext using
+   * AES/GCM/NoPadding with a 128-bit authentication tag, prepends the IV to the ciphertext, and
+   * Base64-encodes the combined byte payload.
+   *
+   * @param plaintext the raw API key to encrypt; must not be {@code null} or blank
+   * @return the Base64-encoded IV-prefixed AES-GCM ciphertext
+   * @throws IllegalArgumentException if {@code plaintext} is {@code null} or blank
+   * @throws GeminiIntegrationException if cipher initialization or encryption fails
+   */
   public String encrypt(String plaintext) {
     if (plaintext == null || plaintext.isBlank()) {
       throw new IllegalArgumentException("API key cannot be blank");
@@ -59,6 +82,19 @@ public final class ApiKeyCryptoService {
     }
   }
 
+  /**
+   * Decrypts a previously encrypted Base64-encoded Gemini API key payload.
+   *
+   * <p>Used when resolving a user's stored API key for outbound Gemini requests. Base64-decodes
+   * {@code encoded}, verifies the payload exceeds the 12-byte IV length, splits the leading IV from
+   * the ciphertext, decrypts using AES/GCM/NoPadding with a 128-bit authentication tag, and decodes
+   * the result as UTF-8.
+   *
+   * @param encoded the Base64-encoded IV-prefixed ciphertext produced by {@link #encrypt(String)}
+   * @return the decrypted UTF-8 plaintext API key
+   * @throws GeminiIntegrationException if {@code encoded} is blank, malformed, too short, or fails
+   *     AES-GCM authentication/decryption
+   */
   public String decrypt(String encoded) {
     if (encoded == null || encoded.isBlank()) {
       throw new GeminiIntegrationException("Stored Gemini API key payload is empty");
@@ -82,6 +118,16 @@ public final class ApiKeyCryptoService {
     }
   }
 
+  /**
+   * Produces a redacted display string for an API key suitable for UI status responses.
+   *
+   * <p>Used so users can verify which key is configured without exposing the full secret. Trims
+   * {@code rawKey} and returns {@code "****"} when it is {@code null} or has length {@code <= 8};
+   * otherwise preserves only the first 4 and last 4 characters separated by {@code "..."}.
+   *
+   * @param rawKey the raw API key string to mask, which may be {@code null}
+   * @return the masked representation (for example, {@code "AIza...9xYz"} or {@code "****"})
+   */
   public String maskKey(String rawKey) {
     if (rawKey == null) {
       return "****";

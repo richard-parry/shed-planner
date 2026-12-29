@@ -36,6 +36,22 @@ final class ShedElevationSvgBuilder {
 
   private ShedElevationSvgBuilder() {}
 
+  /**
+   * Generates the front elevation SVG showing cladding, base supports, front openings, roof
+   * profile, and overall dimensions.
+   *
+   * <p>Computes ridge height ({@code heightMeters + roofRiseM}), front wall span, and axis tag
+   * ({@code "L"} or {@code "W"}), resolves cladding and roof finish hex colours via {@link
+   * ShedFinishSpec}, chooses front-view roof geometry ({@link #sideRoofShape(ShedParameters,
+   * String)} when the front sits on the length wall, otherwise {@link
+   * #frontRoofShape(ShedParameters, String, String)}), and delegates rendering to {@link
+   * #buildElevation(ShedParameters, ShedCalculationResult, ElevationSlope, int, boolean, String,
+   * String, String, String)}.
+   *
+   * @param params validated shed parameters
+   * @param calc calculated engineering results
+   * @return complete SVG markup string for the front elevation view
+   */
   static String buildFrontViewSvg(ShedParameters params, ShedCalculationResult calc) {
     double ridgeHeight = params.heightMeters() + calc.roofRiseM();
     double frontSpan = params.frontWallLengthMeters();
@@ -83,6 +99,20 @@ final class ShedElevationSvgBuilder {
         imperialLabel);
   }
 
+  /**
+   * Generates the side elevation SVG showing cladding, base supports, side openings, roof profile,
+   * and eaves/peak dimensions.
+   *
+   * <p>Formats metric and imperial side-view labels from {@code sideWallLengthMeters()} and eaves
+   * height, resolves cladding and roof hex colours via {@link ShedFinishSpec}, selects the
+   * orthogonal support count and roof shape relative to {@link #buildFrontViewSvg(ShedParameters,
+   * ShedCalculationResult)}, and delegates assembly to {@link #buildElevation(ShedParameters,
+   * ShedCalculationResult, ElevationSlope, int, boolean, String, String, String, String)}.
+   *
+   * @param params validated shed parameters
+   * @param calc calculated engineering results
+   * @return complete SVG markup string for the side elevation view
+   */
   static String buildSideViewSvg(ShedParameters params, ShedCalculationResult calc) {
     double sideSpan = params.sideWallLengthMeters();
     String axisTag = params.isFrontOnLengthWall() ? "W" : "L";
@@ -121,6 +151,27 @@ final class ShedElevationSvgBuilder {
         imperialLabel);
   }
 
+  /**
+   * Assembles a complete front or side elevation SVG from its shared structural layers.
+   *
+   * <p>Opens a {@code 280x178} SVG canvas with a ground line, draws the foundation/base via {@link
+   * #appendBase(StringBuilder, ShedParameters, int)}, draws the wall and cladding texture via
+   * {@link #appendWall(StringBuilder, ElevationSlope, String, String, boolean)}, overlays wall
+   * openings via {@code ElevationOpeningSvgRenderer.appendOpenings}, appends {@code roofSvg} and
+   * optional gutter/downpipe lines, adds dimension lines, and writes escaped metric and imperial
+   * footer labels.
+   *
+   * @param params validated shed parameters
+   * @param calc calculated engineering results
+   * @param slope wall top-edge slope geometry for the rendered view
+   * @param supportCount number of base support piers/screws/jacks to draw under the floor
+   * @param frontView {@code true} for the front elevation, {@code false} for the side elevation
+   * @param claddingColor resolved SVG hex fill colour for the cladding
+   * @param roofSvg pre-built SVG elements representing the roof silhouette
+   * @param metricLabel escaped metric summary text placed in the primary footer line
+   * @param imperialLabel escaped imperial summary text placed in the secondary footer line
+   * @return complete SVG markup string
+   */
   private static String buildElevation(
       ShedParameters params,
       ShedCalculationResult calc,
@@ -152,6 +203,21 @@ final class ShedElevationSvgBuilder {
     return svg.toString();
   }
 
+  /**
+   * Appends bottom span and left/right height dimension lines to an elevation SVG.
+   *
+   * <p>Draws the horizontal span dimension along {@code BOTTOM_DIM_Y} labeled {@code "Front:"},
+   * {@code "Width:"}, or {@code "Depth:"}. When {@code slope} is {@code ElevationSlope.PENT} or
+   * {@code ElevationSlope.FLAT}, labels the left edge as {@code "High:"} (peak) and the right edge
+   * as {@code "Low:"} (eaves); otherwise labels the left edge as {@code "Side:"} (eaves) and the
+   * right edge with the view-dependent peak coordinate as {@code "Height:"}.
+   *
+   * @param svg target SVG builder
+   * @param params validated shed parameters
+   * @param calc calculated engineering results supplying roof rise
+   * @param slope slope geometry of the rendered elevation wall
+   * @param frontView {@code true} for front view, {@code false} for side view
+   */
   private static void appendElevationDimensions(
       StringBuilder svg,
       ShedParameters params,
@@ -208,6 +274,21 @@ final class ShedElevationSvgBuilder {
         "Height: " + UnitFormatSupport.formatDualMeters(peakM));
   }
 
+  /**
+   * Appends the elevation wall silhouette and directional cladding grain or seam lines.
+   *
+   * <p>Draws either a sloped polygon or a level rectangle bounded by {@code ElevationSlope}
+   * coordinates and filled with {@code claddingColor}. Overlays vertical seams every 15px for metal
+   * cladding, vertical board lines every 12px when {@code verticalCladding} is {@code true}, or
+   * horizontal weatherboard lines every 9px bounded by {@code ElevationSlope.horizontalBounds}
+   * otherwise.
+   *
+   * @param svg target SVG builder
+   * @param slope slope geometry defining wall bounds and line endpoints
+   * @param claddingColor SVG fill colour hex string
+   * @param cladding cladding material description used to detect metal panels
+   * @param verticalCladding {@code true} for vertical timber boards, {@code false} for horizontal
+   */
   private static void appendWall(
       StringBuilder svg,
       ElevationSlope slope,
@@ -289,6 +370,18 @@ final class ShedElevationSvgBuilder {
     }
   }
 
+  /**
+   * Appends the foundation/base silhouette below the wall in an elevation SVG.
+   *
+   * <p>For solid bases, draws a single concrete slab rectangle resting on the ground line. For
+   * suspended bases, draws a timber bearer strip and {@code supportCount} (clamped to {@code [2,
+   * 8]}) evenly spaced supports styled as green QuickJack legs and pads, blue ground-screw heads,
+   * or grey concrete blocks.
+   *
+   * @param svg target SVG builder
+   * @param params validated shed parameters indicating base type
+   * @param supportCount raw number of supports along this elevation axis
+   */
   private static void appendBase(StringBuilder svg, ShedParameters params, int supportCount) {
     if (params.isSolidBase()) {
       svg.append(
@@ -325,6 +418,19 @@ final class ShedElevationSvgBuilder {
     }
   }
 
+  /**
+   * Builds the SVG roof silhouette when viewing along the roof slope profile (typically the side
+   * elevation, or the front elevation when rotated onto the length wall).
+   *
+   * <p>Returns a tapered fascia polygon when {@code isFlatRoofAlongLength()} is {@code true}, a
+   * low-profile flat roof rectangle with cap line for standard flat roofs, a taller pitched band
+   * with ridge/fascia lines for pent or lean-to roofs, or an apex roof band with ridge line for
+   * dual-pitch roofs.
+   *
+   * @param params validated shed parameters
+   * @param roofColor SVG fill colour hex string for the roof covering
+   * @return SVG element string representing the roof in side profile
+   */
   private static String sideRoofShape(ShedParameters params, String roofColor) {
     if (params.isFlatRoofAlongLength()) {
       return "<polygon points='53,42 227,50 227,58 53,50' fill='" + roofColor + ROOF_STROKE_END;
@@ -351,6 +457,19 @@ final class ShedElevationSvgBuilder {
         + " opacity='0.5'/>";
   }
 
+  /**
+   * Builds the SVG roof silhouette when viewing the gable or sloped front face of the roof.
+   *
+   * <p>Handles flat-along-length level bands, flat pitched strips, pent slopes, directional lean-to
+   * slopes (flipping high side based on {@code isFrontOnLengthWall()}), twin-pitch barn/gambrel
+   * gables filled with {@code claddingColor} and outlined with {@code roofColor}, and standard
+   * triangular apex gables.
+   *
+   * @param params validated shed parameters
+   * @param roofColor SVG stroke/fill colour hex string for the roof covering
+   * @param claddingColor SVG fill colour hex string for gable wall infill
+   * @return SVG element string representing the gable or sloped roof face
+   */
   private static String frontRoofShape(
       ShedParameters params, String roofColor, String claddingColor) {
     if (params.isFlatRoofAlongLength()) {
@@ -387,6 +506,23 @@ final class ShedElevationSvgBuilder {
         + "' stroke-width='4.5'/>";
   }
 
+  /**
+   * Appends a horizontal or vertical CAD-style dimension line and escaped label to an elevation
+   * SVG.
+   *
+   * <p>When {@code y1 == y2}, emits a horizontal line with end ticks and a centred text label
+   * offset vertically by {@code textOffset}. Otherwise emits a vertical line with end ticks and a
+   * -90-degree rotated text label offset horizontally by {@code textOffset}, escaping {@code label}
+   * via {@code UnitFormatSupport.escapeSvgText}.
+   *
+   * @param svg target SVG builder
+   * @param x1 start X coordinate
+   * @param y1 start Y coordinate
+   * @param x2 end X coordinate
+   * @param y2 end Y coordinate
+   * @param textOffset signed pixel offset perpendicular to the dimension line
+   * @param label plain-text dimension label to escape and display
+   */
   private static void appendDim(
       StringBuilder svg, int x1, int y1, int x2, int y2, int textOffset, String label) {
     svg.append("<path d='");

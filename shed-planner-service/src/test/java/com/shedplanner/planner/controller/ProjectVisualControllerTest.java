@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.shedplanner.planner.config.SecurityConfig;
 import com.shedplanner.planner.dto.GenerateVisualRequest;
+import com.shedplanner.planner.dto.GenerateVisualViewRequest;
 import com.shedplanner.planner.dto.ProjectVisualDto;
 import com.shedplanner.planner.security.AuthClient;
 import com.shedplanner.planner.security.AuthTokenFilter;
@@ -134,5 +135,82 @@ class ProjectVisualControllerTest {
         .perform(delete(url).header(HttpHeaders.AUTHORIZATION, "Bearer tok"))
         .andExpect(status().isNoContent());
     verify(projectVisualService).deleteVisualForUser(PROJECT_ID, "u1");
+  }
+
+  @Test
+  void handlesSingleVisualViewLifecycleAndValidation() throws Exception {
+    String viewUrl = "/api/projects/" + PROJECT_ID + "/visual/views/exterior_front_angle";
+    when(authClient.validateBearerToken("tok"))
+        .thenReturn(Optional.of(new AuthenticatedUser("u1", "alice")));
+
+    ProjectVisualDto dto =
+        new ProjectVisualDto(
+            PROJECT_ID,
+            "image/png",
+            "iVBORw0KGgo=",
+            "Garden",
+            "16:9",
+            "flux.1-dev-ggml",
+            Instant.parse("2026-01-15T10:00:00Z"));
+    when(projectVisualService.generateVisualViewForUser(
+            eq(PROJECT_ID),
+            eq("u1"),
+            eq("exterior_front_angle"),
+            any(GenerateVisualViewRequest.class)))
+        .thenReturn(dto);
+
+    mockMvc
+        .perform(
+            post(viewUrl)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer tok")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"settingNote\":\"Garden\",\"aspectRatio\":\"16:9\",\"seed\":572662306,"
+                        + "\"resetExisting\":true}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.modelName").value("flux.1-dev-ggml"));
+
+    mockMvc
+        .perform(post(viewUrl).header(HttpHeaders.AUTHORIZATION, "Bearer tok"))
+        .andExpect(status().isOk());
+
+    mockMvc
+        .perform(
+            post(viewUrl)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer tok")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"aspectRatio\":\"99:1\"}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.error").value("VALIDATION_ERROR"));
+
+    mockMvc
+        .perform(
+            post(viewUrl)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer tok")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"seed\":0}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.error").value("VALIDATION_ERROR"));
+
+    when(projectVisualService.generateVisualViewForUser(
+            eq(PROJECT_ID), eq("u1"), eq("bad_view"), any(GenerateVisualViewRequest.class)))
+        .thenThrow(new IllegalArgumentException("Unknown visual view: bad_view"));
+    mockMvc
+        .perform(
+            post("/api/projects/" + PROJECT_ID + "/visual/views/bad_view")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer tok"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.error").value("BAD_REQUEST"));
+
+    when(projectVisualService.generateVisualViewForUser(
+            eq(PROJECT_ID),
+            eq("u1"),
+            eq("exterior_front_angle"),
+            any(GenerateVisualViewRequest.class)))
+        .thenThrow(new LocalAiIntegrationException("LocalAI timed out"));
+    mockMvc
+        .perform(post(viewUrl).header(HttpHeaders.AUTHORIZATION, "Bearer tok"))
+        .andExpect(status().isBadGateway())
+        .andExpect(jsonPath("$.error").value("LOCALAI_API_ERROR"));
   }
 }

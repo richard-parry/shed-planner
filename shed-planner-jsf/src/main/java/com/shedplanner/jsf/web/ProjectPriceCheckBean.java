@@ -42,10 +42,28 @@ public class ProjectPriceCheckBean {
   private boolean priceCheckLoaded;
   private Optional<ProjectPriceCheckDto> priceCheck = Optional.empty();
 
+  /**
+   * Returns the active project identifier for price-check actions and queries.
+   *
+   * <p>Uses the bean's explicitly bound {@code projectId} when non-null and non-blank, falling back
+   * to {@code projectPlanBean.getProjectId()} when rendered inside the project plan view.
+   *
+   * @return raw project ID string, or {@code null} if neither source provides one
+   */
   public String getProjectId() {
     return projectId != null && !projectId.isBlank() ? projectId : projectPlanBean.getProjectId();
   }
 
+  /**
+   * Checks whether the authenticated user has a Gemini API key configured for live price checks.
+   *
+   * <p>Returns {@code false} if the user is not logged in. Otherwise lazily fetches and caches
+   * {@code GeminiKeyStatusDto} for the current request via {@code
+   * GeminiServiceClient.getKeyStatus}, falling back to {@code AiProviderUiSupport.EMPTY_STATUS} on
+   * {@code RemoteServiceException}, and returns {@code keyStatus.configured()}.
+   *
+   * @return {@code true} if the user is logged in and has a configured Gemini key
+   */
   public boolean isGeminiKeyConfigured() {
     if (!userSession.isLoggedIn()) {
       return false;
@@ -54,12 +72,22 @@ public class ProjectPriceCheckBean {
       try {
         keyStatus = geminiServiceClient.getKeyStatus(userSession.getToken());
       } catch (RemoteServiceException ex) {
-        keyStatus = new GeminiKeyStatusDto(false, "", null, false, "");
+        keyStatus = AiProviderUiSupport.EMPTY_STATUS;
       }
     }
     return keyStatus.configured();
   }
 
+  /**
+   * Lazily loads and returns the latest stored live price check for the current project.
+   *
+   * <p>On first invocation within the request scope ({@code !priceCheckLoaded}), marks the state
+   * loaded, parses {@code getProjectId()} into a UUID, and if the user is logged in and the UUID is
+   * valid, queries {@code GeminiServiceClient.getProjectPriceCheck} (falling back to empty on
+   * {@code RemoteServiceException}).
+   *
+   * @return cached price check DTO, or {@code null} if none exists or loading failed
+   */
   public ProjectPriceCheckDto getPriceCheck() {
     if (!priceCheckLoaded) {
       priceCheckLoaded = true;
@@ -75,10 +103,27 @@ public class ProjectPriceCheckBean {
     return priceCheck.orElse(null);
   }
 
+  /**
+   * Indicates whether a live price check result is available for the current project.
+   *
+   * <p>Evaluates {@code getPriceCheck() != null}, triggering lazy loading if not yet performed.
+   *
+   * @return {@code true} if a price check DTO was loaded
+   */
   public boolean isHasPriceCheck() {
     return getPriceCheck() != null;
   }
 
+  /**
+   * Formats a monetary difference as a signed GBP currency string (e.g., {@code "+£12.50"}).
+   *
+   * <p>Returns {@code "£0.00"} for {@code null} or zero values after scaling to 2 decimal places
+   * with {@code RoundingMode.HALF_UP}; prefixes positive values with {@code "+£"} and negative
+   * values with {@code "-£"} followed by the absolute plain decimal string.
+   *
+   * @param value price difference amount; may be {@code null}
+   * @return formatted signed GBP string
+   */
   public String formatSignedGbp(BigDecimal value) {
     if (value == null) {
       return "£0.00";
@@ -94,6 +139,16 @@ public class ProjectPriceCheckBean {
     return "£0.00";
   }
 
+  /**
+   * Returns the CSS class name corresponding to the sign of a price difference.
+   *
+   * <p>Compares {@code value} against {@code BigDecimal.ZERO}: returns {@code "price-diff-up"} when
+   * positive, {@code "price-diff-down"} when negative, and {@code "price-diff-even"} when {@code
+   * null} or zero.
+   *
+   * @param value price difference amount; may be {@code null}
+   * @return CSS class name for styling price deltas
+   */
   public String differenceCssClass(BigDecimal value) {
     if (value == null) {
       return "price-diff-even";
@@ -108,6 +163,16 @@ public class ProjectPriceCheckBean {
     return "price-diff-even";
   }
 
+  /**
+   * Validates that a supplier source URL uses an HTTP or HTTPS scheme before rendering it as a
+   * link.
+   *
+   * <p>Rejects {@code null} or blank strings, trims whitespace, lowercases using {@code
+   * Locale.ROOT}, and checks for a prefix of {@code "https://"} or {@code "http://"}.
+   *
+   * @param url candidate source URL from a price check item
+   * @return {@code true} if {@code url} is a non-blank HTTP or HTTPS URL
+   */
   public boolean hasValidSourceUrl(String url) {
     if (url == null || url.isBlank()) {
       return false;
@@ -116,6 +181,18 @@ public class ProjectPriceCheckBean {
     return lower.startsWith("https://") || lower.startsWith("http://");
   }
 
+  /**
+   * Triggers a live UK price check via Gemini for the current project and redirects back to the
+   * plan page.
+   *
+   * <p>Redirects to login if unauthenticated, or to the projects list with an error message if
+   * {@code getProjectId()} is not a valid UUID. Otherwise trims {@code region} (defaulting to
+   * {@code "UK"}), calls {@code GeminiServiceClient.runProjectPriceCheck}, displays an info
+   * notification naming the model used (falling back to {@code "Gemini"}), or logs a sanitized
+   * warning and adds an error notice on {@code RemoteServiceException}.
+   *
+   * @return JSF navigation outcome redirecting to the project plan, login, or projects page
+   */
   public String runPriceCheck() {
     if (!userSession.isLoggedIn()) {
       return LOGIN_REDIRECT;
@@ -154,6 +231,17 @@ public class ProjectPriceCheckBean {
     return redirectTarget;
   }
 
+  /**
+   * Deletes the stored live price check for the current project and redirects back to the plan
+   * page.
+   *
+   * <p>Redirects to login if unauthenticated, or to the projects list with an error message if the
+   * project ID is invalid. Calls {@code GeminiServiceClient.deleteProjectPriceCheck}, resets the
+   * cached {@code priceCheck} to empty with {@code priceCheckLoaded = true}, notifies the user, or
+   * logs a sanitized warning and adds an error notice on {@code RemoteServiceException}.
+   *
+   * @return JSF navigation outcome redirecting to the project plan, login, or projects page
+   */
   public String deletePriceCheck() {
     if (!userSession.isLoggedIn()) {
       return LOGIN_REDIRECT;
@@ -181,6 +269,14 @@ public class ProjectPriceCheckBean {
     return redirectTarget;
   }
 
+  /**
+   * Strips carriage returns and newlines from log values to prevent log injection.
+   *
+   * <p>Replaces {@code "\r"} and {@code "\n"} characters with single spaces.
+   *
+   * @param value non-null string to sanitize for structured logging
+   * @return single-line sanitized string
+   */
   private String sanitize(String value) {
     return value.replace("\r", " ").replace("\n", " ");
   }

@@ -91,7 +91,7 @@ class ProjectPriceCheckPostbackIntegrationTest {
     when(geminiServiceClient.getKeyStatus("tok"))
         .thenReturn(
             new GeminiKeyStatusDto(
-                true, "AIza...1234", Instant.parse("2026-01-15T10:00:00Z"), false, ""));
+                true, "AIza...1234", Instant.parse("2026-01-15T10:00:00Z"), false, "", "", "AUTO"));
     when(geminiServiceClient.getProjectVisual("tok", PROJECT_ID)).thenReturn(Optional.empty());
 
     ProjectPriceCheckDto priceCheck =

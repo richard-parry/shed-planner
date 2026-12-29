@@ -35,6 +35,19 @@ public final class ShedDiagramBuilder {
 
   private ShedDiagramBuilder() {}
 
+  /**
+   * Generates the foundation plan SVG schematic showing the footprint and support layout.
+   *
+   * <p>Renders the base rectangle inside a {@code 280x154} viewBox: solid bases display dashed
+   * centre crosshairs and the base material name, whereas suspended bases delegate to {@code
+   * appendSupportGrid} for bearer rows, ground screws, QuickJack plates, or pad blocks. Adds metric
+   * and imperial width/length dimension lines, grid spacing annotations, and two footer summary
+   * lines via {@code UnitFormatSupport}.
+   *
+   * @param params validated shed parameters
+   * @param calc calculated engineering results containing bearer and QuickJack counts
+   * @return complete SVG markup string for the foundation stage
+   */
   public static String buildFoundationSvg(ShedParameters params, ShedCalculationResult calc) {
     StringBuilder svg = new StringBuilder(SVG_BUFFER_CAPACITY);
     svg.append(SVG_OPEN)
@@ -118,6 +131,19 @@ public final class ShedDiagramBuilder {
     return svg.toString();
   }
 
+  /**
+   * Generates the floor framing plan SVG schematic showing perimeter rim joists and internal floor
+   * joists.
+   *
+   * <p>Draws the timber floor frame rectangle and up to {@code MAX_DIAGRAM_JOISTS} evenly spaced
+   * internal joist lines (clamped to at least 2 total members from {@code calc.floorJoistCount()}).
+   * Annotates length, width, and stud/joist centres in metric and imperial units, and appends
+   * footer lines summarizing the selected floor timber section and deck sheet or board counts.
+   *
+   * @param params validated shed parameters
+   * @param calc calculated engineering results containing floor joist and deck counts
+   * @return complete SVG markup string for the floor framing stage
+   */
   public static String buildFloorFramingSvg(ShedParameters params, ShedCalculationResult calc) {
     StringBuilder svg = new StringBuilder(SVG_BUFFER_CAPACITY);
     svg.append(SVG_OPEN)
@@ -184,10 +210,34 @@ public final class ShedDiagramBuilder {
     return svg.toString();
   }
 
+  /**
+   * Generates the wall framing SVG schematic for the front wall face.
+   *
+   * <p>Delegates directly to {@link #buildWallFramingSvg(ShedParameters, ShedCalculationResult,
+   * WallFace)} with {@link WallFace#FRONT}.
+   *
+   * @param params validated shed parameters
+   * @param calc calculated engineering results
+   * @return complete SVG markup string for the front wall framing stage
+   */
   public static String buildWallFramingSvg(ShedParameters params, ShedCalculationResult calc) {
     return buildWallFramingSvg(params, calc, WallFace.FRONT);
   }
 
+  /**
+   * Generates the wall framing SVG schematic for a specific shed wall face.
+   *
+   * <p>Resolves a {@code WallFrameSpec} for {@code face}, draws either a tapered polygon (for
+   * sloped pent or lean-to side walls) or a level rectangle, adds up to {@code MAX_DIAGRAM_STUDS}
+   * evenly spaced vertical studs clamped at the top slope, renders door and window openings via
+   * {@code appendWallOpenings}, and attaches length, left/right height, stud-centre dimensions, and
+   * summary footer text.
+   *
+   * @param params validated shed parameters
+   * @param calc calculated engineering results
+   * @param face target wall face to render
+   * @return complete SVG markup string for the requested wall frame
+   */
   public static String buildWallFramingSvg(
       ShedParameters params, ShedCalculationResult calc, WallFace face) {
     WallFrameSpec spec = WallFrameSpec.forFace(params, calc, face);
@@ -292,6 +342,17 @@ public final class ShedDiagramBuilder {
     return svg.toString();
   }
 
+  /**
+   * Appends SVG geometry and labels for any door and window openings on the rendered wall face.
+   *
+   * <p>Draws a door opening via {@code appendWallDoorOpening} whenever {@code spec.doorSlot()} is
+   * not {@code WallFrameSpec.DoorSlot.NONE}, then renders all window positions via {@code
+   * appendWallWindowOpenings}.
+   *
+   * @param svg target SVG builder
+   * @param spec resolved wall frame layout for the current face
+   * @param params validated shed parameters supplying door and window types
+   */
   private static void appendWallOpenings(
       StringBuilder svg, WallFrameSpec spec, ShedParameters params) {
     if (spec.doorSlot() != WallFrameSpec.DoorSlot.NONE) {
@@ -300,6 +361,19 @@ public final class ShedDiagramBuilder {
     appendWallWindowOpenings(svg, spec, params.openingsConfig().windowType());
   }
 
+  /**
+   * Appends the framed door opening, lintel header, optional double-leaf centre line, and text
+   * labels to a wall framing SVG.
+   *
+   * <p>Computes horizontal placement from {@code resolveWallDoorX}, selects a 64px wide or 42px
+   * single opening width, styles stroke and fill differently for uPVC versus timber doors, draws a
+   * dashed centre parting line for wide openings, and adds door title, metric size, and imperial
+   * size labels.
+   *
+   * @param svg target SVG builder
+   * @param spec wall frame layout specification
+   * @param doorType parsed door type controlling styling and dimension labels
+   */
   private static void appendWallDoorOpening(
       StringBuilder svg, WallFrameSpec spec, ShedDoorType doorType) {
     boolean wide = spec.doubleDoor();
@@ -341,6 +415,17 @@ public final class ShedDiagramBuilder {
     appendSvgLabel(svg, doorCenterX, 85, wide ? "4.8" : "5", SECONDARY_COLOR, doorImperial);
   }
 
+  /**
+   * Resolves the SVG X coordinate for a door opening based on its wall slot and width class.
+   *
+   * <p>Maps {@code WallFrameSpec.DoorSlot.LEFT}, {@code WallFrameSpec.DoorSlot.RIGHT}, and default
+   * centred slots to fixed horizontal pixel offsets within the 188px wall frame, shifting left for
+   * 64px wide openings versus 42px single openings.
+   *
+   * @param slot placement slot along the wall
+   * @param wide {@code true} for double, French, or bi-fold openings; {@code false} for single
+   * @return left-edge SVG X coordinate in pixels
+   */
   private static int resolveWallDoorX(WallFrameSpec.DoorSlot slot, boolean wide) {
     return switch (slot) {
       case LEFT -> wide ? 56 : 60;
@@ -349,6 +434,17 @@ public final class ShedDiagramBuilder {
     };
   }
 
+  /**
+   * Returns the display label drawn inside a wall-framing door opening.
+   *
+   * <p>Uses {@code "uPVC DOOR"} or {@code "DOOR"} for single openings; for wide openings checks
+   * {@link ShedDoorType#isFullOpeningBiFold()}, {@link ShedDoorType#FRENCH_UPVC}, and {@link
+   * ShedDoorType#FRENCH_TIMBER}, falling back to {@code "DOUBLE DOOR"}.
+   *
+   * @param doorType door type for the wall
+   * @param wide whether the opening is wide (double, French, or bi-fold)
+   * @return uppercase label text for the SVG door box
+   */
   private static String doorFrameLabel(ShedDoorType doorType, boolean wide) {
     if (!wide) {
       return doorType.isUpvc() ? "uPVC DOOR" : "DOOR";
@@ -362,6 +458,17 @@ public final class ShedDiagramBuilder {
     return doorType == ShedDoorType.FRENCH_TIMBER ? "FRENCH DOORS" : "DOUBLE DOOR";
   }
 
+  /**
+   * Formats the metric rough opening dimension string for a wall-framing door label.
+   *
+   * <p>For pre-hung units, formats {@code doorType.roughWidthMm()} and {@code
+   * doorType.roughHeightMm()} in metres to two decimal places using {@link Locale#ROOT}; otherwise
+   * returns {@code "1.5x1.9m"} for wide openings or {@code "0.85x1.9m"} for single doors.
+   *
+   * @param doorType door type for the wall
+   * @param wide whether the opening is wide
+   * @return metric dimension text (for example {@code "0.85x1.9m"})
+   */
   private static String doorFrameMetric(ShedDoorType doorType, boolean wide) {
     if (doorType.isPreHungUnit()) {
       return String.format(
@@ -373,6 +480,18 @@ public final class ShedDiagramBuilder {
     return wide ? "1.5x1.9m" : "0.85x1.9m";
   }
 
+  /**
+   * Formats the imperial rough opening dimension string for a wall-framing door label.
+   *
+   * <p>For pre-hung units, converts {@code doorType.roughWidthMm()} and {@code
+   * doorType.roughHeightMm()} to feet and inches via {@code UnitFormatSupport.formatFeetInches};
+   * otherwise returns {@code "4ft 11in x 6ft 3in"} for wide openings or {@code "2ft 9in x 6ft 3in"}
+   * for single doors.
+   *
+   * @param doorType door type for the wall
+   * @param wide whether the opening is wide
+   * @return imperial dimension text for the SVG door box
+   */
   private static String doorFrameImperial(ShedDoorType doorType, boolean wide) {
     if (doorType.isPreHungUnit()) {
       return UnitFormatSupport.formatFeetInches(doorType.roughWidthMm() / 1000.0)
@@ -382,6 +501,18 @@ public final class ShedDiagramBuilder {
     return wide ? "4ft 11in x 6ft 3in" : "2ft 9in x 6ft 3in";
   }
 
+  /**
+   * Appends glazed window rectangles, mullions, and metric/imperial labels to a wall framing SVG.
+   *
+   * <p>Iterates over {@code spec.windowXs()}, drawing a 36x24px glazed rectangle for each window
+   * with cross glazing bars. uPVC windows receive a thicker light frame with an outer grey border
+   * and {@code "0.62x0.62m"} / {@code "uPVC (+20mm)"} labels, while timber windows use brown
+   * strokes and {@code "0.6x0.6m"} / {@code "2ft x 2ft"} labels.
+   *
+   * @param svg target SVG builder
+   * @param spec wall frame layout supplying window X coordinates
+   * @param winType window type controlling frame styling and captions
+   */
   private static void appendWallWindowOpenings(
       StringBuilder svg, WallFrameSpec spec, ShedWindowType winType) {
     String winStroke = winType.isUpvc() ? "#f7fafc" : BROWN_STROKE;
@@ -423,6 +554,19 @@ public final class ShedDiagramBuilder {
     }
   }
 
+  /**
+   * Appends a centred SVG {@code <text>} element with XML-escaped content.
+   *
+   * <p>Writes a {@code text-anchor='middle'} element at {@code (x, y)} with the given font size and
+   * fill colour, escaping {@code label} via {@code UnitFormatSupport.escapeSvgText}.
+   *
+   * @param svg target SVG builder
+   * @param x horizontal centre coordinate in pixels
+   * @param y baseline Y coordinate in pixels
+   * @param fontSize SVG font-size attribute value
+   * @param fill SVG fill colour string
+   * @param label plain-text label to escape and render
+   */
   private static void appendSvgLabel(
       StringBuilder svg, int x, int y, String fontSize, String fill, String label) {
     svg.append(TEXT_X)
@@ -438,6 +582,20 @@ public final class ShedDiagramBuilder {
         .append(TEXT_CLOSE);
   }
 
+  /**
+   * Generates the cross-sectional roof profile SVG schematic showing overhang, pitch, eaves, peak,
+   * and clear span.
+   *
+   * <p>Selects a roof polygon profile based on {@code params.isFlatRoof()} and {@code
+   * params.roofType()} (flat, pent, lean-to against an adjacent wall line, barn/gambrel, or
+   * standard apex), appends top overhang/pitch, left eaves, right peak, and bottom span dimension
+   * lines, and writes two footer lines summarizing roof type, rafter section, OSB sheet count, and
+   * span.
+   *
+   * @param params validated shed parameters
+   * @param calc calculated engineering results containing pitch, rise, span, and rafter data
+   * @return complete SVG markup string for the roof profile stage
+   */
   public static String buildRoofProfileSvg(ShedParameters params, ShedCalculationResult calc) {
     StringBuilder svg = new StringBuilder(SVG_BUFFER_CAPACITY);
     String lowerRoof = params.roofType().toLowerCase(Locale.ROOT);
@@ -521,6 +679,20 @@ public final class ShedDiagramBuilder {
     return svg.toString();
   }
 
+  /**
+   * Generates the horizontal wall build-up section SVG schematic showing stud, sheathing, membrane,
+   * and cladding layers.
+   *
+   * <p>Draws four adjacent colour-coded layer rectangles (stud, 9mm OSB3 sheathing, breather
+   * membrane, and exterior cladding) with callout labels, calculates total wall thickness as {@code
+   * wallStudSection.depthMm() + 31}, adds top thickness, left height, and bottom ground clearance
+   * dimensions, and includes footer lines for cladding area and breather membrane rolls.
+   *
+   * @param params validated shed parameters
+   * @param calc calculated engineering results containing stud depth, cladding area, and membrane
+   *     rolls
+   * @return complete SVG markup string for the cladding section stage
+   */
   public static String buildCladdingSectionSvg(ShedParameters params, ShedCalculationResult calc) {
     int wallThickMm = calc.wallStudSection().depthMm() + 31;
     String claddingLine =
@@ -580,6 +752,20 @@ public final class ShedDiagramBuilder {
     return svg.toString();
   }
 
+  /**
+   * Appends bearer lines and ground support point markers to the foundation SVG.
+   *
+   * <p>Clamps {@code bearerRows} and {@code supportsPerBearer} to at least 2, draws horizontal
+   * timber bearer lines across the footprint, and places evenly spaced markers along each row:
+   * double concentric circles for QuickJack pads, blue circles for ground screws, or grey squares
+   * for concrete/slab pads.
+   *
+   * @param svg target SVG builder
+   * @param screws {@code true} when ground screw piles are used
+   * @param quickJack {@code true} when QuickJack adjustable supports are active
+   * @param bearerRows number of horizontal bearer rows
+   * @param supportsPerBearer number of support points along each bearer row
+   */
   private static void appendSupportGrid(
       StringBuilder svg, boolean screws, boolean quickJack, int bearerRows, int supportsPerBearer) {
     int rows = Math.max(2, bearerRows);
@@ -620,6 +806,22 @@ public final class ShedDiagramBuilder {
     }
   }
 
+  /**
+   * Appends a horizontal or vertical CAD-style dimension line with end ticks and a centred label.
+   *
+   * <p>When {@code y1 == y2}, draws a horizontal dimension path with 6px vertical end ticks and
+   * places the text at {@code y1 + textOffset}. Otherwise draws a vertical dimension path with 6px
+   * horizontal ticks and rotates the text -90 degrees around {@code (x1 + textOffset, (y1 + y2) /
+   * 2)}, escaping the label with {@code UnitFormatSupport.escapeSvgText}.
+   *
+   * @param svg target SVG builder
+   * @param x1 start X coordinate
+   * @param y1 start Y coordinate
+   * @param x2 end X coordinate
+   * @param y2 end Y coordinate
+   * @param textOffset signed pixel offset perpendicular to the dimension line for label placement
+   * @param label plain-text dimension label to escape and display
+   */
   private static void appendDim(
       StringBuilder svg, int x1, int y1, int x2, int y2, int textOffset, String label) {
     svg.append("<path d='");
@@ -679,6 +881,18 @@ public final class ShedDiagramBuilder {
     svg.append(UnitFormatSupport.escapeSvgText(label)).append(TEXT_CLOSE);
   }
 
+  /**
+   * Formats a horizontally centred SVG {@code <text>} element at the diagram centre X coordinate.
+   *
+   * <p>Builds a {@code <text>} tag anchored at {@code CENTER_X} with {@code text-anchor='middle'}
+   * using the supplied Y coordinate, font size, fill colour, and pre-escaped {@code content}.
+   *
+   * @param y baseline Y coordinate in pixels
+   * @param fontSize SVG font-size attribute value
+   * @param fill SVG fill colour string
+   * @param content already-escaped SVG text content
+   * @return formatted {@code <text>} SVG element
+   */
   private static String text(int y, String fontSize, String fill, String content) {
     return TEXT_X
         + CENTER_X

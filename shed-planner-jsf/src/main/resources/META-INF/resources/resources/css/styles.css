@@ -2161,6 +2161,11 @@ body {
         display: block !important;
     }
 
+    .plan-tab-panel + .plan-tab-panel {
+        break-before: page;
+        page-break-before: always;
+    }
+
     .print-only {
         display: block !important;
     }
@@ -2204,9 +2209,18 @@ body {
     .checklist-panel,
     .planning-banner,
     .diagram-box,
+    .advisor-item-card,
+    .advisor-prep-box,
+    .neighbour-note-box,
+    .coach-msg,
     tr {
         break-inside: avoid;
         page-break-inside: avoid;
+    }
+
+    .neighbour-note-text {
+        white-space: pre-wrap;
+        word-break: break-word;
     }
 
     h2,
@@ -2969,4 +2983,94 @@ body {
     to {
         transform: rotate(360deg);
     }
+}
+
+.advisor-card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 0.9rem;
+    margin-top: 0.75rem;
+}
+
+.advisor-item-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 0.9rem;
+}
+
+.advisor-item-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.advisor-badges {
+    display: flex;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.advisor-pill {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+.advisor-pill-cat {
+    background: #e2e8f0;
+    color: #1e293b;
+}
+
+.advisor-text {
+    margin: 0.35rem 0;
+    font-size: 0.88rem;
+    color: #334155;
+    line-height: 1.45;
+}
+
+.advisor-impact {
+    margin: 0.45rem 0 0;
+    font-size: 0.85rem;
+    color: #166534;
+    font-weight: 500;
+}
+
+.advisor-prep-box {
+    margin-top: 0.75rem;
+    padding: 0.75rem 0.9rem;
+    background: #f1f5f9;
+    border-left: 4px solid #475569;
+    border-radius: 6px;
+}
+
+.neighbour-note-box {
+    margin-top: 0.9rem;
+    padding: 0.9rem;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+}
+
+.neighbour-note-text {
+    margin: 0.5rem 0 0;
+    white-space: pre-wrap;
+    font-family: inherit;
+    font-size: 0.88rem;
+    color: #1e293b;
+    line-height: 1.5;
+}
+
+.advisor-disclaimer {
+    margin: 0.75rem 0 0;
+    font-size: 0.8rem;
+    color: #64748b;
+    font-style: italic;
 }

@@ -7,4 +7,6 @@ public record GeminiKeyStatusDto(
     String maskedKey,
     Instant updatedAt,
     boolean localAiFallbackEnabled,
-    String localAiModel) {}
+    String localAiModel,
+    String localAiTextModel,
+    String aiProviderPreference) {}

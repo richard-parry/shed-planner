@@ -13,18 +13,59 @@ public class ShedSilhouetteSvgs {
   private static final String ROOF_STROKE = " stroke='#2c4c3b' stroke-width='3'/>";
   private static final String THIN_STROKE = " stroke-width='1.2'/>";
 
+  /**
+   * Produces a Base64-encoded SVG data URI representing the silhouette icon for a roof style.
+   *
+   * <p>Generates inline SVG markup via {@link #roofSvg(String)} and encodes it with {@link
+   * SvgDataUriHelper#toDataUri(String)}.
+   *
+   * @param roofName display name of the roof style
+   * @return Base64 SVG data URI, or {@code ""} if {@code roofName} is {@code null}
+   */
   public String roofUri(String roofName) {
     return SvgDataUriHelper.toDataUri(roofSvg(roofName));
   }
 
+  /**
+   * Produces a Base64-encoded SVG data URI representing the silhouette icon for a foundation base.
+   *
+   * <p>Generates inline SVG markup via {@link #baseSvg(String)} and encodes it with {@link
+   * SvgDataUriHelper#toDataUri(String)}.
+   *
+   * @param baseName display name of the base material
+   * @return Base64 SVG data URI, or {@code ""} if {@code baseName} is {@code null}
+   */
   public String baseUri(String baseName) {
     return SvgDataUriHelper.toDataUri(baseSvg(baseName));
   }
 
+  /**
+   * Determines whether a quick-size preset matches the currently configured shed footprint.
+   *
+   * <p>Delegates tolerance-based dimension comparison to {@link
+   * ShedWizardPresets#matchesSize(QuickSizePreset, String, String)} so the UI can highlight the
+   * active quick-size chip.
+   *
+   * @param preset quick-size preset chip to evaluate
+   * @param widthMeters current shed width string in metres
+   * @param lengthMeters current shed length string in metres
+   * @return {@code true} if both dimensions match {@code preset} within tolerance
+   */
   public boolean isSizeSelected(QuickSizePreset preset, String widthMeters, String lengthMeters) {
     return ShedWizardPresets.matchesSize(preset, widthMeters, lengthMeters);
   }
 
+  /**
+   * Generates raw inline SVG markup depicting a cross-sectional silhouette for a roof style.
+   *
+   * <p>Returns {@code ""} if {@code roofName} is {@code null}. Otherwise switches on recognized
+   * roof names ({@code "Pent Roof"}, {@code "Barn (Gambrel)"}, {@code "Lean-To"}, {@code "Flat
+   * Roof"}, or the default apex gable profile) and wraps the vector {@code <polygon>}, {@code
+   * <polyline>}, and {@code <line>} elements inside the shared 64x40 {@code <svg>} container.
+   *
+   * @param roofName display name of the roof style
+   * @return inline SVG markup, or {@code ""} if {@code roofName} is {@code null}
+   */
   static String roofSvg(String roofName) {
     if (roofName == null) {
       return "";
@@ -57,6 +98,18 @@ public class ShedSilhouetteSvgs {
     return SVG_OPEN + body + SVG_CLOSE;
   }
 
+  /**
+   * Generates raw inline SVG markup depicting a cross-sectional silhouette for a foundation base.
+   *
+   * <p>Returns {@code ""} if {@code baseName} is {@code null}. Otherwise switches on recognized
+   * base types ({@code "Poured Concrete"}, {@code "Plastic Grids"}, {@code "Elevated Timber
+   * Frame"}, {@code "Gravel Base"}, {@code "Ground Screws"}, {@code "QuickJack Pro (Soft
+   * Surfaces)"}, or spaced paving slabs by default) and wraps the vector shapes inside the shared
+   * 64x40 {@code <svg>} container.
+   *
+   * @param baseName display name of the base material
+   * @return inline SVG markup, or {@code ""} if {@code baseName} is {@code null}
+   */
   static String baseSvg(String baseName) {
     if (baseName == null) {
       return "";

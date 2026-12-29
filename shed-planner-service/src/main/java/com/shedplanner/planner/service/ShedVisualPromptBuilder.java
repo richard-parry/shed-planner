@@ -4,6 +4,7 @@ import com.shedplanner.planner.domain.ShedProject;
 import java.util.List;
 import java.util.Locale;
 
+@SuppressWarnings("PMD.TooManyMethods")
 public final class ShedVisualPromptBuilder {
 
   public static final String CATEGORY_EXTERIOR = "EXTERIOR";
@@ -53,16 +54,85 @@ public final class ShedVisualPromptBuilder {
 
   private ShedVisualPromptBuilder() {}
 
+  /**
+   * Returns the ordered list of Gemini visual views generated for a shed project.
+   *
+   * <p>Used by visual generation workflows to iterate across exterior and interior camera angles.
+   *
+   * <p>Returns the immutable {@link #GEMINI_VIEWS} list containing front exterior, rear exterior,
+   * interior-from-door, and interior-toward-door view descriptors.
+   *
+   * @return immutable list of {@link VisualView} presets
+   */
   public static List<VisualView> geminiViews() {
     return GEMINI_VIEWS;
   }
 
+  /**
+   * Builds the default primary front three-quarter exterior image prompt for the shed project.
+   *
+   * <p>Used when a single hero visualization prompt is requested without specifying a view angle.
+   *
+   * <p>Delegates to {@link #buildViewPrompt(ShedProject, ShedParameters, String, VisualView)} using
+   * the first entry in {@link #GEMINI_VIEWS}.
+   *
+   * @param project the shed project entity supplying name and optional description
+   * @param params normalized shed parameters describing geometry, materials, and openings
+   * @param settingNote optional custom garden/backdrop description, or null/blank for default
+   * @return formatted prompt string ready for image generation
+   */
   public static String buildPrompt(ShedProject project, ShedParameters params, String settingNote) {
     return buildViewPrompt(project, params, settingNote, GEMINI_VIEWS.get(0));
   }
 
+  /**
+   * Builds an image-generation prompt for a specific {@link VisualView} using its default
+   * reference-image flag.
+   *
+   * <p>Used when generating each view in the multi-angle visualization sequence.
+   *
+   * <p>Delegates to {@link #buildViewPrompt(ShedProject, ShedParameters, String, VisualView,
+   * boolean)} with {@code view.usesReferenceImage()}.
+   *
+   * @param project the shed project entity supplying name and optional description
+   * @param params normalized shed parameters
+   * @param settingNote optional custom backdrop setting, or null/blank for the default British
+   *     garden
+   * @param view target camera view preset
+   * @return formatted prompt string for the requested view
+   */
   public static String buildViewPrompt(
       ShedProject project, ShedParameters params, String settingNote, VisualView view) {
+    return buildViewPrompt(project, params, settingNote, view, view.usesReferenceImage());
+  }
+
+  /**
+   * Builds a detailed photorealistic architectural prompt for a specific camera view, optionally
+   * anchoring consistency to a reference image.
+   *
+   * <p>Used by image-generation services to produce consistent exterior and interior renders that
+   * reflect all configured shed dimensions, roof style, cladding orientation, trim, openings, and
+   * finishes.
+   *
+   * <p>Normalizes setting and description strings, formats dimensions, delegates roof, trim/gutter,
+   * door, and window clauses to helper builders, assembles the composition lead, structure summary,
+   * optional design summary, setting, and view-specific tail, and appends photorealism and
+   * no-text/no-watermark constraints.
+   *
+   * @param project the shed project entity supplying name and optional description
+   * @param params normalized shed parameters
+   * @param settingNote optional custom backdrop setting, or null/blank for default
+   * @param view target camera view preset
+   * @param withReferenceImage whether the image generator is conditioned on an earlier reference
+   *     image
+   * @return complete prompt string for the requested view
+   */
+  public static String buildViewPrompt(
+      ShedProject project,
+      ShedParameters params,
+      String settingNote,
+      VisualView view,
+      boolean withReferenceImage) {
     String setting =
         settingNote == null || settingNote.isBlank() ? DEFAULT_SETTING : settingNote.trim();
     String description = project.getDescription() == null ? "" : project.getDescription().trim();
@@ -95,7 +165,7 @@ public final class ShedVisualPromptBuilder {
             : "";
     String trimAndGutterClause = buildTrimAndGutterClause(params);
     prompt
-        .append(buildCompositionLead(view, project.getName(), dimensions))
+        .append(buildCompositionLead(view, project.getName(), dimensions, withReferenceImage))
         .append("Structure: ")
         .append(roofDescription)
         .append(", ")
@@ -123,13 +193,27 @@ public final class ShedVisualPromptBuilder {
         .append("Setting: ")
         .append(setting)
         .append(". ")
-        .append(buildCompositionTail(view, params))
+        .append(buildCompositionTail(view, params, withReferenceImage))
         .append(
             " Realistic timber and material textures, natural lighting, high resolution, no text,"
                 + " no labels, no dimension lines, and no watermarks.");
     return prompt.toString();
   }
 
+  /**
+   * Formats the roof clause used inside the structural prompt summary.
+   *
+   * <p>Called by {@link #buildViewPrompt(ShedProject, ShedParameters, String, VisualView,
+   * boolean)}.
+   *
+   * <p>Returns specialized lean-to wording when {@link ShedParameters#isLeanToRoof()} is {@code
+   * true}, returns {@code params.roofType()} directly for pitched roofs, or computes the flat roof
+   * drainage pitch via {@link RoofPlanCalculator#calculateFlatRoofPitchDegrees(double)} across the
+   * configured axis and formats the slope description.
+   *
+   * @param params normalized shed parameters
+   * @return descriptive roof phrase for the visual prompt
+   */
   private static String describeRoof(ShedParameters params) {
     if (params.isLeanToRoof()) {
       return params.roofType()
@@ -150,25 +234,54 @@ public final class ShedVisualPromptBuilder {
         axis);
   }
 
-  private static String buildCompositionLead(VisualView view, String name, String dimensions) {
+  /**
+   * Builds the opening sentence establishing camera angle, project name, dimensions, and reference
+   * continuity.
+   *
+   * <p>Called at the start of prompt assembly in {@link #buildViewPrompt(ShedProject,
+   * ShedParameters, String, VisualView, boolean)}.
+   *
+   * <p>Adjusts phrasing with {@code "exact same newly built"} and {@code "shown in the reference
+   * image"} when {@code withReferenceImage} is {@code true}, and switches on {@code view.viewKey()}
+   * for rear exterior, interior-from-door, interior-toward-door, or default front exterior angles.
+   *
+   * @param view target camera view preset
+   * @param name project display name
+   * @param dimensions formatted dimension summary string
+   * @param withReferenceImage whether the prompt references an existing generated view
+   * @return opening camera-composition sentence ending with whitespace
+   */
+  private static String buildCompositionLead(
+      VisualView view, String name, String dimensions, boolean withReferenceImage) {
+    String refClause = withReferenceImage ? "exact same newly built" : "newly built";
+    String refSuffix = withReferenceImage ? " shown in the reference image," : "";
     return switch (view.viewKey()) {
       case VIEW_EXTERIOR_REAR ->
-          "A photorealistic architectural photograph of the exact same newly built garden shed"
-              + " shown in the reference image, named \""
+          "A photorealistic architectural photograph of the "
+              + refClause
+              + " garden shed"
+              + refSuffix
+              + " named \""
               + name
               + QUOTE_OPEN_PAREN
               + dimensions
               + "), captured from the opposite rear three-quarter exterior angle. ";
       case VIEW_INTERIOR_FROM_DOOR ->
-          "A photorealistic interior architectural photograph looking into the exact same newly"
-              + " built empty timber garden shed shown in the reference image, named \""
+          "A photorealistic interior architectural photograph looking into the "
+              + refClause
+              + " empty timber garden shed"
+              + refSuffix
+              + " named \""
               + name
               + QUOTE_OPEN_PAREN
               + dimensions
               + "), taken from just inside the open entrance doorway. ";
       case VIEW_INTERIOR_TOWARD_DOOR ->
-          "A photorealistic interior architectural photograph inside the exact same newly built"
-              + " empty timber garden shed shown in the reference image, named \""
+          "A photorealistic interior architectural photograph inside the "
+              + refClause
+              + " empty timber garden shed"
+              + refSuffix
+              + " named \""
               + name
               + QUOTE_OPEN_PAREN
               + dimensions
@@ -182,6 +295,19 @@ public final class ShedVisualPromptBuilder {
     };
   }
 
+  /**
+   * Builds the optional roof fascia trim and eaves guttering clause.
+   *
+   * <p>Called by {@link #buildViewPrompt(ShedProject, ShedParameters, String, VisualView,
+   * boolean)}.
+   *
+   * <p>Checks {@link ShedParameters#includeRoofTrim()} and {@link
+   * ShedParameters#includeGuttering()} and returns combined trim+gutter text, trim-only text,
+   * gutter-only text, or an empty string when neither is enabled.
+   *
+   * @param params normalized shed parameters
+   * @return trim and guttering clause, or an empty string
+   */
   private static String buildTrimAndGutterClause(ShedParameters params) {
     if (params.includeRoofTrim() && params.includeGuttering()) {
       return " with finished fascia boards, verge drip trims, and half-round uPVC guttering with"
@@ -196,11 +322,36 @@ public final class ShedVisualPromptBuilder {
     return "";
   }
 
+  /**
+   * Returns the natural-language phrase describing the configured door style.
+   *
+   * <p>Used in both the structural overview and front-elevation composition tail.
+   *
+   * <p>Looks up {@link ShedParameters#parsedDoorType()} in {@link #DOOR_DESCRIPTIONS} with a
+   * fallback to a generic entrance door phrase.
+   *
+   * @param params normalized shed parameters
+   * @return door description prefix ending with {@code "positioned on the "}
+   */
   private static String buildDoorDescription(ShedParameters params) {
     return DOOR_DESCRIPTIONS.getOrDefault(
         params.parsedDoorType(), "entrance door positioned on the ");
   }
 
+  /**
+   * Builds the window count, glazing type, and placement phrase for the visual prompt.
+   *
+   * <p>Called by {@link #buildViewPrompt(ShedProject, ShedParameters, String, VisualView,
+   * boolean)}.
+   *
+   * <p>Queries {@link WallFrameSpec#totalWindowCount(ShedParameters)}; returns a windowless phrase
+   * if &lt;= 0, otherwise prepends an explicit count when configured or in manual mode and combines
+   * {@link ShedWindowType#promptPhrase()} with {@link
+   * WallFrameSpec#describeWindowPlacement(ShedParameters)}.
+   *
+   * @param params normalized shed parameters
+   * @return window description clause
+   */
   private static String buildWindowDescription(ShedParameters params) {
     int count = WallFrameSpec.totalWindowCount(params);
     if (count <= 0) {
@@ -219,24 +370,66 @@ public final class ShedVisualPromptBuilder {
         + " letting natural daylight inside";
   }
 
-  private static String buildCompositionTail(VisualView view, ShedParameters params) {
+  /**
+   * Describes exterior finish colour and material continuity for rear-view prompts.
+   *
+   * <p>Called by {@link #buildCompositionTail(VisualView, ShedParameters, boolean)} for the rear
+   * exterior angle.
+   *
+   * <p>Branches on {@link ShedFinishSpec#isDefaultAppearance()} and {@code withReferenceImage} to
+   * either instruct keeping identical appearance from the reference image or specify natural timber
+   * vs. the configured finish colour and type.
+   *
+   * @param params normalized shed parameters
+   * @param withReferenceImage whether consistency with a reference image is requested
+   * @return exterior colour and material consistency clause
+   */
+  private static String describeExteriorColourNote(
+      ShedParameters params, boolean withReferenceImage) {
+    if (params.finishSpec().isDefaultAppearance()) {
+      return withReferenceImage
+          ? "Keep identical cladding color, timber finish, roof material, slope, base, and garden"
+              + " surroundings as the reference image"
+          : "Show natural timber cladding color, roof material, slope, base, and garden"
+              + " surroundings";
+    }
+    String lead = withReferenceImage ? "Keep identical " : "Show ";
+    String tail = withReferenceImage ? " surroundings as the reference image" : " surroundings";
+    return lead
+        + params.finishSpec().finishColour()
+        + " "
+        + UkPlanningInputs.normalizeAsciiLower(params.finishSpec().finishType())
+        + " finish, cladding, roof material, slope, base, and garden"
+        + tail;
+  }
+
+  /**
+   * Builds the view-specific closing composition details covering interior finishes or exterior
+   * elevation focus.
+   *
+   * <p>Called near the end of {@link #buildViewPrompt(ShedProject, ShedParameters, String,
+   * VisualView, boolean)}.
+   *
+   * <p>Resolves interior wall lining text from {@link ShedParameters#insulationSpec()} (falling
+   * back to exposed studs and 9mm OSB3), then switches on {@code view.viewKey()} to describe rear
+   * elevations, interior floor/rafter/light details, or the default front three-quarter
+   * composition.
+   *
+   * @param view target camera view preset
+   * @param params normalized shed parameters
+   * @param withReferenceImage whether a reference image is supplied
+   * @return closing composition sentence for the selected view
+   */
+  private static String buildCompositionTail(
+      VisualView view, ShedParameters params, boolean withReferenceImage) {
     String interiorWalls =
         params.insulationSpec().hasInsulationOrLining()
             ? params.insulationSpec().interiorPromptDescription()
             : "exposed timber wall studs lined with 9mm OSB3 sheathing";
-    String exteriorColourNote =
-        params.finishSpec().isDefaultAppearance()
-            ? "Keep identical cladding color, timber finish, roof material, slope, base, and garden"
-            : "Keep identical "
-                + params.finishSpec().finishColour()
-                + " "
-                + UkPlanningInputs.normalizeAsciiLower(params.finishSpec().finishType())
-                + " finish, cladding, roof material, slope, base, and garden";
+    String exteriorColourNote = describeExteriorColourNote(params, withReferenceImage);
     return switch (view.viewKey()) {
       case VIEW_EXTERIOR_REAR ->
-          exteriorColourNote
-              + " surroundings as the reference image, clearly showing the back and opposite side"
-              + " elevations.";
+          exteriorColourNote + ", clearly showing the back and opposite side elevations.";
       case VIEW_INTERIOR_FROM_DOOR ->
           "Show the clean "
               + params.floorDecking()

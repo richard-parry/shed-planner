@@ -23,6 +23,22 @@ final class DiyChecklistBuilder {
 
   private DiyChecklistBuilder() {}
 
+  /**
+   * Builds a complete, project-tailored DIY checklist grouped into tools/PPE, base gotchas, roof
+   * gotchas, and cost tips.
+   *
+   * <p>Called when assembling the shed build plan so users see actionable safety, construction, and
+   * budget items alongside persisted completion checkboxes.
+   *
+   * <p>Internally, it normalizes a {@code null} {@code completedKeys} set to {@code Set.of()} and
+   * delegates each checklist section to its dedicated builder helper.
+   *
+   * @param params validated shed configuration parameters
+   * @param calc computed structural, timber, and area results for the shed
+   * @param completedKeys set of checklist item keys already marked complete by the user, or {@code
+   *     null}
+   * @return assembled {@link DiyChecklistDto} containing all four checklist sections
+   */
   static DiyChecklistDto build(
       ShedParameters params, ShedCalculationResult calc, Set<String> completedKeys) {
     Set<String> done = completedKeys == null ? Set.of() : completedKeys;
@@ -33,6 +49,20 @@ final class DiyChecklistBuilder {
         buildCostTips(params, calc, done));
   }
 
+  /**
+   * Builds the required PPE and tool checklist tailored to the shed's base, roof, cladding,
+   * openings, insulation, and finish options.
+   *
+   * <p>Used by {@link #build} to populate the preparation checklist before construction starts.
+   *
+   * <p>Internally, it adds core PPE and carpentry tools, delegates base/roofing/cladding tool
+   * selection to specialized helpers, and appends conditional items for bi-fold lintels, uPVC
+   * glazing, double or stable door hardware, PIR insulation, exterior coatings, and windows.
+   *
+   * @param params shed configuration parameters
+   * @param done non-null set of completed item keys
+   * @return immutable list of tools and PPE checklist items
+   */
   private static List<ChecklistItemDto> buildToolsAndPpe(ShedParameters params, Set<String> done) {
     List<ChecklistItemDto> items = new ArrayList<>();
     items.add(
@@ -195,6 +225,20 @@ final class DiyChecklistBuilder {
     return List.copyOf(items);
   }
 
+  /**
+   * Appends foundation-specific tool checklist items matching the selected base material.
+   *
+   * <p>Used by {@link #buildToolsAndPpe} so builders prepare the right compaction, digging, or
+   * levelling tools for their chosen base.
+   *
+   * <p>Internally, it lowercases {@code baseMaterial} and matches keywords in priority order:
+   * concrete slab, grid/gravel, QuickJack screw piles, ground screws, elevated timber piers, or
+   * default paving slabs.
+   *
+   * @param items mutable checklist collector
+   * @param baseMaterial configured base material name
+   * @param done non-null set of completed item keys
+   */
   private static void addBaseTools(
       List<ChecklistItemDto> items, String baseMaterial, Set<String> done) {
     String lower = baseMaterial.toLowerCase(Locale.ROOT);
@@ -259,6 +303,19 @@ final class DiyChecklistBuilder {
     }
   }
 
+  /**
+   * Appends roof-covering installation tools matching the selected roofing material.
+   *
+   * <p>Used by {@link #buildToolsAndPpe} to highlight material-specific cutting, safety, and
+   * adhesive tools such as nibblers for metal or FFP3 respirators for fibre cement.
+   *
+   * <p>Internally, it lowercases {@code roofingMaterial} and branches across bitumen sheets,
+   * polycarbonate, fibre cement, EPDM, metal, liquid membrane, or fallback roofing felt/shingles.
+   *
+   * @param items mutable checklist collector
+   * @param roofingMaterial configured roofing material name
+   * @param done non-null set of completed item keys
+   */
   private static void addRoofingTools(
       List<ChecklistItemDto> items, String roofingMaterial, Set<String> done) {
     String lower = roofingMaterial.toLowerCase(Locale.ROOT);
@@ -330,6 +387,19 @@ final class DiyChecklistBuilder {
     }
   }
 
+  /**
+   * Appends cladding installation tools for either metal or timber exterior cladding.
+   *
+   * <p>Used by {@link #buildToolsAndPpe} to distinguish sheet-metal nibblers and cut-resistant
+   * gloves from timber nailing and end-grain preservative tools.
+   *
+   * <p>Internally, it checks whether lowercased {@code cladding} contains {@code "metal"} and adds
+   * the corresponding checklist entry.
+   *
+   * @param items mutable checklist collector
+   * @param cladding configured cladding material name
+   * @param done non-null set of completed item keys
+   */
   private static void addCladdingTools(
       List<ChecklistItemDto> items, String cladding, Set<String> done) {
     String lower = cladding.toLowerCase(Locale.ROOT);
@@ -354,6 +424,23 @@ final class DiyChecklistBuilder {
     }
   }
 
+  /**
+   * Builds the base-preparation gotchas list covering general squareness/damp-proofing and
+   * foundation-specific risks.
+   *
+   * <p>Used by {@link #build} to warn against common DIY foundation mistakes before framing begins.
+   *
+   * <p>Internally, it always adds diagonal squareness ({@code &lt;=5mm}), 150mm DPC isolation, and
+   * splashback clearance items, then branches on lowercased {@code baseMaterial} for concrete,
+   * grids, gravel, QuickJack (delegated to {@link QuickJackPlanCalculator#addChecklistGotchas}),
+   * ground screws, elevated timber piers, or paving slabs.
+   *
+   * @param params shed configuration parameters
+   * @param calc precomputed shed calculation results used for support/bearer counts and QuickJack
+   *     gotchas
+   * @param done non-null set of completed item keys
+   * @return immutable list of base gotcha checklist items
+   */
   private static List<ChecklistItemDto> buildBaseGotchas(
       ShedParameters params, ShedCalculationResult calc, Set<String> done) {
     List<ChecklistItemDto> items = new ArrayList<>();
@@ -474,6 +561,22 @@ final class DiyChecklistBuilder {
     return List.copyOf(items);
   }
 
+  /**
+   * Builds the roof-construction gotchas list covering birdsmouth depth, ventilation, drip edges,
+   * roof geometry, roofing finish, and optional guttering.
+   *
+   * <p>Used by {@link #build} to surface structural and weatherproofing checks during Stage 4.
+   *
+   * <p>Internally, it adds universal checks for maximum birdsmouth depth, cold-roof eaves
+   * ventilation, and drip edges, delegates roof-shape and roofing-material checks to helper
+   * methods, and appends a {@code 1:350} gutter fall check if {@code params.includeGuttering()} is
+   * true.
+   *
+   * @param params shed configuration parameters
+   * @param calc precomputed shed calculation results providing birdsmouth limits and pitch
+   * @param done non-null set of completed item keys
+   * @return immutable list of roof gotcha checklist items
+   */
   private static List<ChecklistItemDto> buildRoofGotchas(
       ShedParameters params, ShedCalculationResult calc, Set<String> done) {
     List<ChecklistItemDto> items = new ArrayList<>();
@@ -527,6 +630,21 @@ final class DiyChecklistBuilder {
     return List.copyOf(items);
   }
 
+  /**
+   * Appends roof-geometry gotchas and, when required by span, an intermediate purlin warning.
+   *
+   * <p>Used by {@link #buildRoofGotchas} to tailor structural reminders for flat, pent, lean-to,
+   * gambrel/barn, or apex roofs.
+   *
+   * <p>Internally, it matches lowercased {@code roofType} for flat, pent, lean-to, gambrel/barn, or
+   * default apex rules, and appends a purlin warning if {@code calc.requiresIntermediatePurlin()}
+   * is true.
+   *
+   * @param items mutable checklist collector
+   * @param roofType configured roof type name
+   * @param calc precomputed shed calculation results providing roof pitch and clear span
+   * @param done non-null set of completed item keys
+   */
   private static void addRoofTypeGotchas(
       List<ChecklistItemDto> items, String roofType, ShedCalculationResult calc, Set<String> done) {
     String lower = roofType.toLowerCase(Locale.ROOT);
@@ -604,6 +722,21 @@ final class DiyChecklistBuilder {
     }
   }
 
+  /**
+   * Appends weatherproofing gotchas tailored to the selected roofing material.
+   *
+   * <p>Used by {@link #buildRoofGotchas} to warn about temperature limits, adhesives, overlaps, or
+   * crest fixings for the chosen roof covering.
+   *
+   * <p>Internally, it first checks sheet-roofing materials via {@link #addSheetRoofingGotchas}; if
+   * unhandled, it checks for EPDM, shingles (via {@link #addShingleGotcha}), metal, liquid
+   * membrane, or falls back to standard roofing felt overlap guidance.
+   *
+   * @param items mutable checklist collector
+   * @param roofingMaterial configured roofing material name
+   * @param calc precomputed shed calculation results used for shingle pitch checks
+   * @param done non-null set of completed item keys
+   */
   private static void addRoofingMaterialGotchas(
       List<ChecklistItemDto> items,
       String roofingMaterial,
@@ -658,6 +791,21 @@ final class DiyChecklistBuilder {
     }
   }
 
+  /**
+   * Conditionally appends gotchas for profiled or rigid sheet roofing materials.
+   *
+   * <p>Used by {@link #addRoofingMaterialGotchas} to handle bitumen corrugated sheets,
+   * polycarbonate, and fibre-cement sheets before checking membrane or felt coverings.
+   *
+   * <p>Internally, it tests {@code lower} against {@code "bitumen"}, {@code "polycarbonate"}, and
+   * {@code "fibre"}/{@code "fiber"}/{@code "cement"}, returning {@code true} as soon as one matches
+   * and its checklist item is added.
+   *
+   * @param items mutable checklist collector
+   * @param lower lowercased roofing material string
+   * @param done non-null set of completed item keys
+   * @return {@code true} if a sheet-roofing gotcha was added, {@code false} otherwise
+   */
   private static boolean addSheetRoofingGotchas(
       List<ChecklistItemDto> items, String lower, Set<String> done) {
     if (lower.contains("bitumen")) {
@@ -699,6 +847,20 @@ final class DiyChecklistBuilder {
     return false;
   }
 
+  /**
+   * Appends a felt-shingle pitch warning or standard shingle installation reminder.
+   *
+   * <p>Used by {@link #addRoofingMaterialGotchas} when shingles are selected so low-pitch roofs
+   * receive an explicit waterproofing warning.
+   *
+   * <p>Internally, it compares {@code calc.roofPitchDegrees()} against {@code 15.0} degrees;
+   * pitches below {@code 15.0} trigger a low-pitch warning recommending full underlay or
+   * EPDM/metal, while steeper pitches get a standard stagger-and-temperature check.
+   *
+   * @param items mutable checklist collector
+   * @param calc precomputed shed calculation results providing roof pitch in degrees
+   * @param done non-null set of completed item keys
+   */
   private static void addShingleGotcha(
       List<ChecklistItemDto> items, ShedCalculationResult calc, Set<String> done) {
     if (calc.roofPitchDegrees() < MIN_SHINGLE_PITCH_DEG) {
@@ -727,6 +889,23 @@ final class DiyChecklistBuilder {
             done.contains("roof_shingles_pitch")));
   }
 
+  /**
+   * Builds optional cost-saving and value-engineering tips tailored to the shed specification.
+   *
+   * <p>Used by {@link #build} to highlight practical ways to lower material and tool costs without
+   * compromising structural durability.
+   *
+   * <p>Internally, it adds universal tips for timber-merchant quotes, offcut-noggin reuse (summing
+   * offcut noggins across floor, wall, and roof plans), bulk-bag deliveries, and end-grain
+   * preservative, plus conditional tips for 400mm-to-600mm centres, non-solid-base support vs
+   * joist-depth tradeoffs, EPDM vs felt lifecycle, feather-edge cladding savings, and weekend tool
+   * hire for sheds {@code >= 10.0} m2.
+   *
+   * @param params shed configuration parameters
+   * @param calc precomputed shed calculation results
+   * @param done non-null set of completed item keys
+   * @return immutable list of cost-optimization checklist items
+   */
   private static List<ChecklistItemDto> buildCostTips(
       ShedParameters params, ShedCalculationResult calc, Set<String> done) {
     List<ChecklistItemDto> items = new ArrayList<>();

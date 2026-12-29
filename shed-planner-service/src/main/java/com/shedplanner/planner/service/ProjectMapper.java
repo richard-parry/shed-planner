@@ -16,6 +16,16 @@ import org.springframework.stereotype.Component;
 @Component
 public class ProjectMapper {
 
+  /**
+   * Maps a {@code ShedProject} entity into a lightweight {@code ProjectSummaryDto} for list views.
+   *
+   * <p>Reuses stored {@code frontViewSvg} and {@code sideViewSvg} values when both are non-blank;
+   * otherwise computes {@code ShedParameters} and {@code ShedCalculationResult} once and renders
+   * any missing elevation SVG via {@code ShedElevationSvgBuilder}.
+   *
+   * @param project shed project entity to summarize
+   * @return summary DTO with metadata and front/side elevation SVGs
+   */
   public ProjectSummaryDto toSummary(ShedProject project) {
     String frontSvg = project.getFrontViewSvg();
     String sideSvg = project.getSideViewSvg();
@@ -38,10 +48,33 @@ public class ProjectMapper {
         sideSvg);
   }
 
+  /**
+   * Maps a {@code ShedProject} entity into a full {@code ProjectDetailDto} with no completed DIY
+   * checklist items.
+   *
+   * <p>Delegates to {@code toDetail(project, Set.of())}.
+   *
+   * @param project shed project entity to convert
+   * @return detailed project DTO
+   */
   public ProjectDetailDto toDetail(ShedProject project) {
     return toDetail(project, Set.of());
   }
 
+  /**
+   * Maps a {@code ShedProject} entity and completed checklist state into a complete {@code
+   * ProjectDetailDto}.
+   *
+   * <p>Derives {@code ShedParameters}, {@code ShedCalculationResult}, and {@code UkPlanningInputs},
+   * reuses or regenerates elevation SVGs via {@code ShedElevationSvgBuilder}, maps parameters,
+   * classified materials ({@code MaterialCategoryClassifier}), and build stages, and computes the
+   * cut list, UK planning assessment, DIY checklist, structural screening checks, stock cutting
+   * bars, and 3D shed geometry.
+   *
+   * @param project shed project entity to convert
+   * @param completedChecklistKeys set of DIY checklist item keys already marked complete
+   * @return fully populated {@code ProjectDetailDto}
+   */
   public ProjectDetailDto toDetail(ShedProject project, Set<String> completedChecklistKeys) {
     ShedParameters params = ShedParameters.fromProject(project);
     ShedCalculationResult calc = ShedPlanCalculator.calculate(params);
@@ -87,12 +120,32 @@ public class ProjectMapper {
         Shed3dGeometryBuilder.build(params, calc));
   }
 
+  /**
+   * Builds a {@code DiyChecklistDto} for a shed project incorporating the caller's completed item
+   * keys.
+   *
+   * <p>Extracts {@code ShedParameters} and {@code ShedCalculationResult} from {@code project} and
+   * delegates checklist construction to {@code DiyChecklistBuilder.build}.
+   *
+   * @param project shed project entity whose checklist is generated
+   * @param completedChecklistKeys set of checklist keys currently marked complete
+   * @return generated DIY checklist DTO
+   */
   public DiyChecklistDto toDiyChecklist(ShedProject project, Set<String> completedChecklistKeys) {
     ShedParameters params = ShedParameters.fromProject(project);
     ShedCalculationResult calc = ShedPlanCalculator.calculate(params);
     return DiyChecklistBuilder.build(params, calc, completedChecklistKeys);
   }
 
+  /**
+   * Maps a {@code BuildStage} domain entity into a {@code BuildStageDto}.
+   *
+   * <p>Copies stage ordering, title, and instructions, and converts the stage's material and
+   * diagram collections into {@code StageMaterialDto} and {@code StageDiagramDto} lists.
+   *
+   * @param stage build stage entity to convert
+   * @return mapped {@code BuildStageDto}
+   */
   private BuildStageDto toStageDto(BuildStage stage) {
     return new BuildStageDto(
         stage.getStageOrder(),

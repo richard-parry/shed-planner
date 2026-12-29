@@ -31,6 +31,17 @@ final class PriceCheckPromptSupport {
 
   private PriceCheckPromptSupport() {}
 
+  /**
+   * Builds the system instruction guiding Gemini to perform Google Search-grounded UK material
+   * price lookups.
+   *
+   * <p>Directs the model to act as a UK DIY quantity surveyor, query UK builders' merchants and DIY
+   * retailers in GBP including VAT, emit one {@code items} entry per provided material with an
+   * exact {@code materialName} match, and return realistic unit/total prices, supplier, URL, notes,
+   * and an overall comparison summary.
+   *
+   * @return system instruction string for the Gemini price-check call
+   */
   static String buildSystemInstruction() {
     return "You are a UK DIY quantity surveyor. Use Google Search to look up current UK retail"
         + " prices in GBP (including VAT) from UK builders' merchants and DIY retailers such as"
@@ -42,6 +53,18 @@ final class PriceCheckPromptSupport {
         + " and an overall `summary` comparing live UK pricing against the static estimate.";
   }
 
+  /**
+   * Builds the user prompt listing the shed project's target UK region and itemized materials for
+   * live retail price comparison.
+   *
+   * <p>Iterates through {@code project.getMaterials()} and formats each item's index, name,
+   * quantity, unit, static GBP estimate, and suggested supplier into a {@code StringBuilder},
+   * concluding with an instruction to adhere strictly to the JSON schema.
+   *
+   * @param project shed project whose bill of materials is being price-checked
+   * @param region target UK region string included for regional pricing context
+   * @return formatted user prompt string
+   */
   static String buildUserPrompt(ShedProject project, String region) {
     StringBuilder builder = new StringBuilder(INITIAL_PROMPT_CAPACITY);
     builder
@@ -71,6 +94,15 @@ final class PriceCheckPromptSupport {
     return builder.toString();
   }
 
+  /**
+   * Builds the structured JSON schema passed to Gemini for the grounded UK material price check.
+   *
+   * <p>Constructs an object schema requiring {@code summary} (string) and {@code items} (array of
+   * objects), where each item object requires {@code materialName}, {@code liveUnitPriceGbp},
+   * {@code liveTotalCostGbp}, {@code supplierName}, {@code sourceUrl}, and {@code notes}.
+   *
+   * @return root JSON schema map
+   */
   static Map<String, Object> buildResponseSchema() {
     Map<String, Object> itemProperties = new LinkedHashMap<>();
     itemProperties.put(
@@ -134,6 +166,15 @@ final class PriceCheckPromptSupport {
     return rootSchema;
   }
 
+  /**
+   * Sanitizes a raw URL string so only HTTP or HTTPS URLs are retained.
+   *
+   * <p>Trims whitespace and checks case-insensitively for an {@code https://} or {@code http://}
+   * prefix, returning an empty string when {@code rawUrl} is null, blank, or uses any other scheme.
+   *
+   * @param rawUrl candidate URL string returned by the model or annotation
+   * @return trimmed HTTP/HTTPS URL, or {@code ""} if invalid or blank
+   */
   static String sanitizeUrl(String rawUrl) {
     if (rawUrl == null || rawUrl.isBlank()) {
       return "";

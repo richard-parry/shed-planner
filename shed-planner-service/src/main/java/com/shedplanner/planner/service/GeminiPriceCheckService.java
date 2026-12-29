@@ -30,6 +30,23 @@ public class GeminiPriceCheckService {
     this.objectMapper = objectMapper;
   }
 
+  /**
+   * Runs a Google Search-grounded UK material price check for a shed project via Gemini.
+   *
+   * <p>Called by the price-check workflow to fetch current regional merchant pricing and grounded
+   * source links for the project's bill of materials.
+   *
+   * <p>Internally, it builds a {@link PriceCheckInteractionRequest} with the configured text model,
+   * system/user prompts from {@link PriceCheckPromptSupport}, the {@code google_search} tool, and a
+   * strict {@code application/json} response schema, posts it through {@link
+   * GeminiInteractionsClient#postInteraction}, and parses the response with {@link
+   * PriceCheckResponseParser#parse}.
+   *
+   * @param apiKey user-supplied Gemini API key
+   * @param project saved shed project whose materials are priced
+   * @param region UK region or postcode area used to localize merchant price lookups
+   * @return grounded price-check result with per-material estimates and source citations
+   */
   public GroundedPriceCheckResult checkMaterialPrices(
       String apiKey, ShedProject project, String region) {
     String model = geminiProperties.textModel();

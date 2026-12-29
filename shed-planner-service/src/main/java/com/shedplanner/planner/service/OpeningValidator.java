@@ -28,6 +28,20 @@ final class OpeningValidator {
 
   private OpeningValidator() {}
 
+  /**
+   * Validates all door and window openings for a shed layout and returns every detected issue.
+   *
+   * <p>Requires at least one door opening (emitting a {@code MISSING_DOOR} issue for {@code D1} if
+   * {@code openings} is null, empty, or contains no doors), groups openings by {@link WallFace},
+   * checks individual bounds and clearances via {@code validateBoundsAndClearance}, and checks
+   * inter-opening spacing on each wall via {@code validateWallOverlaps}.
+   *
+   * @param openings list of configured shed openings to validate; may be null or empty
+   * @param walls map from wall face to its structural frame specification
+   * @param blockedWall optional wall face that cannot host openings (for example, a Lean-To tall
+   *     supporting wall), or {@code null} if all walls are open
+   * @return immutable list of validation issues, empty when all openings are valid
+   */
   static List<OpeningValidationIssueDto> validate(
       List<ShedOpening> openings, Map<WallFace, WallFrameSpec> walls, WallFace blockedWall) {
     List<OpeningValidationIssueDto> issues = new ArrayList<>();
@@ -58,6 +72,22 @@ final class OpeningValidator {
     return List.copyOf(issues);
   }
 
+  /**
+   * Validates a single opening against blocked-wall rules, dimension bounds, sill limits, corner
+   * clearances, and head clearance below the wall top plate.
+   *
+   * <p>Appends {@code BLOCKED_WALL} when placed on {@code blockedWall}, delegates door/window width
+   * and height checks to {@code checkRange}, enforces a {@code 0mm} sill for doors or at least
+   * {@code MIN_WINDOW_SILL_MM} for windows, verifies {@code MIN_CORNER_CLEARANCE_MM} from both wall
+   * ends using {@code OpeningLayoutEngine.wallLengthMm}, and verifies {@code MIN_HEAD_CLEARANCE_MM}
+   * above {@code sillHeightMm + heightMm} relative to {@code minWallHeightAcrossSpanMm}.
+   *
+   * @param opening the opening being validated
+   * @param wall structural specification of the wall hosting {@code opening}
+   * @param blockedWall wall face prohibited from having openings, or {@code null}
+   * @param issues mutable collector list to which any detected {@code OpeningValidationIssueDto}
+   *     entries are appended
+   */
   private static void validateBoundsAndClearance(
       ShedOpening opening,
       WallFrameSpec wall,
@@ -147,6 +177,19 @@ final class OpeningValidator {
     }
   }
 
+  /**
+   * Validates that openings on the same wall face do not overlap and maintain the minimum required
+   * horizontal gap between adjacent frames.
+   *
+   * <p>Skips walls with fewer than {@code PAIR_MINIMUM} openings. Otherwise sorts openings by
+   * {@code offsetFromLeftMm} ascending and computes the horizontal gap between consecutive pairs;
+   * when the gap is less than {@code MIN_OPENING_GAP_MM}, records an {@code OVERLAP} issue
+   * distinguishing direct overlap ({@code gap < 0}) from insufficient spacing.
+   *
+   * @param face the wall face being checked
+   * @param wallOpenings openings assigned to {@code face}
+   * @param issues mutable collector list to which overlap or gap issues are appended
+   */
   private static void validateWallOverlaps(
       WallFace face, List<ShedOpening> wallOpenings, List<OpeningValidationIssueDto> issues) {
     if (wallOpenings.size() < PAIR_MINIMUM) {
@@ -182,6 +225,17 @@ final class OpeningValidator {
     }
   }
 
+  /**
+   * Checks whether an integer dimension lies within an inclusive millimeter range and records an
+   * {@code OUT_OF_RANGE} issue if it falls outside.
+   *
+   * @param issues mutable collector list to which an issue is appended on violation
+   * @param id identifier of the opening being checked (for example, {@code D1} or {@code W1})
+   * @param value measured dimension value in millimeters
+   * @param min inclusive minimum allowed value in millimeters
+   * @param max inclusive maximum allowed value in millimeters
+   * @param label human-readable dimension description used in the issue message
+   */
   private static void checkRange(
       List<OpeningValidationIssueDto> issues,
       String id,

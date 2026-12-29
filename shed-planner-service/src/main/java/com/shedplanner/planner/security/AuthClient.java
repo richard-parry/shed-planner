@@ -39,6 +39,19 @@ public class AuthClient {
     this.fallbackEnabled = fallbackEnabled;
   }
 
+  /**
+   * Validates a bearer token against the configured authentication service(s).
+   *
+   * <p>Used by request authentication filters to resolve an incoming bearer token into an {@link
+   * AuthenticatedUser}. Returns empty immediately for {@code null} or blank tokens; otherwise, if
+   * {@code commonEnabled} is true and {@code commonAuthRestClient} is configured, it attempts
+   * common-auth introspection first via {@code validateViaCommonAuth(String)}. If that yields no
+   * user and {@code fallbackEnabled} is true, it falls back to {@code
+   * validateViaLegacyAuth(String)}.
+   *
+   * @param token raw bearer token string (without the {@code Bearer } prefix)
+   * @return an {@link Optional} containing the authenticated user if valid, or empty otherwise
+   */
   public Optional<AuthenticatedUser> validateBearerToken(String token) {
     if (token == null || token.isBlank()) {
       return Optional.empty();
@@ -52,6 +65,18 @@ public class AuthClient {
     return fallbackEnabled ? validateViaLegacyAuth(token) : Optional.empty();
   }
 
+  /**
+   * Validates a bearer token against the legacy auth service endpoint.
+   *
+   * <p>Used as the primary validator when common auth is disabled or as a fallback when common auth
+   * does not return a user. Issues a GET request to {@code /api/auth/validate} with an {@code
+   * Authorization: Bearer <token>} header and returns an {@link AuthenticatedUser} when the {@code
+   * ValidationPayload} has {@code valid == true} and a non-null {@code userId}; catches {@link
+   * RestClientException}, logs at debug level, and returns {@link Optional#empty()}.
+   *
+   * @param token raw bearer token to validate
+   * @return an {@link Optional} containing the resolved user, or empty on invalid token or error
+   */
   private Optional<AuthenticatedUser> validateViaLegacyAuth(String token) {
     try {
       ValidationPayload payload =
@@ -72,6 +97,18 @@ public class AuthClient {
     }
   }
 
+  /**
+   * Validates a bearer token using the common auth introspection endpoint.
+   *
+   * <p>Used as the preferred token validation path when {@code commonEnabled} is active. Sends a
+   * JSON POST request to {@code /api/v1/auth/introspect} with {@code {"token": token}} and maps the
+   * {@code CommonIntrospectPayload} subject ({@code sub}) and {@code username} into an {@link
+   * AuthenticatedUser} when {@code isUsable()} holds; catches {@link RestClientException}, logs at
+   * debug level, and returns {@link Optional#empty()}.
+   *
+   * @param token raw bearer token to introspect
+   * @return an {@link Optional} containing the resolved user, or empty if inactive or unreachable
+   */
   private Optional<AuthenticatedUser> validateViaCommonAuth(String token) {
     try {
       CommonIntrospectPayload payload =
@@ -97,6 +134,15 @@ public class AuthClient {
   record ValidationPayload(boolean valid, String userId, String username) {}
 
   record CommonIntrospectPayload(boolean active, String sub, String username) {
+    /**
+     * Checks whether the introspection payload represents a usable authenticated identity.
+     *
+     * <p>Used by {@code validateViaCommonAuth(String)} before constructing an {@link
+     * AuthenticatedUser}. Returns {@code true} only when {@code active} is true and both {@code
+     * sub} and {@code username} are non-null and non-blank.
+     *
+     * @return {@code true} if the token is active and carries non-blank subject and username claims
+     */
     boolean isUsable() {
       return active && sub != null && !sub.isBlank() && username != null && !username.isBlank();
     }

@@ -38,10 +38,30 @@ public class AdminCatalogBean {
     return CATEGORY_OPTIONS;
   }
 
+  /**
+   * Returns an unmodifiable view of the suppliers loaded for the admin catalog page.
+   *
+   * <p>Used by JSF data tables to render the current supplier list without allowing template code
+   * to mutate bean state. Internally wraps the backing {@code suppliers} list with {@link
+   * Collections#unmodifiableList(List)}.
+   *
+   * @return unmodifiable list of {@link SupplierDto} records
+   */
   public List<SupplierDto> getSuppliers() {
     return Collections.unmodifiableList(suppliers);
   }
 
+  /**
+   * Initializes the admin supplier catalog view and enforces authentication and admin role access.
+   *
+   * <p>Invoked as a JSF view action before rendering the supplier management page. Checks {@code
+   * userSession.isLoggedIn()} (redirecting to {@code /login.xhtml} if unauthenticated) and {@code
+   * userSession.isAdmin()} (adding an error notification and redirecting to {@code /projects.xhtml}
+   * if unauthorized), then calls {@link #loadSuppliers()} to populate the table.
+   *
+   * @return redirect outcome for unauthenticated or non-admin users, or {@code null} to render the
+   *     current view
+   */
   public String init() {
     if (!userSession.isLoggedIn()) {
       return "/login.xhtml?faces-redirect=true";
@@ -54,6 +74,19 @@ public class AdminCatalogBean {
     return null;
   }
 
+  /**
+   * Creates a new supplier or updates an existing one from the current form fields.
+   *
+   * <p>Bound to the save action on the admin suppliers form. Verifies administrator access via
+   * {@link #ensureAdmin()}, builds a {@link SaveSupplierRequest}, calls either {@code
+   * updateSupplier} (when {@code editingSupplierId} is non-blank and parses as a {@link UUID}) or
+   * {@code createSupplier} on {@code adminCatalogClient}, posts a Faces info message, and resets
+   * the form on success; catches {@link IllegalArgumentException} or {@link RemoteServiceException}
+   * to report errors, and always reloads suppliers before returning.
+   *
+   * @return {@code PROJECTS_REDIRECT} when the caller is not an administrator, or {@code null} to
+   *     stay on the page
+   */
   public String saveSupplier() {
     if (!ensureAdmin()) {
       return PROJECTS_REDIRECT;
@@ -77,6 +110,15 @@ public class AdminCatalogBean {
     return null;
   }
 
+  /**
+   * Populates the supplier form fields with an existing supplier for editing.
+   *
+   * <p>Triggered when an administrator clicks edit on a row in the suppliers table. Copies the
+   * supplier's {@code id} (converted to string), {@code name}, {@code category}, {@code website},
+   * and {@code notes} into the request-scoped form fields so submitting saves an update.
+   *
+   * @param supplier the supplier record selected from the catalog table
+   */
   public void editSupplier(SupplierDto supplier) {
     this.editingSupplierId = supplier.id().toString();
     this.supplierName = supplier.name();
@@ -85,6 +127,14 @@ public class AdminCatalogBean {
     this.supplierNotes = supplier.notes();
   }
 
+  /**
+   * Clears the supplier form fields and resets edit mode back to creation defaults.
+   *
+   * <p>Used both when cancelling an edit in the UI and after a supplier is successfully saved.
+   * Resets {@code editingSupplierId}, {@code supplierName}, {@code supplierWebsite}, and {@code
+   * supplierNotes} to empty strings and restores {@code supplierCategory} to {@code
+   * DEFAULT_CATEGORY}.
+   */
   public void cancelSupplierEdit() {
     this.editingSupplierId = "";
     this.supplierName = "";
@@ -93,6 +143,18 @@ public class AdminCatalogBean {
     this.supplierNotes = "";
   }
 
+  /**
+   * Deletes the identified supplier from the remote catalog and refreshes the displayed list.
+   *
+   * <p>Invoked from the delete action on a supplier table row. Verifies admin privileges via {@link
+   * #ensureAdmin()}, delegates deletion to {@code adminCatalogClient.deleteSupplier} using the
+   * session bearer token, notifies on success or {@link RemoteServiceException}, and reloads the
+   * supplier table via {@link #loadSuppliers()}.
+   *
+   * @param id unique identifier of the supplier to remove
+   * @return {@code PROJECTS_REDIRECT} if the user is not an administrator, or {@code null} to
+   *     re-render the current view
+   */
   public String deleteSupplier(UUID id) {
     if (!ensureAdmin()) {
       return PROJECTS_REDIRECT;
@@ -107,6 +169,15 @@ public class AdminCatalogBean {
     return null;
   }
 
+  /**
+   * Checks whether the current session belongs to an administrator and notifies on failure.
+   *
+   * <p>Used as a guard before mutating supplier actions. Evaluates {@code userSession.isAdmin()}
+   * and emits an {@code "Administrator access required"} error message through {@code notifier}
+   * when false.
+   *
+   * @return {@code true} if the current user is an administrator, {@code false} otherwise
+   */
   private boolean ensureAdmin() {
     if (!userSession.isAdmin()) {
       notifier.addError("Administrator access required");
@@ -115,6 +186,14 @@ public class AdminCatalogBean {
     return true;
   }
 
+  /**
+   * Fetches the latest supplier list from the remote catalog service for display.
+   *
+   * <p>Called during page initialization and after create, update, or delete actions. Invokes
+   * {@code adminCatalogClient.listSuppliers} with the session token; on {@link
+   * RemoteServiceException}, resets {@code suppliers} to an empty list and displays the error via
+   * {@code notifier}.
+   */
   private void loadSuppliers() {
     try {
       suppliers = adminCatalogClient.listSuppliers(userSession.getToken());

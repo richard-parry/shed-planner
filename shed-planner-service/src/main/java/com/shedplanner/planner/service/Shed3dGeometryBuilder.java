@@ -17,6 +17,21 @@ final class Shed3dGeometryBuilder {
 
   private Shed3dGeometryBuilder() {}
 
+  /**
+   * Builds the structured 3D geometry DTO consumed by the frontend 3D renderer.
+   *
+   * <p>Assembles {@link Dimensions3d}, {@link Roof3d}, {@link Base3d}, {@link Framing3d}, {@link
+   * Appearance3d}, and resolved {@link ShedOpeningDto} entries from the shed parameters and
+   * engineering calculation results. Ridge height is computed as eaves height plus roof rise,
+   * gambrel detection checks whether the lower-cased roof type contains {@code "barn"} or {@code
+   * "gambrel"}, dimensions and pitches are rounded to 1–3 decimal places, finish colours are
+   * resolved via {@link ShedFinishSpec}, and openings are mapped from {@code
+   * OpeningLayoutEngine.resolveOpenings(ShedParameters, ShedCalculationResult)}.
+   *
+   * @param params validated shed input parameters
+   * @param calc calculated engineering outputs for the shed
+   * @return populated {@link Shed3dGeometryDto} matching the SVG schematic and elevation views
+   */
   static Shed3dGeometryDto build(ShedParameters params, ShedCalculationResult calc) {
     double ridgeHeight = params.heightMeters() + calc.roofRiseM();
     String lowerRoof = params.roofType().toLowerCase(Locale.ROOT);
@@ -86,14 +101,41 @@ final class Shed3dGeometryBuilder {
     return new Shed3dGeometryDto(dimensions, roof, base, framing, appearance, openings);
   }
 
+  /**
+   * Rounds a floating-point value to one decimal place for roof pitch serialization.
+   *
+   * <p>Uses {@link BigDecimal#valueOf(double)} with {@link RoundingMode#HALF_UP} scaling to 1
+   * decimal place before converting back to {@code double}.
+   *
+   * @param val value to round
+   * @return {@code val} rounded to 1 decimal place
+   */
   private static double round1(double val) {
     return BigDecimal.valueOf(val).setScale(1, RoundingMode.HALF_UP).doubleValue();
   }
 
+  /**
+   * Rounds a floating-point value to two decimal places for meter-based dimension fields.
+   *
+   * <p>Uses {@link BigDecimal#valueOf(double)} with {@link RoundingMode#HALF_UP} scaling to 2
+   * decimal places before converting back to {@code double}.
+   *
+   * @param val value to round
+   * @return {@code val} rounded to 2 decimal places
+   */
   private static double round2(double val) {
     return BigDecimal.valueOf(val).setScale(2, RoundingMode.HALF_UP).doubleValue();
   }
 
+  /**
+   * Rounds a floating-point value to three decimal places for millimeter-precision rise values.
+   *
+   * <p>Uses {@link BigDecimal#valueOf(double)} with {@link RoundingMode#HALF_UP} scaling to 3
+   * decimal places before converting back to {@code double}.
+   *
+   * @param val value to round
+   * @return {@code val} rounded to 3 decimal places
+   */
   private static double round3(double val) {
     return BigDecimal.valueOf(val).setScale(3, RoundingMode.HALF_UP).doubleValue();
   }

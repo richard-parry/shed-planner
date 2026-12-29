@@ -240,48 +240,25 @@
                     <script type="module" src="#{request.contextPath}/js/shed-3d-viewer.js?v=2"></script>
                 </h:panelGroup>
 
-                <h:panelGroup rendered="#{projectPlanBean.project != null and not empty projectPlanBean.project.parameters()}">
-                    <section class="card print-only">
-                        <h3>Project Parameters</h3>
-                        <table class="detail-table">
-                            <thead>
-                                <tr><th>Parameter</th><th>Value</th><th>Unit</th></tr>
-                            </thead>
-                            <tbody>
-                                <ui:repeat value="#{projectPlanBean.project.parameters()}" var="projectParam">
-                                    <tr>
-                                        <td>#{projectParam.key()}</td>
-                                        <td>#{projectParam.value()}</td>
-                                        <td>#{projectParam.unit()}</td>
-                                    </tr>
-                                </ui:repeat>
-                            </tbody>
-                        </table>
-                    </section>
-                </h:panelGroup>
-
                 <h:panelGroup rendered="#{projectPlanBean.project != null or facesContext.postback}">
-                    <section class="card #{projectPlanBean.project != null and projectVisualBean.hasVisual ? '' : 'no-print'}">
+                    <section id="visualSection" class="card #{projectPlanBean.project != null and projectVisualBean.hasVisual ? '' : 'no-print'}">
                         <div class="plan-header">
                             <div>
                                 <h3>Concept Visualization (Gemini Nano Banana / LocalAI)</h3>
                                 <p class="welcome-subtitle no-print">
-                                    Generate photorealistic multi-angle exterior and interior concept renders using your personal Gemini API key, or automatically fall back to a single local render via Dockerized LocalAI when no key is configured.
+                                    Generate photorealistic multi-angle exterior and interior concept renders using your personal Gemini API key or your local Dockerized LocalAI instance (4 views with deterministic seed).
                                 </p>
                             </div>
-                            <h:link outcome="/gemini-settings.xhtml" value="Manage API Key"
-                                    rendered="#{projectPlanBean.project != null and projectVisualBean.keyStatus.configured()}"
-                                    styleClass="btn btn-secondary no-print"/>
-                            <h:link outcome="/gemini-settings.xhtml" value="Add Gemini API Key"
-                                    rendered="#{projectPlanBean.project != null and projectVisualBean.usingLocalAiFallback}"
+                            <h:link outcome="/gemini-settings.xhtml" value="AI Settings"
+                                    rendered="#{projectPlanBean.project != null}"
                                     styleClass="btn btn-secondary no-print"/>
                         </div>
 
                         <h:panelGroup layout="block" styleClass="key-status-badge key-status-fallback no-print"
                                       rendered="#{projectPlanBean.project != null and projectVisualBean.usingLocalAiFallback}">
-                            <strong>LocalAI Fallback Active</strong>
-                            — No Gemini API key is configured for your account, so visuals will be generated locally using
-                            <code>#{projectVisualBean.keyStatus.localAiModel()}</code>.
+                            <strong>LocalAI Active</strong>
+                            — Concept visuals will be generated locally using
+                            <code>#{projectVisualBean.activeVisualModelLabel}</code>.
                         </h:panelGroup>
 
                         <h:panelGroup layout="block" styleClass="key-status-badge key-status-missing no-print"
@@ -367,6 +344,13 @@
                                                            itemLabel="#{ratio}" itemValue="#{ratio}"/>
                                         </h:selectOneMenu>
                                     </div>
+                                    <h:panelGroup layout="block" styleClass="field" rendered="#{projectVisualBean.canOverrideProvider}">
+                                        <h:outputLabel for="visualProviderOverride" value="AI Provider"/>
+                                        <h:selectOneMenu id="visualProviderOverride" value="#{projectVisualBean.providerOverride}">
+                                            <f:selectItems value="#{projectVisualBean.providerOverrideOptions}" var="opt"
+                                                           itemLabel="#{opt.label()}" itemValue="#{opt.value()}"/>
+                                        </h:selectOneMenu>
+                                    </h:panelGroup>
                                 </div>
                                 <div class="form-actions">
                                     <h:commandButton id="generateVisualBtn"
@@ -380,6 +364,99 @@
                                                      styleClass="btn btn-danger"/>
                                 </div>
                             </h:form>
+                        </h:panelGroup>
+                    </section>
+                </h:panelGroup>
+
+                <!-- AI Design & Cost-Optimization Audit (Gemini / LocalAI) -->
+                <h:panelGroup rendered="#{projectPlanBean.project != null or facesContext.postback}">
+                    <section id="designAuditSection" class="card #{projectPlanBean.project != null and projectAiAdvisorBean.hasDesignAudit ? '' : 'no-print'}">
+                        <div class="plan-header">
+                            <div>
+                                <h3>AI Design &amp; Cost-Optimization Audit (Gemini / LocalAI)</h3>
+                                <p class="welcome-subtitle no-print">
+                                    Review cut-list waste, structural utilization, UK planning checks, and material costs for concrete design savings.
+                                </p>
+                            </div>
+                            <h:link outcome="/gemini-settings.xhtml" value="AI Settings"
+                                    rendered="#{projectPlanBean.project != null}"
+                                    styleClass="btn btn-secondary no-print"/>
+                        </div>
+
+                        <h:panelGroup layout="block" styleClass="key-status-badge key-status-fallback no-print"
+                                      rendered="#{projectPlanBean.project != null and projectAiAdvisorBean.usingLocalAi}">
+                            <strong>LocalAI Active</strong> — Runs locally using <code>#{projectAiAdvisorBean.activeModelLabel}</code>.
+                        </h:panelGroup>
+
+                        <h:panelGroup layout="block" styleClass="key-status-badge key-status-missing no-print"
+                                      rendered="#{projectPlanBean.project != null and not projectAiAdvisorBean.advisorAvailable}">
+                            <p style="margin: 0 0 0.75rem 0;">Configure a Gemini API key or enable LocalAI to run the design audit.</p>
+                            <h:link outcome="/gemini-settings.xhtml" value="Configure AI Settings" styleClass="btn btn-primary"/>
+                        </h:panelGroup>
+
+                        <h:panelGroup layout="block"
+                                      rendered="#{(projectPlanBean.project != null and projectAiAdvisorBean.advisorAvailable) or facesContext.postback}">
+                            <div id="designAuditAsyncStatus" class="ai-async-status no-print" hidden="hidden" aria-live="polite"></div>
+                            <h:form id="designAuditForm" styleClass="form-grid no-print" style="margin-top: 0.75rem;">
+                                <h:inputHidden id="designAuditProjectId" value="#{projectAiAdvisorBean.projectId}"/>
+                                <h:panelGroup layout="block" styleClass="form-row-two" rendered="#{projectAiAdvisorBean.canOverrideProvider}">
+                                    <div class="field">
+                                        <h:outputLabel for="designAuditProviderOverride" value="AI Provider"/>
+                                        <h:selectOneMenu id="designAuditProviderOverride" value="#{projectAiAdvisorBean.designAuditProviderOverride}">
+                                            <f:selectItems value="#{projectAiAdvisorBean.providerOverrideOptions}" var="opt"
+                                                           itemLabel="#{opt.label()}" itemValue="#{opt.value()}"/>
+                                        </h:selectOneMenu>
+                                    </div>
+                                </h:panelGroup>
+                                <div class="form-actions">
+                                    <h:commandButton id="runDesignAuditBtn"
+                                                     value="#{projectPlanBean.project != null and projectAiAdvisorBean.hasDesignAudit ? 'Re-run Design Audit' : 'Run Design &amp; Cost Audit'}"
+                                                     action="#{projectAiAdvisorBean.runDesignAudit}"
+                                                     styleClass="btn btn-primary"/>
+                                    <h:commandButton id="deleteDesignAuditBtn"
+                                                     value="Clear Audit"
+                                                     action="#{projectAiAdvisorBean.deleteDesignAudit}"
+                                                     rendered="#{(projectPlanBean.project != null and projectAiAdvisorBean.hasDesignAudit) or facesContext.postback}"
+                                                     styleClass="btn btn-danger"/>
+                                </div>
+                            </h:form>
+
+                            <div id="designAuditResultHost">
+                                <h:panelGroup layout="block"
+                                              rendered="#{projectPlanBean.project != null and projectAiAdvisorBean.hasDesignAudit}">
+                                    <div class="planning-metrics">
+                                        <div class="planning-metric">
+                                            <span class="planning-metric-label">Verdict</span>
+                                            <strong>#{projectAiAdvisorBean.designAudit.overallVerdict()}</strong>
+                                        </div>
+                                        <div class="planning-metric">
+                                            <span class="planning-metric-label">Est. Potential Savings</span>
+                                            <strong>&#163;#{projectAiAdvisorBean.designAudit.estimatedPotentialSavingsGbp()}</strong>
+                                        </div>
+                                        <div class="planning-metric">
+                                            <span class="planning-metric-label">Provider &amp; Model</span>
+                                            <strong>#{projectAiAdvisorBean.designAudit.providerName()} (#{projectAiAdvisorBean.designAudit.modelName()})</strong>
+                                        </div>
+                                    </div>
+                                    <p class="price-summary-note">#{projectAiAdvisorBean.designAudit.executiveSummary()}</p>
+                                    <div class="advisor-card-grid">
+                                        <ui:repeat value="#{projectAiAdvisorBean.designAudit.findings()}" var="finding">
+                                            <div class="advisor-item-card">
+                                                <div class="advisor-item-head">
+                                                    <strong>#{finding.title()}</strong>
+                                                    <div class="advisor-badges">
+                                                        <span class="advisor-pill advisor-pill-cat">#{finding.category()}</span>
+                                                        <span class="status-badge #{finding.severity() eq 'HIGH' ? 'status-fail' : (finding.severity() eq 'LOW' ? 'status-pass' : 'status-advisory')}">#{finding.severity()}</span>
+                                                    </div>
+                                                </div>
+                                                <p class="advisor-text">#{finding.rationale()}</p>
+                                                <p class="advisor-text"><strong>Suggested change:</strong> #{finding.suggestedChange()}</p>
+                                                <p class="advisor-impact"><strong>Expected impact:</strong> #{finding.expectedImpact()}</p>
+                                            </div>
+                                        </ui:repeat>
+                                    </div>
+                                </h:panelGroup>
+                            </div>
                         </h:panelGroup>
                     </section>
                 </h:panelGroup>
@@ -837,7 +914,7 @@
                 </h:panelGroup>
 
                 <h:panelGroup rendered="#{projectPlanBean.project != null or facesContext.postback}">
-                    <section class="card #{projectPlanBean.project != null and projectPriceCheckBean.hasPriceCheck ? '' : 'no-print'}">
+                    <section id="priceCheckSection" class="card #{projectPlanBean.project != null and projectPriceCheckBean.hasPriceCheck ? '' : 'no-print'}">
                         <div class="plan-header">
                             <div>
                                 <h3>Live UK Material Price Check (Gemini + Google Search)</h3>
@@ -995,6 +1072,131 @@
                         </h:panelGroup>
                     </section>
                 </h:panelGroup>
+
+                <!-- Catalog-Grounded Material Substitution Advisor (Gemini / LocalAI) -->
+                <h:panelGroup rendered="#{projectPlanBean.project != null or facesContext.postback}">
+                    <section id="substitutionsSection" class="card #{projectPlanBean.project != null and projectAiAdvisorBean.hasSubstitutions ? '' : 'no-print'}">
+                        <div class="plan-header">
+                            <div>
+                                <h3>Catalog Material Substitution Advisor (Gemini / LocalAI)</h3>
+                                <p class="welcome-subtitle no-print">
+                                    Suggests alternatives strictly from your Shed Planner catalog with approximate GBP cost deltas — works 100% offline on LocalAI.
+                                </p>
+                            </div>
+                            <h:link outcome="/gemini-settings.xhtml" value="AI Settings"
+                                    rendered="#{projectPlanBean.project != null}"
+                                    styleClass="btn btn-secondary no-print"/>
+                        </div>
+
+                        <h:panelGroup layout="block" styleClass="key-status-badge key-status-fallback no-print"
+                                      rendered="#{projectPlanBean.project != null and projectAiAdvisorBean.usingLocalAi}">
+                            <strong>LocalAI Active</strong> — Runs locally using <code>#{projectAiAdvisorBean.activeModelLabel}</code>.
+                        </h:panelGroup>
+
+                        <h:panelGroup layout="block" styleClass="key-status-badge key-status-missing no-print"
+                                      rendered="#{projectPlanBean.project != null and not projectAiAdvisorBean.advisorAvailable}">
+                            <p style="margin: 0 0 0.75rem 0;">Configure a Gemini API key or enable LocalAI to generate material substitutions.</p>
+                            <h:link outcome="/gemini-settings.xhtml" value="Configure AI Settings" styleClass="btn btn-primary"/>
+                        </h:panelGroup>
+
+                        <h:panelGroup layout="block"
+                                      rendered="#{(projectPlanBean.project != null and projectAiAdvisorBean.advisorAvailable) or facesContext.postback}">
+                            <div id="substitutionsAsyncStatus" class="ai-async-status no-print" hidden="hidden" aria-live="polite"></div>
+                            <h:form id="substitutionsForm" styleClass="form-grid no-print" style="margin-top: 0.75rem;">
+                                <h:inputHidden id="substitutionsProjectId" value="#{projectAiAdvisorBean.projectId}"/>
+                                <div class="form-row-two">
+                                    <div class="field">
+                                        <h:outputLabel for="substitutionGoal" value="Optimization Goal"/>
+                                        <h:selectOneMenu id="substitutionGoal" value="#{projectAiAdvisorBean.substitutionGoal}">
+                                            <f:selectItems value="#{projectAiAdvisorBean.goalOptions}" var="opt"
+                                                           itemLabel="#{opt.label()}" itemValue="#{opt.value()}"/>
+                                        </h:selectOneMenu>
+                                    </div>
+                                    <h:panelGroup layout="block" styleClass="field" rendered="#{projectAiAdvisorBean.canOverrideProvider}">
+                                        <h:outputLabel for="substitutionsProviderOverride" value="AI Provider"/>
+                                        <h:selectOneMenu id="substitutionsProviderOverride" value="#{projectAiAdvisorBean.substitutionsProviderOverride}">
+                                            <f:selectItems value="#{projectAiAdvisorBean.providerOverrideOptions}" var="opt"
+                                                           itemLabel="#{opt.label()}" itemValue="#{opt.value()}"/>
+                                        </h:selectOneMenu>
+                                    </h:panelGroup>
+                                </div>
+                                <div class="form-actions">
+                                    <h:commandButton id="runSubstitutionsBtn"
+                                                     value="#{projectPlanBean.project != null and projectAiAdvisorBean.hasSubstitutions ? 'Refresh Substitutions' : 'Suggest Catalog Substitutions'}"
+                                                     action="#{projectAiAdvisorBean.runSubstitutions}"
+                                                     styleClass="btn btn-primary"/>
+                                    <h:commandButton id="deleteSubstitutionsBtn"
+                                                     value="Clear Substitutions"
+                                                     action="#{projectAiAdvisorBean.deleteSubstitutions}"
+                                                     rendered="#{(projectPlanBean.project != null and projectAiAdvisorBean.hasSubstitutions) or facesContext.postback}"
+                                                     styleClass="btn btn-danger"/>
+                                </div>
+                            </h:form>
+
+                            <div id="substitutionsResultHost">
+                                <h:panelGroup layout="block"
+                                              rendered="#{projectPlanBean.project != null and projectAiAdvisorBean.hasSubstitutions}">
+                                    <div class="planning-metrics">
+                                        <div class="planning-metric">
+                                            <span class="planning-metric-label">Current Est. Total</span>
+                                            <strong>&#163;#{projectAiAdvisorBean.substitutions.currentEstimatedTotalGbp()}</strong>
+                                        </div>
+                                        <div class="planning-metric">
+                                            <span class="planning-metric-label">Est. Net Cost Delta</span>
+                                            <strong class="#{projectAiAdvisorBean.deltaCssClass(projectAiAdvisorBean.substitutions.estimatedNetDeltaGbp())}">
+                                                #{projectAiAdvisorBean.formatSignedGbp(projectAiAdvisorBean.substitutions.estimatedNetDeltaGbp())}
+                                            </strong>
+                                        </div>
+                                        <div class="planning-metric">
+                                            <span class="planning-metric-label">Goal</span>
+                                            <strong>#{projectAiAdvisorBean.substitutions.goal()}</strong>
+                                        </div>
+                                        <div class="planning-metric">
+                                            <span class="planning-metric-label">Provider &amp; Model</span>
+                                            <strong>#{projectAiAdvisorBean.substitutions.providerName()} (#{projectAiAdvisorBean.substitutions.modelName()})</strong>
+                                        </div>
+                                    </div>
+                                    <p class="price-summary-note">#{projectAiAdvisorBean.substitutions.summary()}</p>
+                                    <div class="table-scroll">
+                                        <table class="detail-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Current Material</th>
+                                                    <th>Catalog Alternative</th>
+                                                    <th>Focus</th>
+                                                    <th>Est. Delta</th>
+                                                    <th>Pros / Cons &amp; Fit</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <ui:repeat value="#{projectAiAdvisorBean.substitutions.options()}" var="opt">
+                                                    <tr>
+                                                        <td><strong>#{opt.currentMaterial()}</strong></td>
+                                                        <td>
+                                                            <strong>#{opt.suggestedCatalogMaterial()}</strong>
+                                                            <div class="price-item-note">Supplier: #{opt.suggestedSupplier()}</div>
+                                                        </td>
+                                                        <td><span class="advisor-pill advisor-pill-cat">#{opt.focusTag()}</span></td>
+                                                        <td>
+                                                            <span class="#{projectAiAdvisorBean.deltaCssClass(opt.estimatedCostDeltaGbp())}">
+                                                                #{projectAiAdvisorBean.formatSignedGbp(opt.estimatedCostDeltaGbp())}
+                                                            </span>
+                                                        </td>
+                                                        <td>
+                                                            <div class="price-item-note"><strong>Pros:</strong> #{opt.pros()}</div>
+                                                            <div class="price-item-note"><strong>Cons:</strong> #{opt.cons()}</div>
+                                                            <div class="price-item-note">#{opt.suitabilityNote()}</div>
+                                                        </td>
+                                                    </tr>
+                                                </ui:repeat>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </h:panelGroup>
+                            </div>
+                        </h:panelGroup>
+                    </section>
+                </h:panelGroup>
             </section>
 
             <!-- TAB 3: CUT LIST -->
@@ -1114,7 +1316,7 @@
 
             <!-- TAB 4: PLANNING & SAFETY -->
             <section id="panel-planning"
-                     class="plan-tab-panel"
+                     class="plan-tab-panel #{(projectPlanBean.project != null and (projectPlanBean.ukPlanningAssessmentEnabled or projectEngineeringBean.hasStructuralChecks or projectAiAdvisorBean.hasPlanningExplainer)) ? '' : 'no-print'}"
                      role="tabpanel"
                      aria-labelledby="tab-planning"
                      data-tab-panel="planning">
@@ -1241,6 +1443,110 @@
                                 </tbody>
                             </table>
                         </div>
+                    </section>
+                </h:panelGroup>
+
+                <!-- Plain-English Planning & Structural Explainer (Gemini / LocalAI) -->
+                <h:panelGroup rendered="#{projectPlanBean.project != null or facesContext.postback}">
+                    <section id="planningExplainerSection" class="card #{projectPlanBean.project != null and projectAiAdvisorBean.hasPlanningExplainer ? '' : 'no-print'}">
+                        <div class="plan-header">
+                            <div>
+                                <h3>Plain-English Planning &amp; Structural Explainer (Gemini / LocalAI)</h3>
+                                <p class="welcome-subtitle no-print">
+                                    Translates UK GPDO Class E rules and timber span screening into everyday English, plus drafts a polite neighbour courtesy note.
+                                </p>
+                            </div>
+                            <h:link outcome="/gemini-settings.xhtml" value="AI Settings"
+                                    rendered="#{projectPlanBean.project != null}"
+                                    styleClass="btn btn-secondary no-print"/>
+                        </div>
+
+                        <h:panelGroup layout="block" styleClass="key-status-badge key-status-fallback no-print"
+                                      rendered="#{projectPlanBean.project != null and projectAiAdvisorBean.usingLocalAi}">
+                            <strong>LocalAI Active</strong> — Runs locally using <code>#{projectAiAdvisorBean.activeModelLabel}</code>.
+                        </h:panelGroup>
+
+                        <h:panelGroup layout="block" styleClass="key-status-badge key-status-missing no-print"
+                                      rendered="#{projectPlanBean.project != null and not projectAiAdvisorBean.advisorAvailable}">
+                            <p style="margin: 0 0 0.75rem 0;">Configure a Gemini API key or enable LocalAI to generate a plain-English explanation.</p>
+                            <h:link outcome="/gemini-settings.xhtml" value="Configure AI Settings" styleClass="btn btn-primary"/>
+                        </h:panelGroup>
+
+                        <h:panelGroup layout="block"
+                                      rendered="#{(projectPlanBean.project != null and projectAiAdvisorBean.advisorAvailable) or facesContext.postback}">
+                            <div id="planningExplainerAsyncStatus" class="ai-async-status no-print" hidden="hidden" aria-live="polite"></div>
+                            <h:form id="planningExplainerForm" styleClass="form-grid no-print" style="margin-top: 0.75rem;">
+                                <h:inputHidden id="explainerProjectId" value="#{projectAiAdvisorBean.projectId}"/>
+                                <div class="form-row-two">
+                                    <div class="field">
+                                        <h:outputLabel for="neighbourName" value="Neighbour Name (Optional)"/>
+                                        <h:inputText id="neighbourName" value="#{projectAiAdvisorBean.neighbourName}" maxlength="100"/>
+                                    </div>
+                                    <div class="field">
+                                        <h:outputLabel for="plannedStartNote" value="Planned Start / Timing (Optional)"/>
+                                        <h:inputText id="plannedStartNote" value="#{projectAiAdvisorBean.plannedStartNote}" maxlength="160"/>
+                                    </div>
+                                    <h:panelGroup layout="block" styleClass="field" rendered="#{projectAiAdvisorBean.canOverrideProvider}">
+                                        <h:outputLabel for="explainerProviderOverride" value="AI Provider"/>
+                                        <h:selectOneMenu id="explainerProviderOverride" value="#{projectAiAdvisorBean.explainerProviderOverride}">
+                                            <f:selectItems value="#{projectAiAdvisorBean.providerOverrideOptions}" var="opt"
+                                                           itemLabel="#{opt.label()}" itemValue="#{opt.value()}"/>
+                                        </h:selectOneMenu>
+                                    </h:panelGroup>
+                                </div>
+                                <div class="form-actions">
+                                    <h:commandButton id="runPlanningExplainerBtn"
+                                                     value="#{projectPlanBean.project != null and projectAiAdvisorBean.hasPlanningExplainer ? 'Regenerate Explanation' : 'Explain in Plain English'}"
+                                                     action="#{projectAiAdvisorBean.generatePlanningExplainer}"
+                                                     styleClass="btn btn-primary"/>
+                                    <h:commandButton id="deletePlanningExplainerBtn"
+                                                     value="Clear Explanation"
+                                                     action="#{projectAiAdvisorBean.deletePlanningExplainer}"
+                                                     rendered="#{(projectPlanBean.project != null and projectAiAdvisorBean.hasPlanningExplainer) or facesContext.postback}"
+                                                     styleClass="btn btn-danger"/>
+                                </div>
+                            </h:form>
+
+                            <div id="planningExplainerResultHost">
+                                <h:panelGroup layout="block"
+                                              rendered="#{projectPlanBean.project != null and projectAiAdvisorBean.hasPlanningExplainer}">
+                                    <div class="planning-metrics">
+                                        <div class="planning-metric">
+                                            <span class="planning-metric-label">Provider &amp; Model</span>
+                                            <strong>#{projectAiAdvisorBean.planningExplainer.providerName()} (#{projectAiAdvisorBean.planningExplainer.modelName()})</strong>
+                                        </div>
+                                    </div>
+                                    <div class="advisor-card-grid">
+                                        <div class="advisor-item-card">
+                                            <strong>Planning Permission in Plain English</strong>
+                                            <p class="advisor-text">#{projectAiAdvisorBean.planningExplainer.planningPlainEnglish()}</p>
+                                        </div>
+                                        <div class="advisor-item-card">
+                                            <strong>Structural Checks in Plain English</strong>
+                                            <p class="advisor-text">#{projectAiAdvisorBean.planningExplainer.structuralPlainEnglish()}</p>
+                                        </div>
+                                    </div>
+                                    <h:panelGroup layout="block" styleClass="advisor-prep-box"
+                                                  rendered="#{not empty projectAiAdvisorBean.planningExplainer.keyActionPoints()}">
+                                        <strong>Key Action Points</strong>
+                                        <ul class="planning-notes-list">
+                                            <ui:repeat value="#{projectAiAdvisorBean.planningExplainer.keyActionPoints()}" var="act">
+                                                <li>#{act}</li>
+                                            </ui:repeat>
+                                        </ul>
+                                    </h:panelGroup>
+                                    <h:panelGroup layout="block" styleClass="neighbour-note-box"
+                                                  rendered="#{not empty projectAiAdvisorBean.planningExplainer.neighbourCourtesyNote()}">
+                                        <div class="advisor-item-head">
+                                            <strong>Draft Neighbour Courtesy Note</strong>
+                                            <button type="button" class="btn btn-secondary no-print" onclick="copyNeighbourNote()">Copy Note</button>
+                                        </div>
+                                        <pre id="neighbourNoteText" class="neighbour-note-text">#{projectAiAdvisorBean.planningExplainer.neighbourCourtesyNote()}</pre>
+                                    </h:panelGroup>
+                                    <p class="advisor-disclaimer">#{projectAiAdvisorBean.planningExplainer.disclaimer()}</p>
+                                </h:panelGroup>
+                            </div>
+                        </h:panelGroup>
                     </section>
                 </h:panelGroup>
             </section>
@@ -1485,33 +1791,171 @@
                 </h:panelGroup>
 
                 <h:panelGroup rendered="#{projectPlanBean.project != null or facesContext.postback}">
-                    <section class="card no-print">
+                    <section id="scheduleSection" class="card #{projectPlanBean.project != null and projectAiAdvisorBean.hasWeekendSchedule ? '' : 'no-print'}">
                         <div class="plan-header">
                             <div>
-                                <h3>AI Shed Build Coach (Gemini Stateful Interactions)</h3>
+                                <h3>Personalized Weekend Build Schedule (Gemini / LocalAI)</h3>
                                 <p class="welcome-subtitle no-print">
-                                    Ask follow-up DIY questions grounded on this shed&#39;s exact dimensions, materials, and build stages using <code>gemini-helium</code> with server-side multi-turn state (<code>previous_interaction_id</code>).
+                                    Generates a realistic weekend-by-weekend plan flagging weather-sensitive tasks and two-person lifts.
                                 </p>
                             </div>
-                            <h:link outcome="/gemini-settings.xhtml" value="Manage API Key"
-                                    rendered="#{projectPlanBean.project != null and projectCoachBean.geminiKeyConfigured}"
-                                    styleClass="btn btn-secondary no-print"/>
-                            <h:link outcome="/gemini-settings.xhtml" value="Add Gemini API Key"
-                                    rendered="#{projectPlanBean.project != null and not projectCoachBean.geminiKeyConfigured}"
+                            <h:link outcome="/gemini-settings.xhtml" value="AI Settings"
+                                    rendered="#{projectPlanBean.project != null}"
                                     styleClass="btn btn-secondary no-print"/>
                         </div>
 
+                        <h:panelGroup layout="block" styleClass="key-status-badge key-status-fallback no-print"
+                                      rendered="#{projectPlanBean.project != null and projectAiAdvisorBean.usingLocalAi}">
+                            <strong>LocalAI Active</strong> — Runs locally using <code>#{projectAiAdvisorBean.activeModelLabel}</code>.
+                        </h:panelGroup>
+
                         <h:panelGroup layout="block" styleClass="key-status-badge key-status-missing no-print"
-                                      rendered="#{projectPlanBean.project != null and not projectCoachBean.geminiKeyConfigured}">
+                                      rendered="#{projectPlanBean.project != null and not projectAiAdvisorBean.advisorAvailable}">
+                            <p style="margin: 0 0 0.75rem 0;">Configure a Gemini API key or enable LocalAI to generate a personalized schedule.</p>
+                            <h:link outcome="/gemini-settings.xhtml" value="Configure AI Settings" styleClass="btn btn-primary"/>
+                        </h:panelGroup>
+
+                        <h:panelGroup layout="block"
+                                      rendered="#{(projectPlanBean.project != null and projectAiAdvisorBean.advisorAvailable) or facesContext.postback}">
+                            <div id="scheduleAsyncStatus" class="ai-async-status no-print" hidden="hidden" aria-live="polite"></div>
+                            <h:form id="scheduleForm" styleClass="form-grid no-print" style="margin-top: 0.75rem;">
+                                <h:inputHidden id="scheduleProjectId" value="#{projectAiAdvisorBean.projectId}"/>
+                                <div class="form-row-two">
+                                    <div class="field">
+                                        <h:outputLabel for="skillLevel" value="DIY Experience"/>
+                                        <h:selectOneMenu id="skillLevel" value="#{projectAiAdvisorBean.skillLevel}">
+                                            <f:selectItems value="#{projectAiAdvisorBean.skillOptions}" var="opt"
+                                                           itemLabel="#{opt.label()}" itemValue="#{opt.value()}"/>
+                                        </h:selectOneMenu>
+                                    </div>
+                                    <div class="field">
+                                        <h:outputLabel for="toolLevel" value="Available Tools"/>
+                                        <h:selectOneMenu id="toolLevel" value="#{projectAiAdvisorBean.toolLevel}">
+                                            <f:selectItems value="#{projectAiAdvisorBean.toolOptions}" var="opt"
+                                                           itemLabel="#{opt.label()}" itemValue="#{opt.value()}"/>
+                                        </h:selectOneMenu>
+                                    </div>
+                                    <div class="field">
+                                        <h:outputLabel for="buildersCount" value="People Helping (1-4)"/>
+                                        <h:inputText id="buildersCount" value="#{projectAiAdvisorBean.buildersCount}" maxlength="2"/>
+                                    </div>
+                                    <div class="field">
+                                        <h:outputLabel for="hoursPerWeekendDay" value="Hours per Weekend Day (3-10)"/>
+                                        <h:inputText id="hoursPerWeekendDay" value="#{projectAiAdvisorBean.hoursPerWeekendDay}" maxlength="2"/>
+                                    </div>
+                                    <h:panelGroup layout="block" styleClass="field" rendered="#{projectAiAdvisorBean.canOverrideProvider}">
+                                        <h:outputLabel for="scheduleProviderOverride" value="AI Provider"/>
+                                        <h:selectOneMenu id="scheduleProviderOverride" value="#{projectAiAdvisorBean.scheduleProviderOverride}">
+                                            <f:selectItems value="#{projectAiAdvisorBean.providerOverrideOptions}" var="opt"
+                                                           itemLabel="#{opt.label()}" itemValue="#{opt.value()}"/>
+                                        </h:selectOneMenu>
+                                    </h:panelGroup>
+                                </div>
+                                <div class="form-actions">
+                                    <h:commandButton id="runScheduleBtn"
+                                                     value="#{projectPlanBean.project != null and projectAiAdvisorBean.hasWeekendSchedule ? 'Regenerate Schedule' : 'Generate Weekend Schedule'}"
+                                                     action="#{projectAiAdvisorBean.generateSchedule}"
+                                                     styleClass="btn btn-primary"/>
+                                    <h:commandButton id="deleteScheduleBtn"
+                                                     value="Clear Schedule"
+                                                     action="#{projectAiAdvisorBean.deleteSchedule}"
+                                                     rendered="#{(projectPlanBean.project != null and projectAiAdvisorBean.hasWeekendSchedule) or facesContext.postback}"
+                                                     styleClass="btn btn-danger"/>
+                                </div>
+                            </h:form>
+
+                            <div id="scheduleResultHost">
+                                <h:panelGroup layout="block"
+                                              rendered="#{projectPlanBean.project != null and projectAiAdvisorBean.hasWeekendSchedule}">
+                                    <div class="planning-metrics">
+                                        <div class="planning-metric">
+                                            <span class="planning-metric-label">Estimated Weekends</span>
+                                            <strong>#{projectAiAdvisorBean.weekendSchedule.estimatedWeekends()}</strong>
+                                        </div>
+                                        <div class="planning-metric">
+                                            <span class="planning-metric-label">Total Build Hours</span>
+                                            <strong>#{projectAiAdvisorBean.weekendSchedule.totalEstimatedHours()} hrs</strong>
+                                        </div>
+                                        <div class="planning-metric">
+                                            <span class="planning-metric-label">Crew</span>
+                                            <strong>#{projectAiAdvisorBean.weekendSchedule.buildersCount()} builder(s) · #{projectAiAdvisorBean.weekendSchedule.skillLevel()}</strong>
+                                        </div>
+                                        <div class="planning-metric">
+                                            <span class="planning-metric-label">Provider &amp; Model</span>
+                                            <strong>#{projectAiAdvisorBean.weekendSchedule.providerName()} (#{projectAiAdvisorBean.weekendSchedule.modelName()})</strong>
+                                        </div>
+                                    </div>
+                                    <p class="price-summary-note">#{projectAiAdvisorBean.weekendSchedule.summary()}</p>
+                                    <h:panelGroup layout="block" styleClass="advisor-prep-box"
+                                                  rendered="#{not empty projectAiAdvisorBean.weekendSchedule.preparationChecklist()}">
+                                        <strong>Before Weekend 1:</strong>
+                                        <ul class="planning-notes-list">
+                                            <ui:repeat value="#{projectAiAdvisorBean.weekendSchedule.preparationChecklist()}" var="prep">
+                                                <li>#{prep}</li>
+                                            </ui:repeat>
+                                        </ul>
+                                    </h:panelGroup>
+                                    <div class="advisor-card-grid">
+                                        <ui:repeat value="#{projectAiAdvisorBean.weekendSchedule.sessions()}" var="buildSession">
+                                            <div class="advisor-item-card">
+                                                <div class="advisor-item-head">
+                                                    <strong>#{buildSession.dayLabel()} — #{buildSession.focusTitle()}</strong>
+                                                    <div class="advisor-badges">
+                                                        <span class="advisor-pill advisor-pill-cat">#{buildSession.estimatedHours()} hrs</span>
+                                                        <h:panelGroup styleClass="status-badge status-advisory" rendered="#{buildSession.weatherSensitive()}">WEATHER</h:panelGroup>
+                                                        <h:panelGroup styleClass="status-badge status-fail" rendered="#{buildSession.twoPersonLiftRequired()}">2-PERSON LIFT</h:panelGroup>
+                                                    </div>
+                                                </div>
+                                                <ul class="planning-notes-list">
+                                                    <ui:repeat value="#{buildSession.tasks()}" var="task">
+                                                        <li>#{task}</li>
+                                                    </ui:repeat>
+                                                </ul>
+                                                <h:panelGroup rendered="#{not empty buildSession.weatherNote()}">
+                                                    <p class="advisor-text"><strong>Weather:</strong> #{buildSession.weatherNote()}</p>
+                                                </h:panelGroup>
+                                                <h:panelGroup rendered="#{not empty buildSession.safetyAndSkillNote()}">
+                                                    <p class="advisor-text"><strong>Tip:</strong> #{buildSession.safetyAndSkillNote()}</p>
+                                                </h:panelGroup>
+                                            </div>
+                                        </ui:repeat>
+                                    </div>
+                                </h:panelGroup>
+                            </div>
+                        </h:panelGroup>
+                    </section>
+                </h:panelGroup>
+
+                <h:panelGroup rendered="#{projectPlanBean.project != null or facesContext.postback}">
+                    <section id="coachSection" class="card #{projectPlanBean.project != null and projectCoachBean.hasConversation ? '' : 'no-print'}">
+                        <div class="plan-header">
+                            <div>
+                                <h3>AI Shed Build Coach (Gemini / LocalAI)</h3>
+                                <p class="welcome-subtitle no-print">
+                                    Ask follow-up DIY questions grounded on this shed&#39;s exact dimensions, materials, and build stages using Gemini stateful Interactions API or LocalAI chat completions.
+                                </p>
+                            </div>
+                            <h:link outcome="/gemini-settings.xhtml" value="AI Settings"
+                                    rendered="#{projectPlanBean.project != null}"
+                                    styleClass="btn btn-secondary no-print"/>
+                        </div>
+
+                        <h:panelGroup layout="block" styleClass="key-status-badge key-status-fallback no-print"
+                                      rendered="#{projectPlanBean.project != null and projectCoachBean.usingLocalAi}">
+                            <strong>LocalAI Active</strong> — Build Coach replies will be generated locally using <code>#{projectCoachBean.activeModelLabel}</code>.
+                        </h:panelGroup>
+
+                        <h:panelGroup layout="block" styleClass="key-status-badge key-status-missing no-print"
+                                      rendered="#{projectPlanBean.project != null and not projectCoachBean.coachAvailable}">
                             <p style="margin: 0 0 0.75rem 0;">
-                                The AI Shed Build Coach uses <code>gemini-helium</code> stateful conversations and requires your personal Gemini API key.
+                                Configure a personal Gemini API key or enable LocalAI on the server to use the AI Shed Build Coach.
                             </p>
-                            <h:link outcome="/gemini-settings.xhtml" value="Configure Gemini API Key"
+                            <h:link outcome="/gemini-settings.xhtml" value="Configure AI Settings"
                                     styleClass="btn btn-primary"/>
                         </h:panelGroup>
 
                         <h:panelGroup layout="block"
-                                      rendered="#{(projectPlanBean.project != null and projectCoachBean.geminiKeyConfigured) or facesContext.postback}">
+                                      rendered="#{(projectPlanBean.project != null and projectCoachBean.coachAvailable) or facesContext.postback}">
                             <div id="coachResultHost">
                             <h:panelGroup layout="block" styleClass="coach-thread"
                                           rendered="#{projectPlanBean.project != null and projectCoachBean.hasConversation}">
@@ -1528,7 +1972,7 @@
                             </h:panelGroup>
                             </div>
 
-                            <div class="coach-prompts">
+                            <div class="coach-prompts no-print">
                                 <span class="planning-metric-label">Quick Questions:</span>
                                 <ui:repeat value="#{projectCoachBean.suggestedPrompts}" var="prompt">
                                     <button type="button" class="coach-prompt-chip"
@@ -1546,6 +1990,15 @@
                                     <h:inputTextarea id="coachQuestion" value="#{projectCoachBean.question}"
                                                      rows="3"/>
                                 </div>
+                                <h:panelGroup layout="block" styleClass="form-row-two" rendered="#{projectCoachBean.canOverrideProvider}">
+                                    <div class="field">
+                                        <h:outputLabel for="coachProviderOverride" value="AI Provider"/>
+                                        <h:selectOneMenu id="coachProviderOverride" value="#{projectCoachBean.providerOverride}">
+                                            <f:selectItems value="#{projectCoachBean.providerOverrideOptions}" var="opt"
+                                                           itemLabel="#{opt.label()}" itemValue="#{opt.value()}"/>
+                                        </h:selectOneMenu>
+                                    </div>
+                                </h:panelGroup>
                                 <div class="form-actions">
                                     <h:commandButton id="askCoachBtn"
                                                      value="Ask Build Coach"
@@ -1575,7 +2028,8 @@
             </section>
         </div>
 
-        <script src="#{request.contextPath}/js/plan-ai-async.js?v=1" defer="defer"></script>
+        <script src="#{request.contextPath}/js/plan-ai-async.js?v=3" defer="defer"></script>
+        <script src="#{request.contextPath}/js/plan-ai-advisors.js?v=3" defer="defer"></script>
         <script type="text/javascript">
             //<![CDATA[
             (function () {

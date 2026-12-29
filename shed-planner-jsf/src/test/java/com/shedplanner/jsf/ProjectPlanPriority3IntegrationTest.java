@@ -70,7 +70,7 @@ class ProjectPlanPriority3IntegrationTest {
     when(authServiceClient.login(any(LoginRequest.class)))
         .thenReturn(new AuthResponse("tok", "u1", "alice"));
     when(geminiServiceClient.getKeyStatus("tok"))
-        .thenReturn(new GeminiKeyStatusDto(false, "", null, false, ""));
+        .thenReturn(new GeminiKeyStatusDto(false, "", null, false, "", "", "AUTO"));
     when(geminiServiceClient.getProjectVisual("tok", PROJECT_1)).thenReturn(Optional.empty());
     when(geminiServiceClient.getProjectPriceCheck("tok", PROJECT_1)).thenReturn(Optional.empty());
     when(projectCoachClient.getConversation("tok", PROJECT_1)).thenReturn(Optional.empty());

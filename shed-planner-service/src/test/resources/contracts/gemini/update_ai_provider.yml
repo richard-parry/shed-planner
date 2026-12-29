@@ -1,0 +1,21 @@
+description: Update the authenticated user's AI provider preference
+request:
+  method: PUT
+  url: /api/gemini-settings/provider
+  headers:
+    Authorization: Bearer valid-token
+    Content-Type: application/json
+  body:
+    aiProviderPreference: LOCALAI
+response:
+  status: 200
+  headers:
+    Content-Type: application/json
+  body:
+    configured: true
+    maskedKey: AIza...1234
+    updatedAt: "2026-01-15T10:00:00Z"
+    localAiFallbackEnabled: true
+    localAiModel: flux.1-dev-ggml
+    localAiTextModel: gemma-3-4b-it
+    aiProviderPreference: LOCALAI

@@ -42,15 +42,21 @@ class GeminiSettingsControllerTest {
         .thenReturn(Optional.of(new AuthenticatedUser("u1", "alice")));
     Instant now = Instant.parse("2026-01-15T10:00:00Z");
     GeminiKeyStatusDto configured =
-        new GeminiKeyStatusDto(true, "AIza...1234", now, true, "flux.1-dev-ggml");
+        new GeminiKeyStatusDto(
+            true, "AIza...1234", now, true, "flux.1-dev-ggml", "gemma-3-4b-it", "AUTO");
+    GeminiKeyStatusDto localPref =
+        new GeminiKeyStatusDto(
+            true, "AIza...1234", now, true, "flux.1-dev-ggml", "gemma-3-4b-it", "LOCALAI");
     when(geminiSettingsService.getKeyStatus("u1")).thenReturn(configured);
     when(geminiSettingsService.saveApiKey("u1", "AIzaSyValidKeyValue1234")).thenReturn(configured);
+    when(geminiSettingsService.saveProviderPreference("u1", "LOCALAI")).thenReturn(localPref);
 
     mockMvc
         .perform(get("/api/gemini-settings").header(HttpHeaders.AUTHORIZATION, "Bearer tok"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.configured").value(true))
-        .andExpect(jsonPath("$.maskedKey").value("AIza...1234"));
+        .andExpect(jsonPath("$.maskedKey").value("AIza...1234"))
+        .andExpect(jsonPath("$.aiProviderPreference").value("AUTO"));
 
     mockMvc
         .perform(
@@ -60,6 +66,15 @@ class GeminiSettingsControllerTest {
                 .content("{\"apiKey\":\"AIzaSyValidKeyValue1234\"}"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.configured").value(true));
+
+    mockMvc
+        .perform(
+            put("/api/gemini-settings/provider")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer tok")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"aiProviderPreference\":\"LOCALAI\"}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.aiProviderPreference").value("LOCALAI"));
 
     mockMvc
         .perform(

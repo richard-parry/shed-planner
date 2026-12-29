@@ -24,6 +24,7 @@ import com.shedplanner.planner.dto.ProjectPreviewRequest;
 import com.shedplanner.planner.dto.ProjectSummaryDto;
 import com.shedplanner.planner.dto.UpdateChecklistItemRequest;
 import com.shedplanner.planner.repository.CatalogMaterialRepository;
+import com.shedplanner.planner.repository.ProjectAiReportRepository;
 import com.shedplanner.planner.repository.ProjectChecklistStateRepository;
 import com.shedplanner.planner.repository.ProjectPriceCheckRepository;
 import com.shedplanner.planner.repository.ProjectVisualRepository;
@@ -47,6 +48,7 @@ class ProjectServiceTest {
   @Mock private ProjectChecklistStateRepository checklistStateRepository;
   @Mock private ProjectVisualRepository projectVisualRepository;
   @Mock private ProjectPriceCheckRepository projectPriceCheckRepository;
+  @Mock private ProjectAiReportRepository projectAiReportRepository;
   @Mock private CatalogMaterialRepository catalogMaterialRepository;
 
   private ProjectService projectService;
@@ -59,6 +61,7 @@ class ProjectServiceTest {
             checklistStateRepository,
             projectVisualRepository,
             projectPriceCheckRepository,
+            projectAiReportRepository,
             new BasePlanGenerator(catalogMaterialRepository),
             new ProjectMapper());
   }

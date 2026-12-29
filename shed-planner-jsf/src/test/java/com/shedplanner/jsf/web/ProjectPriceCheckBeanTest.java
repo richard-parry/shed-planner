@@ -49,7 +49,7 @@ class ProjectPriceCheckBeanTest {
     when(userSession.isLoggedIn()).thenReturn(true);
     when(userSession.getToken()).thenReturn("tok");
     when(geminiServiceClient.getKeyStatus("tok"))
-        .thenReturn(new GeminiKeyStatusDto(true, "AIza...1234", null, false, ""));
+        .thenReturn(new GeminiKeyStatusDto(true, "AIza...1234", null, false, "", "", "AUTO"));
     assertThat(loggedInBean.isGeminiKeyConfigured()).isTrue();
 
     when(projectPlanBean.getProjectId()).thenReturn(PROJECT_ID.toString());

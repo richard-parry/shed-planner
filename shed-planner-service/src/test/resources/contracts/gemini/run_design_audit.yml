@@ -1,0 +1,25 @@
+description: Run AI design audit for a project
+request:
+  method: POST
+  url: /api/projects/22222222-2222-2222-2222-222222222222/ai/design-audit
+  headers:
+    Authorization: Bearer valid-token
+response:
+  status: 200
+  headers:
+    Content-Type: application/json
+  body:
+    projectId: 22222222-2222-2222-2222-222222222222
+    providerName: Gemini
+    modelName: gemini-helium
+    generatedAt: "2026-01-15T10:00:00Z"
+    overallVerdict: OPTIMIZATION_OPPORTUNITIES
+    executiveSummary: Small sizing tweaks can lower timber waste.
+    estimatedPotentialSavingsGbp: 45.00
+    findings:
+      - category: WASTE
+        severity: MEDIUM
+        title: Tighten length to 3.0m
+        rationale: Avoids a short leftover offcut.
+        suggestedChange: Reduce length from 3.1m to 3.0m.
+        expectedImpact: Saves around £45 in timber and boards.

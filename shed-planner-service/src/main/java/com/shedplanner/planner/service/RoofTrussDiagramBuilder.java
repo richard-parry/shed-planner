@@ -31,11 +31,31 @@ final class RoofTrussDiagramBuilder {
   private static final double GAMBREL_COLLAR_RATIO = 0.75;
   private static final String SVG_OPEN =
       "<svg viewBox='0 0 280 154' xmlns='http://www.w3.org/2000/svg'>";
+  private static final String BIRDSMOUTH_SVG_OPEN =
+      "<svg viewBox='0 0 280 174' xmlns='http://www.w3.org/2000/svg'>";
   private static final String SVG_CLOSE = "</svg>";
   private static final String DASH_4_3 = "' stroke-dasharray='4,3'/>";
+  private static final double BM_PLATE_OUTER_X = 108.0;
+  private static final double BM_PLATE_W = 54.0;
+  private static final double BM_PLATE_TOP_Y = 86.0;
+  private static final double BM_RAFTER_DEPTH_PX = 34.0;
+  private static final double BM_MAX_THIRD_PX = BM_RAFTER_DEPTH_PX / 3.0;
+  private static final String RED_LINE_FMT =
+      "<line x1='%.1f' y1='%.1f' x2='%.1f' y2='%.1f' stroke='#c62828'";
 
   private RoofTrussDiagramBuilder() {}
 
+  /**
+   * Renders a blueprint-style SVG diagram of an assembled Apex roof truss.
+   *
+   * <p>Draws wall-plate bearings, pitched rafters with 300mm overhangs, ceiling/eaves tie, optional
+   * collar tie, peak OSB gusset polygon with fixing nail markers, span/rise dimension lines, and
+   * summary annotations showing truss count, rafter cut length, section, and gusset totals.
+   *
+   * @param params parsed shed parameters providing shed width
+   * @param calc computed calculation result providing rise, rafter length, count, and section
+   * @return complete inline {@code <svg>} markup string for the Apex truss diagram
+   */
   static String buildApexTrussSvg(ShedParameters params, ShedCalculationResult calc) {
     int widthMm = (int) Math.round(params.widthMeters() * 1000.0);
     int riseMm = (int) Math.round(calc.roofRiseM() * 1000.0);
@@ -101,6 +121,17 @@ final class RoofTrussDiagramBuilder {
     return svg.toString();
   }
 
+  /**
+   * Renders a blueprint-style SVG diagram of a Barn (Gambrel) roof truss jig and assembly.
+   *
+   * <p>Computes jig baseline width, knuckle inset and height, peak rise, and collar tie span, then
+   * renders the jig baseline with locator blocks, 60-degree lower and 20-degree upper rafters,
+   * knuckle and peak OSB gusset boxes, dimension callouts, and lower/upper cut-length summary text.
+   *
+   * @param params parsed shed parameters providing shed width
+   * @param calc computed calculation result providing rise, rafter lengths, and member counts
+   * @return complete inline {@code <svg>} markup string for the Gambrel truss diagram
+   */
   static String buildGambrelTrussSvg(ShedParameters params, ShedCalculationResult calc) {
     int widthMm = (int) Math.round(params.widthMeters() * 1000.0);
     int lowerRunMm = (int) Math.round(widthMm * GAMBREL_LOWER_RUN_RATIO);
@@ -160,6 +191,17 @@ final class RoofTrussDiagramBuilder {
     return svg.toString();
   }
 
+  /**
+   * Renders a two-panel SVG detail diagram of the Gambrel knuckle and peak gusset joints.
+   *
+   * <p>Draws the left panel illustrating the 60-to-20 degree knuckle joint (140-degree interior
+   * angle, 20-degree mitre cut, collar tie, and gusset plate) and the right panel illustrating the
+   * 20-degree peak plumb joint with eaves birdsmouth depth callouts from {@link BirdsmouthSpec}.
+   *
+   * @param params parsed shed parameters providing roof type label
+   * @param calc computed calculation result providing {@link BirdsmouthSpec}
+   * @return complete inline {@code <svg>} markup string for the Gambrel joint detail diagram
+   */
   static String buildGambrelJointDetailSvg(ShedParameters params, ShedCalculationResult calc) {
     BirdsmouthSpec bm = calc.birdsmouthSpec();
     StringBuilder svg = new StringBuilder(SVG_CAPACITY);
@@ -210,25 +252,198 @@ final class RoofTrussDiagramBuilder {
     return svg.toString();
   }
 
+  /**
+   * Renders a close-up SVG cross-section diagram of the rafter birdsmouth notch over double top
+   * wall plates.
+   *
+   * <p>Clamps the visual pitch angle between 11 and 26 degrees for legible drafting, computes seat,
+   * heel, tail, and ridge-end coordinates within the viewport, draws the stud and double top
+   * plates, and delegates rafter polygon and dimension annotation rendering to {@link
+   * #appendBirdsmouthNotchAndRafter} and {@link #appendBirdsmouthAnnotations}.
+   *
+   * @param params parsed shed parameters providing roof type label
+   * @param calc computed calculation result providing {@link BirdsmouthSpec}
+   * @return complete inline {@code <svg>} markup string for the birdsmouth detail diagram
+   */
   static String buildBirdsmouthDetailSvg(ShedParameters params, ShedCalculationResult calc) {
     BirdsmouthSpec bm = calc.birdsmouthSpec();
+    double theta = Math.toRadians(Math.max(11.0, Math.min(26.0, bm.seatCutAngleDeg())));
+    double tanT = Math.tan(theta);
+    double cosT = Math.cos(theta);
+    double seatPx =
+        Math.min(
+            48.0, Math.max(24.0, Math.min(BM_PLATE_W - 6.0, BM_MAX_THIRD_PX / Math.sin(theta))));
+    double heelX = BM_PLATE_OUTER_X + seatPx;
+    double plumbBottomY = BM_PLATE_TOP_Y + seatPx * tanT;
+    double rafterVertPx = BM_RAFTER_DEPTH_PX / cosT;
+    double thirdVertPx = BM_MAX_THIRD_PX / cosT;
+
+    double tailX = Math.max(40.0, heelX - (122.0 - BM_PLATE_TOP_Y) / tanT);
+    double ridgeEndX = Math.min(238.0, heelX + (BM_PLATE_TOP_Y - rafterVertPx - 24.0) / tanT);
+    double tailBottomY = BM_PLATE_TOP_Y - (tailX - heelX) * tanT;
+    double ridgeBottomY = BM_PLATE_TOP_Y - (ridgeEndX - heelX) * tanT;
+
     StringBuilder svg = new StringBuilder(SVG_CAPACITY);
-    svg.append(
-            SVG_OPEN
-                + "<rect x='118' y='74' width='52' height='18' fill='#e8d5b7' stroke='#5a3a1e'"
-                + " stroke-width='1.5'/><rect x='118' y='92' width='52' height='18'"
-                + " fill='#e8d5b7' stroke='#5a3a1e' stroke-width='1.5'/>")
-        .append(centeredText(144, 104, FONT_SMALL, GUSSET_STROKE, "Top Plates"))
+    svg.append(BIRDSMOUTH_SVG_OPEN)
         .append(
-            "<polygon points='38,94 238,24 248,50 48,120' fill='#fdf6e7' stroke='#8b5a2b'"
-                + " stroke-width='2'/><polygon points='118,74 166,74 118,62' fill='#fdecea'"
-                + " stroke='#c62828' stroke-width='1.2'/><line x1='96' y1='64' x2='196' y2='29'"
-                + " stroke='#c62828' stroke-width='1.0' stroke-dasharray='3,3'/>");
-    appendDimH(svg, 44, 118, 124, 8, "Overhang: " + bm.distanceFromEndMm() + "mm");
+            "<rect x='108' y='114' width='54' height='8' fill='#f1e6d2' stroke='#8b6b4a'"
+                + " stroke-width='1'/>"
+                + "<rect x='108' y='86' width='54' height='14' fill='#e8d5b7' stroke='#5a3a1e'"
+                + " stroke-width='1.5'/>"
+                + "<rect x='108' y='100' width='54' height='14' fill='#e8d5b7' stroke='#5a3a1e'"
+                + " stroke-width='1.5'/>")
+        .append(centeredText(135, 109, FONT_SMALL, GUSSET_STROKE, "Top Plates"));
+
+    appendBirdsmouthNotchAndRafter(
+        svg,
+        new BirdsmouthGeom(
+            heelX,
+            plumbBottomY,
+            rafterVertPx,
+            thirdVertPx,
+            tailX,
+            tailBottomY,
+            ridgeEndX,
+            ridgeBottomY,
+            tanT));
+    appendBirdsmouthAnnotations(svg, params, bm, tailX, heelX);
+    return svg.append(SVG_CLOSE).toString();
+  }
+
+  /**
+   * Appends the birdsmouth-notched rafter polygon, removed wedge highlight, and 1/3 depth limit
+   * guide lines to the SVG builder.
+   *
+   * <p>Draws the shaded removed-notch reference triangle, the 7-vertex notched rafter body seating
+   * onto the outer top plate corner, dashed original soffit and 1/3 max-depth limit lines, bold red
+   * seat/heel cut lines, and a right-angle square indicator at the notch corner.
+   *
+   * @param svg mutable SVG string builder
+   * @param g precomputed screen-space coordinates and slopes for the birdsmouth diagram
+   */
+  private static void appendBirdsmouthNotchAndRafter(StringBuilder svg, BirdsmouthGeom g) {
+    double thirdStartX = Math.max(g.tailX() + 8.0, BM_PLATE_OUTER_X - 20.0);
+    double thirdEndX = Math.min(g.ridgeEndX() - 8.0, g.heelX() + 26.0);
+    double thirdStartY = BM_PLATE_TOP_Y - (thirdStartX - g.heelX()) * g.tanT() - g.thirdVertPx();
+    double thirdEndY = BM_PLATE_TOP_Y - (thirdEndX - g.heelX()) * g.tanT() - g.thirdVertPx();
+
+    // Removed-notch reference wedge + original uncut bottom line
+    svg.append(
+            String.format(
+                Locale.ROOT,
+                "<polygon points='%.1f,%.1f %.1f,%.1f %.1f,%.1f' fill='#fdecea'"
+                    + " stroke='none'/>",
+                BM_PLATE_OUTER_X,
+                BM_PLATE_TOP_Y,
+                g.heelX(),
+                BM_PLATE_TOP_Y,
+                BM_PLATE_OUTER_X,
+                g.plumbBottomY()))
+        // Actual 7-vertex notched rafter wrapping cleanly around the top plate corner
+        .append(
+            String.format(
+                Locale.ROOT,
+                "<polygon points='%.1f,%.1f %.1f,%.1f %.1f,%.1f %.1f,%.1f %.1f,%.1f %.1f,%.1f"
+                    + " %.1f,%.1f' fill='#fdf6e7' stroke='#8b5a2b' stroke-width='2'"
+                    + " stroke-linejoin='round'/>",
+                g.tailX(),
+                g.tailBottomY() - g.rafterVertPx(),
+                g.ridgeEndX(),
+                g.ridgeBottomY() - g.rafterVertPx(),
+                g.ridgeEndX(),
+                g.ridgeBottomY(),
+                g.heelX(),
+                BM_PLATE_TOP_Y,
+                BM_PLATE_OUTER_X,
+                BM_PLATE_TOP_Y,
+                BM_PLATE_OUTER_X,
+                g.plumbBottomY(),
+                g.tailX(),
+                g.tailBottomY()))
+        .append(
+            String.format(
+                Locale.ROOT,
+                RED_LINE_FMT
+                    + " stroke-width='0.9' stroke-dasharray='2,2'/>"
+                    + RED_LINE_FMT
+                    + " stroke-width='1.0' stroke-dasharray='3,3'/>"
+                    + RED_LINE_FMT
+                    + " stroke-width='2.2'/>"
+                    + RED_LINE_FMT
+                    + " stroke-width='2.2'/>"
+                    + "<path d='M%.1f %.1f h5 v5' fill='none' stroke='#c62828' stroke-width='0.8'/>",
+                BM_PLATE_OUTER_X,
+                g.plumbBottomY(),
+                g.heelX(),
+                BM_PLATE_TOP_Y,
+                thirdStartX,
+                thirdStartY,
+                thirdEndX,
+                thirdEndY,
+                BM_PLATE_OUTER_X,
+                BM_PLATE_TOP_Y,
+                g.heelX(),
+                BM_PLATE_TOP_Y,
+                BM_PLATE_OUTER_X,
+                BM_PLATE_TOP_Y,
+                BM_PLATE_OUTER_X,
+                g.plumbBottomY(),
+                BM_PLATE_OUTER_X,
+                BM_PLATE_TOP_Y + 0.0));
+  }
+
+  /**
+   * Appends escaped seat/plumb cut labels, overhang dimension line, and summary text to the
+   * birdsmouth SVG.
+   *
+   * <p>Calls {@code UnitFormatSupport.escapeSvgText} for degree and millimetre callouts, renders
+   * the overhang horizontal dimension from {@code tailX} to {@link #BM_PLATE_OUTER_X}, and adds
+   * header/footer annotations showing maximum 1/3 depth and notch count per rafter.
+   *
+   * @param svg mutable SVG string builder
+   * @param params parsed shed parameters providing roof type label
+   * @param bm calculated birdsmouth specification
+   * @param tailX x-coordinate of the rafter eaves tail in SVG space
+   * @param heelX x-coordinate of the birdsmouth heel corner in SVG space
+   */
+  private static void appendBirdsmouthAnnotations(
+      StringBuilder svg, ShedParameters params, BirdsmouthSpec bm, double tailX, double heelX) {
+    svg.append(
+            String.format(
+                Locale.ROOT,
+                "<line x1='%.1f' y1='%.1f' x2='168' y2='93' stroke='#c62828' stroke-width='0.7'/>"
+                    + "<text x='170' y='95' text-anchor='start' font-size='%s' fill='#c62828'>",
+                heelX,
+                BM_PLATE_TOP_Y,
+                FONT_MED))
+        .append(
+            UnitFormatSupport.escapeSvgText(
+                String.format(
+                    Locale.ROOT, "Seat: %.1f° (%dmm)", bm.seatCutAngleDeg(), bm.seatCutLengthMm())))
+        .append("</text><text x='170' y='106' text-anchor='start' font-size='")
+        .append(FONT_MED)
+        .append("' fill='#c62828'>")
+        .append(
+            UnitFormatSupport.escapeSvgText(
+                String.format(
+                    Locale.ROOT,
+                    "Plumb: %.1f° (%dmm)",
+                    bm.plumbCutAngleDeg(),
+                    bm.plumbCutDepthMm())))
+        .append(
+            "</text><text x='170' y='117' text-anchor='start' font-size='5.8'"
+                + " fill='#64748b'>Dashed = 1/3 max depth</text>");
+    appendDimH(
+        svg,
+        (int) Math.round(tailX),
+        (int) BM_PLATE_OUTER_X,
+        132,
+        9,
+        "Overhang: " + bm.distanceFromEndMm() + "mm");
     svg.append(
             centeredText(
-                144,
-                18,
+                140,
+                14,
                 "7.0",
                 INK_COLOR,
                 String.format(
@@ -237,27 +452,8 @@ final class RoofTrussDiagramBuilder {
                     bm.maxAllowedDepthMm())))
         .append(
             centeredText(
-                194,
-                74,
-                FONT_MED,
-                "#c62828",
-                String.format(
-                    Locale.ROOT, "Seat: %.1f° (%dmm)", bm.seatCutAngleDeg(), bm.seatCutLengthMm())))
-        .append(
-            centeredText(
-                194,
-                84,
-                FONT_MED,
-                "#c62828",
-                String.format(
-                    Locale.ROOT,
-                    "Plumb: %.1f° (%dmm)",
-                    bm.plumbCutAngleDeg(),
-                    bm.plumbCutDepthMm())))
-        .append(
-            centeredText(
                 140,
-                137,
+                156,
                 "8.0",
                 INK_COLOR,
                 params.roofType()
@@ -269,14 +465,36 @@ final class RoofTrussDiagramBuilder {
         .append(
             centeredText(
                 140,
-                148,
+                168,
                 "7.6",
                 MUTED_COLOR,
-                "Keep notch perpendicular depth <= 1/3 of rafter depth"))
-        .append(SVG_CLOSE);
-    return svg.toString();
+                "Keep notch perpendicular depth <= 1/3 of rafter depth"));
   }
 
+  private record BirdsmouthGeom(
+      double heelX,
+      double plumbBottomY,
+      double rafterVertPx,
+      double thirdVertPx,
+      double tailX,
+      double tailBottomY,
+      double ridgeEndX,
+      double ridgeBottomY,
+      double tanT) {}
+
+  /**
+   * Renders a top-down SVG plan diagram showing roof truss spacing, ridge board, and diagonal wind
+   * bracing.
+   *
+   * <p>Caps rendered truss lines at {@link #MAX_PLAN_TRUSSES} evenly spaced across the roof
+   * outline, draws the central ridge board, adds blue dashed knuckle lines when the roof is a
+   * Barn/Gambrel type, overlays red dashed diagonal wind bracing, and annotates roof length and
+   * truss spacing.
+   *
+   * @param params parsed shed parameters providing roof type and stud/truss spacing
+   * @param calc computed calculation result providing truss counts and overall roof length
+   * @return complete inline {@code <svg>} markup string for the roof layout plan
+   */
   static String buildRoofLayoutPlanSvg(ShedParameters params, ShedCalculationResult calc) {
     int pairs = Math.max(2, calc.rafterMemberCount() / 2);
     int drawCount = Math.min(MAX_PLAN_TRUSSES, pairs);

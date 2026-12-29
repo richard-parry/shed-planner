@@ -32,9 +32,23 @@ class RoofTrussDiagramBuilderTest {
     assertThat(apexLayout).contains("diagonal wind bracing").doesNotContain("knuckle lines");
 
     String apexBirdsmouth = RoofTrussDiagramBuilder.buildBirdsmouthDetailSvg(apex, apexCalc);
-    assertValidSvg(apexBirdsmouth, "Birdsmouth Notch");
-    assertThat(apexBirdsmouth)
-        .contains("Max 1/3 depth", "Seat:", "Plumb:", "Overhang:", "1/3 of rafter depth");
+    assertValidBirdsmouthSvg(apexBirdsmouth, "Apex Roof");
+
+    ShedParameters flat =
+        new ShedParameters(
+            2.4,
+            3.0,
+            2.2,
+            "Paving Slabs",
+            "Flat Roof",
+            "Tongue and Groove",
+            "EPDM",
+            400,
+            "18mm OSB",
+            "Deeper Timber Joists");
+    ShedCalculationResult flatCalc = ShedPlanCalculator.calculate(flat);
+    assertValidBirdsmouthSvg(
+        RoofTrussDiagramBuilder.buildBirdsmouthDetailSvg(flat, flatCalc), "Flat Roof");
 
     ShedParameters barn =
         new ShedParameters(
@@ -90,8 +104,26 @@ class RoofTrussDiagramBuilderTest {
             "18mm OSB",
             "Deeper Timber Joists");
     ShedCalculationResult pentCalc = ShedPlanCalculator.calculate(pent);
-    assertValidSvg(
-        RoofTrussDiagramBuilder.buildBirdsmouthDetailSvg(pent, pentCalc), "2 notch(es) per rafter");
+    String pentBirdsmouth = RoofTrussDiagramBuilder.buildBirdsmouthDetailSvg(pent, pentCalc);
+    assertValidBirdsmouthSvg(pentBirdsmouth, "2 notch(es) per rafter");
+    assertValidBirdsmouthSvg(
+        RoofTrussDiagramBuilder.buildBirdsmouthDetailSvg(barn, barnCalc), "Barn (Gambrel)");
+  }
+
+  private void assertValidBirdsmouthSvg(String svg, String expectedToken) {
+    assertValidSvg(svg, expectedToken);
+    assertThat(svg)
+        .contains(
+            "viewBox='0 0 280 174'",
+            "108.0,86.0",
+            "Top Plates",
+            "Birdsmouth Notch",
+            "Max 1/3 depth",
+            "Seat:",
+            "Plumb:",
+            "Dashed = 1/3 max depth",
+            "Overhang:",
+            "1/3 of rafter depth");
   }
 
   private void assertValidSvg(String svg, String expectedToken) {

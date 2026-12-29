@@ -43,10 +43,48 @@ class GeminiInteractionsClient {
     this.objectMapper = objectMapper;
   }
 
+  /**
+   * Posts a JSON request payload to the Gemini Interactions API without expired-interaction
+   * detection.
+   *
+   * <p>Used by stateless Gemini callers such as image generation, design audit, and price checks.
+   *
+   * <p>Internally, it delegates to {@link #postInteraction(String, Object, String, boolean)} with
+   * {@code detectExpiredInteraction = false}.
+   *
+   * @param apiKey user-supplied Gemini API key sent in the {@code x-goog-api-key} header
+   * @param requestBody serializable request DTO written as JSON
+   * @param operationName human-readable operation label used in logs and error messages
+   * @return raw response body string returned by the Gemini Interactions API
+   */
   String postInteraction(String apiKey, Object requestBody, String operationName) {
     return postInteraction(apiKey, requestBody, operationName, false);
   }
 
+  /**
+   * Posts a JSON request payload to the Gemini Interactions API with header configuration and
+   * exception mapping.
+   *
+   * <p>Central HTTP transport used by all Gemini services to invoke {@code /interactions}
+   * consistently while keeping API keys out of logs and translating HTTP errors into domain
+   * exceptions.
+   *
+   * <p>Internally, it executes a {@code POST /interactions} request via {@code geminiRestClient}
+   * with {@code x-goog-api-key}, {@code Api-Revision}, and {@code application/json} headers; HTTP
+   * error responses are converted via {@link #toMappedException}, and transport-level {@link
+   * RestClientException} failures are logged without payloads and wrapped in {@link
+   * GeminiIntegrationException}.
+   *
+   * @param apiKey user-supplied Gemini API key sent in the {@code x-goog-api-key} header
+   * @param requestBody serializable request DTO written as JSON
+   * @param operationName human-readable operation label used in logs and error messages
+   * @param detectExpiredInteraction {@code true} to map HTTP 400/404 responses to {@link
+   *     GeminiInteractionExpiredException} for stateful coach turns
+   * @return raw response body string returned by the Gemini Interactions API
+   * @throws GeminiIntegrationException (or a specific subclass such as {@link
+   *     GeminiInvalidKeyException}, {@link GeminiRateLimitException}, or {@link
+   *     GeminiInteractionExpiredException}) if the upstream call fails
+   */
   String postInteraction(
       String apiKey, Object requestBody, String operationName, boolean detectExpiredInteraction) {
     try {
@@ -68,6 +106,25 @@ class GeminiInteractionsClient {
     }
   }
 
+  /**
+   * Maps an upstream HTTP error response into the appropriate {@link GeminiIntegrationException}
+   * subtype.
+   *
+   * <p>Used by {@link #postInteraction(String, Object, String, boolean)} when the Gemini API
+   * returns a non-2xx HTTP status code.
+   *
+   * <p>Internally, it extracts and sanitizes the upstream error message, logs the status via {@link
+   * #logUpstreamError}, delegates 401/403/429 handling to {@link #throwForAuthOrRateLimit}, returns
+   * {@link GeminiInteractionExpiredException} when {@code detectExpiredInteraction} is set for
+   * 400/404 responses, and otherwise returns a generic {@link GeminiIntegrationException}.
+   *
+   * @param ex HTTP response exception thrown by Spring {@code RestClient}
+   * @param operationName human-readable operation label for logs and messages
+   * @param detectExpiredInteraction whether 400/404 should be treated as an expired interaction
+   * @return mapped {@link GeminiIntegrationException} for non-auth/rate-limit statuses
+   * @throws GeminiInvalidKeyException if the upstream status is 401 or 403
+   * @throws GeminiRateLimitException if the upstream status is 429
+   */
   private GeminiIntegrationException toMappedException(
       RestClientResponseException ex, String operationName, boolean detectExpiredInteraction) {
     int status = ex.getStatusCode().value();
@@ -85,6 +142,22 @@ class GeminiInteractionsClient {
         operationName + " failed (HTTP " + status + ")" + detailSuffix, ex);
   }
 
+  /**
+   * Throws dedicated exceptions for authentication/authorization failures and rate-limit responses.
+   *
+   * <p>Used by {@link #toMappedException} so the UI can distinguish invalid API keys and quota
+   * limits from general integration failures.
+   *
+   * <p>Internally, it throws {@link GeminiInvalidKeyException} for HTTP {@code 401} or {@code 403}
+   * and {@link GeminiRateLimitException} for HTTP {@code 429}, appending the sanitized upstream
+   * message if non-empty.
+   *
+   * @param status HTTP status code from the upstream response
+   * @param upstreamMessage sanitized upstream error detail, possibly empty
+   * @param ex original {@link RestClientResponseException} preserved as the cause
+   * @throws GeminiInvalidKeyException when {@code status} is {@code 401} or {@code 403}
+   * @throws GeminiRateLimitException when {@code status} is {@code 429}
+   */
   private void throwForAuthOrRateLimit(
       int status, String upstreamMessage, RestClientResponseException ex) {
     String sentenceEnd = formatSentenceEnd(upstreamMessage);
@@ -101,14 +174,51 @@ class GeminiInteractionsClient {
     }
   }
 
+  /**
+   * Formats the trailing suffix of a user-facing error sentence from an optional upstream message.
+   *
+   * <p>Used by exception mapping helpers to avoid trailing colons when no upstream error detail is
+   * available.
+   *
+   * <p>Internally, it returns {@code "."} when {@code upstreamMessage} is empty and {@code ": " +
+   * upstreamMessage} otherwise.
+   *
+   * @param upstreamMessage sanitized upstream error detail, possibly empty
+   * @return sentence-ending punctuation or colon-prefixed detail
+   */
   private String formatSentenceEnd(String upstreamMessage) {
     return upstreamMessage.isEmpty() ? "." : ": " + upstreamMessage;
   }
 
+  /**
+   * Checks whether an HTTP status code indicates a missing or expired server-side interaction ID.
+   *
+   * <p>Used by {@link #toMappedException} during multi-turn build coach requests to trigger
+   * history-replay fallback.
+   *
+   * <p>Internally, it returns {@code true} for HTTP {@code 400} (Bad Request) and {@code 404} (Not
+   * Found).
+   *
+   * @param status HTTP status code returned by the Gemini Interactions API
+   * @return {@code true} if the status indicates an invalid or expired interaction reference
+   */
   private boolean isInteractionMissingStatus(int status) {
     return status == STATUS_BAD_REQUEST || status == STATUS_NOT_FOUND;
   }
 
+  /**
+   * Logs an upstream HTTP error at WARN level with log-injection sanitization.
+   *
+   * <p>Used by {@link #toMappedException} to record diagnostic status and error text without
+   * exposing request credentials or raw newlines.
+   *
+   * <p>Internally, it sanitizes both {@code operationName} and {@code upstreamMessage} by stripping
+   * CR/LF characters and omits the message suffix when {@code safeMessage} is empty.
+   *
+   * @param operationName human-readable operation label
+   * @param status HTTP status code returned by Gemini
+   * @param upstreamMessage extracted upstream error message, possibly empty
+   */
   private void logUpstreamError(String operationName, int status, String upstreamMessage) {
     String safeOperation = sanitize(operationName);
     String safeMessage = sanitize(upstreamMessage);
@@ -119,6 +229,18 @@ class GeminiInteractionsClient {
     LOGGER.warn("{} returned HTTP {}: {}", safeOperation, status, safeMessage);
   }
 
+  /**
+   * Extracts a concise error message from a Gemini JSON error response body.
+   *
+   * <p>Used by {@link #toMappedException} to enrich logs and user-facing error messages when Gemini
+   * returns structured JSON error details.
+   *
+   * <p>Internally, it returns an empty string for blank bodies or invalid JSON, and checks {@code
+   * error.message} first before falling back to a top-level {@code message} field.
+   *
+   * @param responseBody raw HTTP error body string from Gemini
+   * @return extracted trimmed error message, or an empty string if unavailable
+   */
   private String extractUpstreamErrorMessage(String responseBody) {
     if (responseBody == null || responseBody.isBlank()) {
       return "";
@@ -135,6 +257,17 @@ class GeminiInteractionsClient {
     }
   }
 
+  /**
+   * Strips carriage returns and newlines from a string before logging or displaying it.
+   *
+   * <p>Used across error logging and exception formatting to prevent multi-line log forging.
+   *
+   * <p>Internally, it returns an empty string for {@code null} inputs or replaces {@code '\r'} and
+   * {@code '\n'} with spaces.
+   *
+   * @param value untrusted or external text value, possibly {@code null}
+   * @return single-line sanitized string, never {@code null}
+   */
   private String sanitize(String value) {
     return value == null ? "" : value.replace("\r", " ").replace("\n", " ");
   }

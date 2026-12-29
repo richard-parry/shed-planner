@@ -33,6 +33,18 @@ final class WallWindowLayout {
 
   private WallWindowLayout() {}
 
+  /**
+   * Calculates the total number of windows across all four shed walls. Used by wall framing,
+   * opening area deductions, glazing bills of materials, and instruction builders.
+   *
+   * <p>Internally counts active manual window openings if manual openings are enabled, otherwise
+   * returns {@code config.explicitWindowCount()} when explicitly specified, or sums {@link
+   * #legacyWindowCountForFace(ShedParameters, WallFace)} across all {@link WallFace} values.
+   *
+   * @param params shed configuration parameters containing window flags, placement, and openings
+   *     config
+   * @return total number of windows in the shed design
+   */
   static int totalWindowCount(ShedParameters params) {
     ShedOpeningsConfig config = params.openingsConfig();
     if (config.hasActiveManualOpenings()) {
@@ -48,6 +60,19 @@ final class WallWindowLayout {
     return total;
   }
 
+  /**
+   * Determines how many windows are placed on a specific wall face. Used by elevation rendering,
+   * wall frame specifications, and placement summaries.
+   *
+   * <p>Internally counts matching manual window openings on {@code face} when manual openings are
+   * active, delegates to {@link #distributedCountForFace(ShedParameters, WallFace, int)} when an
+   * explicit window count is provided, or falls back to {@link
+   * #legacyWindowCountForFace(ShedParameters, WallFace)}.
+   *
+   * @param params shed configuration parameters
+   * @param face target wall face to query
+   * @return number of windows assigned to {@code face}
+   */
   static int windowCountForFace(ShedParameters params, WallFace face) {
     ShedOpeningsConfig config = params.openingsConfig();
     if (config.hasActiveManualOpenings()) {
@@ -60,6 +85,21 @@ final class WallWindowLayout {
     return legacyWindowCountForFace(params, face);
   }
 
+  /**
+   * Resolves the legacy placement-driven window count for a single wall face when neither manual
+   * openings nor an explicit window count are configured. Used by {@link #totalWindowCount} and
+   * {@link #windowCountForFace}.
+   *
+   * <p>Internally returns {@code 0} if windows are disabled or {@code face} is blocked for
+   * openings; otherwise normalizes {@code params.windowPlacement()}, checks {@code
+   * TWO_WALL_PLACEMENTS} (assigning 1 window per matching wall) and {@code SINGLE_WALL_PLACEMENTS}
+   * (delegating to {@link #singleWallWindowCount}), and falls back to {@link #autoWindowFaces} with
+   * 1 window per selected face.
+   *
+   * @param params shed configuration parameters
+   * @param face target wall face to evaluate
+   * @return legacy window count ({@code 0}, {@code 1}, or {@code 2}) for {@code face}
+   */
   static int legacyWindowCountForFace(ShedParameters params, WallFace face) {
     if (!params.includeWindows() || params.isWallBlockedForOpenings(face)) {
       return 0;
@@ -76,6 +116,21 @@ final class WallWindowLayout {
     return autoWindowFaces(params).contains(face) ? 1 : 0;
   }
 
+  /**
+   * Distributes an explicit total window count round-robin across eligible preferred wall faces and
+   * returns the share assigned to {@code face}. Used when {@code explicitWindowCount} is set
+   * without manual openings.
+   *
+   * <p>Internally returns {@code 0} when {@code targetCount <= 0}; otherwise resolves the ordered
+   * list of unblocked faces via {@link #resolvePreferredFaces(ShedParameters, String)} and iterates
+   * {@code targetCount} times using modulo indexing {@code i % preferred.size()}, incrementing the
+   * count whenever the selected face equals {@code face}.
+   *
+   * @param params shed configuration parameters
+   * @param face wall face whose assigned window count is being counted
+   * @param targetCount total explicit window count to distribute
+   * @return number of windows allocated to {@code face}
+   */
   private static int distributedCountForFace(
       ShedParameters params, WallFace face, int targetCount) {
     if (targetCount <= 0) {
@@ -93,6 +148,18 @@ final class WallWindowLayout {
     return assigned;
   }
 
+  /**
+   * Resolves the ordered, unblocked list of preferred wall faces for distributing an explicit
+   * window count. Used by {@link #distributedCountForFace(ShedParameters, WallFace, int)}.
+   *
+   * <p>Internally gathers candidate faces via {@link #collectPreferredCandidates(ShedParameters,
+   * String)}, strips any wall blocked for openings, and inserts {@link
+   * #firstUnblockedFallback(ShedParameters)} if every preferred candidate was blocked.
+   *
+   * @param params shed configuration parameters
+   * @param wp normalized lowercase window placement string
+   * @return non-empty list of unblocked {@link WallFace} targets in priority order
+   */
   private static List<WallFace> resolvePreferredFaces(ShedParameters params, String wp) {
     List<WallFace> ordered = collectPreferredCandidates(params, wp);
     ordered.removeIf(params::isWallBlockedForOpenings);
@@ -102,6 +169,20 @@ final class WallWindowLayout {
     return ordered;
   }
 
+  /**
+   * Collects initial candidate wall faces matching a normalized window placement preference before
+   * blocked-wall filtering. Used by {@link #resolvePreferredFaces(ShedParameters, String)}.
+   *
+   * <p>Internally matches {@code wp} against {@code TWO_WALL_PLACEMENTS} (preserving {@link
+   * WallFace#values()} enum order) or {@code SINGLE_WALL_PLACEMENTS}; for automatic or unrecognized
+   * values it starts from {@link #autoWindowFaces(ShedParameters)} and appends {@link
+   * WallFace#LEFT_SIDE} when only one non-left face was selected so multi-window counts can spread
+   * across walls.
+   *
+   * @param params shed configuration parameters
+   * @param wp normalized lowercase window placement string
+   * @return mutable list of candidate {@link WallFace} entries
+   */
   private static List<WallFace> collectPreferredCandidates(ShedParameters params, String wp) {
     Set<WallFace> twoWalls = TWO_WALL_PLACEMENTS.get(wp);
     if (twoWalls != null) {
@@ -119,6 +200,17 @@ final class WallWindowLayout {
     return auto;
   }
 
+  /**
+   * Selects a fallback wall face for window placement when all preferred candidate walls are
+   * blocked. Used by {@link #resolvePreferredFaces(ShedParameters, String)}.
+   *
+   * <p>Internally scans {@code RIGHT_SIDE}, {@code FRONT}, {@code LEFT_SIDE}, and {@code BACK} in
+   * order and returns the first wall not blocked for openings, defaulting to {@link
+   * WallFace#RIGHT_SIDE} if all walls are blocked.
+   *
+   * @param params shed configuration parameters
+   * @return first unblocked {@link WallFace}, or {@link WallFace#RIGHT_SIDE} as a final default
+   */
   private static WallFace firstUnblockedFallback(ShedParameters params) {
     for (WallFace fallback :
         List.of(WallFace.RIGHT_SIDE, WallFace.FRONT, WallFace.LEFT_SIDE, WallFace.BACK)) {
@@ -129,6 +221,18 @@ final class WallWindowLayout {
     return WallFace.RIGHT_SIDE;
   }
 
+  /**
+   * Produces a human-readable summary label describing where windows are located on the shed. Used
+   * in calculation summaries, checklists, and UI displays.
+   *
+   * <p>Internally returns {@code "None"} when {@link #totalWindowCount(ShedParameters)} is zero or
+   * less; for non-manual configurations it looks up the normalized placement key in {@code
+   * PLACEMENT_LABELS}, and otherwise delegates to {@link #joinActiveFaces(ShedParameters)}.
+   *
+   * @param params shed configuration parameters
+   * @return display label such as {@code "Both Sides"}, {@code "Front & Right Side"}, or {@code
+   *     "None"}
+   */
   static String describeWindowPlacement(ShedParameters params) {
     if (totalWindowCount(params) <= 0) {
       return "None";
@@ -143,6 +247,17 @@ final class WallWindowLayout {
     return joinActiveFaces(params);
   }
 
+  /**
+   * Formats a combined label of all wall faces that currently have at least one window. Used as a
+   * fallback by {@link #describeWindowPlacement(ShedParameters)} for manual or automatic layouts.
+   *
+   * <p>Internally iterates {@link WallFace#values()} in declaration order, collects {@link
+   * WallFace#shortLabel()} for every face where {@link #windowCountForFace} is positive, and joins
+   * them with {@code " & "} (returning {@code "None"} if empty).
+   *
+   * @param params shed configuration parameters
+   * @return joined short labels of active window faces, or {@code "None"}
+   */
   private static String joinActiveFaces(ShedParameters params) {
     List<String> faces = new ArrayList<>();
     for (WallFace face : WallFace.values()) {
@@ -153,6 +268,18 @@ final class WallWindowLayout {
     return faces.isEmpty() ? "None" : String.join(" & ", faces);
   }
 
+  /**
+   * Computes how many windows fit on a single named wall under legacy placement rules. Used by
+   * {@link #legacyWindowCountForFace(ShedParameters, WallFace)} for single-wall placements.
+   *
+   * <p>Internally selects front/back or side wall length based on {@code face}, checks whether the
+   * door is located on that same wall, and returns {@code 2} only if the wall is at least {@code
+   * 3.0} m long and has no door; otherwise returns {@code 1}.
+   *
+   * @param params shed configuration parameters
+   * @param face target single wall face
+   * @return {@code 2} for long door-free walls, or {@code 1} otherwise
+   */
   private static int singleWallWindowCount(ShedParameters params, WallFace face) {
     boolean frontOrBack = face == WallFace.FRONT || face == WallFace.BACK;
     double wallLength =
@@ -167,6 +294,19 @@ final class WallWindowLayout {
     return wallLength >= TWO_WINDOW_SPAN_THRESHOLD_M && !doorOnSameWall ? 2 : 1;
   }
 
+  /**
+   * Automatically selects unblocked wall faces for windows when no explicit placement preset is
+   * specified. Used by {@link #legacyWindowCountForFace} and {@link #collectPreferredCandidates}.
+   *
+   * <p>Internally checks whether the shed is at least {@code 3.0} m long (two-window layout) and
+   * whether the door is centered on the front wall; chooses {@code LEFT_SIDE} and {@code
+   * RIGHT_SIDE} for two-window front-center-door sheds, {@code FRONT} plus an adjacent side
+   * otherwise, or a single {@code RIGHT_SIDE}/{@code FRONT} face for shorter sheds, then removes
+   * blocked walls and falls back to {@link WallFace#RIGHT_SIDE} if none remain.
+   *
+   * @param params shed configuration parameters
+   * @return immutable set of automatically selected {@link WallFace} targets
+   */
   private static Set<WallFace> autoWindowFaces(ShedParameters params) {
     boolean twoWindows = params.lengthMeters() >= TWO_WINDOW_SPAN_THRESHOLD_M;
     boolean frontCenterDoor =

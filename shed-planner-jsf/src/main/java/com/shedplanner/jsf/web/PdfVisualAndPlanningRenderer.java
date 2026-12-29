@@ -23,6 +23,17 @@ final class PdfVisualAndPlanningRenderer {
 
   private PdfVisualAndPlanningRenderer() {}
 
+  /**
+   * Appends the Finished Shed Elevations section containing front and side SVG drawings when valid.
+   *
+   * <p>Checks {@code project.frontViewSvg()} and {@code project.sideViewSvg()} via {@code
+   * SvgDataUriHelper.isSvgContent(String)}, returning immediately if neither is valid SVG.
+   * Otherwise opens the section and a single-row {@code elevation-table} and appends each available
+   * view via {@code appendElevationCell}.
+   *
+   * @param html target XHTML buffer
+   * @param project project detail DTO supplying elevation SVG strings
+   */
   static void appendElevations(StringBuilder html, ProjectDetailDto project) {
     boolean hasFront = SvgDataUriHelper.isSvgContent(project.frontViewSvg());
     boolean hasSide = SvgDataUriHelper.isSvgContent(project.sideViewSvg());
@@ -41,6 +52,18 @@ final class PdfVisualAndPlanningRenderer {
     html.append(TR_CLOSE).append(TABLE_CLOSE).append(SECTION_CLOSE);
   }
 
+  /**
+   * Appends the Concept Visualization section to the PDF HTML buffer when visual data is present.
+   *
+   * <p>Returns early if {@code visual} is {@code null}. Collects embeddable PNG/JPEG views via
+   * {@code PdfVisualCollector.collect(ProjectVisualDto)}: if none are embeddable, writes a WebP
+   * fallback notice only when {@code collected.sawWebp()} is {@code true}. Renders a single image
+   * card for one view or pairs multiple views in a two-column {@code concept-visual-grid} table,
+   * followed by {@code appendVisualMeta}.
+   *
+   * @param html target XHTML buffer
+   * @param visual concept visual DTO to embed, or {@code null}
+   */
   static void appendConceptVisual(StringBuilder html, ProjectVisualDto visual) {
     if (visual == null) {
       return;
@@ -88,6 +111,16 @@ final class PdfVisualAndPlanningRenderer {
     html.append(DIV_CLOSE).append(SECTION_CLOSE);
   }
 
+  /**
+   * Appends one image-and-caption cell into the two-column concept visualization grid table.
+   *
+   * <p>Emits a {@code <td class="concept-visual-grid-cell">} containing an {@code <img>} with a
+   * {@code data:<mime>;base64,<base64>} source, XML-escaped {@code alt} attribute, and a caption
+   * {@code <div>} showing the XML-escaped view label.
+   *
+   * @param html target XHTML buffer
+   * @param view validated concept view record to render
+   */
   private static void appendGridCell(StringBuilder html, RenderableView view) {
     html.append(
             "<td class=\"concept-visual-grid-cell\"><img class=\"concept-visual-grid-img\""
@@ -103,6 +136,17 @@ final class PdfVisualAndPlanningRenderer {
         .append(TD_CLOSE);
   }
 
+  /**
+   * Appends generation metadata (model name, aspect ratio, and optional setting note) for a concept
+   * visualization.
+   *
+   * <p>XML-escapes {@code modelName()} and {@code aspectRatio()} inside {@code <div
+   * class="concept-visual-meta">}, and appends {@code | Setting: ...} only when {@code
+   * settingNote()} is non-null and non-blank.
+   *
+   * @param html target XHTML buffer
+   * @param visual concept visual DTO containing metadata fields
+   */
   private static void appendVisualMeta(StringBuilder html, ProjectVisualDto visual) {
     html.append("<div class=\"concept-visual-meta\">Model: ")
         .append(escapeXml(visual.modelName()))
@@ -114,6 +158,18 @@ final class PdfVisualAndPlanningRenderer {
     html.append(DIV_CLOSE);
   }
 
+  /**
+   * Appends a single table cell containing a titled SVG elevation image.
+   *
+   * <p>Writes a {@code <td class="elevation-cell">} with an XML-escaped label and an {@code <img>}
+   * whose {@code src} is produced by {@code PdfHtmlSupport.toPdfSvgDataUri(String)} and whose
+   * {@code alt} text is XML-escaped.
+   *
+   * @param html target XHTML buffer
+   * @param label human-readable elevation title
+   * @param svg raw SVG markup for the elevation
+   * @param altText accessible alt text for the elevation image
+   */
   private static void appendElevationCell(
       StringBuilder html, String label, String svg, String altText) {
     html.append("<td class=\"elevation-cell\"><span class=\"elevation-label\">")

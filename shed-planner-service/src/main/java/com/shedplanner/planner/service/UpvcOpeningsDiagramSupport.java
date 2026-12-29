@@ -44,6 +44,18 @@ final class UpvcOpeningsDiagramSupport {
 
   private UpvcOpeningsDiagramSupport() {}
 
+  /**
+   * Appends the right-hand SVG panel illustrating pre-hung door installation details for the
+   * selected door type.
+   *
+   * <p>Called by the openings blueprint renderer when the shed uses a pre-hung uPVC or glazed
+   * French door. Writes the centered panel heading from {@link #preHungDoorHeading} and dispatches
+   * to {@link #appendBiFoldPanel}, {@link #appendFrenchDoorPanel}, or {@link
+   * #appendSingleUpvcDoorPanel}.
+   *
+   * @param svg target SVG {@code StringBuilder}
+   * @param dt selected pre-hung door type
+   */
   static void appendPreHungDoorInstallPanel(StringBuilder svg, ShedDoorType dt) {
     String heading = preHungDoorHeading(dt);
     svg.append(centeredText(RIGHT_CENTER_X, 16, FONT_TITLE, INK_COLOR, heading));
@@ -58,6 +70,19 @@ final class UpvcOpeningsDiagramSupport {
     appendSingleUpvcDoorPanel(svg);
   }
 
+  /**
+   * Appends a cross-section SVG panel illustrating pre-hung double-glazed uPVC window installation
+   * in a timber wall reveal.
+   *
+   * <p>Used on window framing blueprints when the configured window type is uPVC. Draws head and
+   * sill framing, dashed breather membrane wrap, low-expansion foam perimeter gaps, bridge packers
+   * with fixing screws, a multi-chamber uPVC outer frame with clip-in bead, twin-pane DGU with
+   * spacer, head drip flashing, and a projecting uPVC stub cill with drain slot, plus callout
+   * labels tailored for opening vs. fixed sashes.
+   *
+   * @param svg target SVG {@code StringBuilder}
+   * @param winType configured {@code ShedWindowType} controlling sash callout labels
+   */
   static void appendUpvcWindowInstallPanel(StringBuilder svg, ShedWindowType winType) {
     svg.append(
         centeredText(RIGHT_CENTER_X, 16, FONT_TITLE, INK_COLOR, "2. Pre-Hung uPVC Window Install"));
@@ -116,6 +141,15 @@ final class UpvcOpeningsDiagramSupport {
         .append(centeredText(RIGHT_CENTER_X, 149, "6.2", MUTED_COLOR, footer));
   }
 
+  /**
+   * Resolves the panel title string for a pre-hung door installation diagram.
+   *
+   * <p>Returns distinct headings for bi-fold doors, uPVC French doors, timber French doors, and
+   * single uPVC doors.
+   *
+   * @param dt selected {@code ShedDoorType}
+   * @return panel heading text
+   */
   private static String preHungDoorHeading(ShedDoorType dt) {
     if (dt.isFullOpeningBiFold()) {
       return "2. Pre-Hung uPVC Bi-Fold Install";
@@ -129,6 +163,15 @@ final class UpvcOpeningsDiagramSupport {
     return "2. Pre-Hung uPVC Door Install";
   }
 
+  /**
+   * Draws the single pre-hung uPVC door elevation inside a timber reveal shell.
+   *
+   * <p>Renders the reveal via {@link #appendRevealShell}, outer uPVC frame and leaf, glazed upper
+   * sash, lower insulated panel, dashed toe-and-heel diagonal with corner packers, multi-point
+   * handle, and footer installation notes.
+   *
+   * @param svg target SVG {@code StringBuilder}
+   */
   private static void appendSingleUpvcDoorPanel(StringBuilder svg) {
     appendRevealShell(svg, 213, 84, 7, 4, true);
     // Prefabricated white uPVC outer frame + leaf
@@ -161,6 +204,17 @@ final class UpvcOpeningsDiagramSupport {
                 "Bridge packers @ screws + toe-and-heel"));
   }
 
+  /**
+   * Draws the twin-leaf pre-hung French door elevation for either uPVC or glazed timber variants.
+   *
+   * <p>Selects uPVC or timber frame colors based on {@code dt.isUpvc()}, renders the reveal shell
+   * via {@link #appendRevealShell}, draws the twin full-height glazed sashes and central meeting
+   * stile handles, and adds either uPVC toe-and-heel diagonal/packer callouts or timber
+   * hinge-shimming and sealing guidance.
+   *
+   * @param svg target SVG {@code StringBuilder}
+   * @param dt French door type ({@code FRENCH_UPVC} or {@code FRENCH_TIMBER})
+   */
   private static void appendFrenchDoorPanel(StringBuilder svg, ShedDoorType dt) {
     boolean upvc = dt.isUpvc();
     String frameFill = upvc ? UPVC_FILL : TIMBER_FRAME_FILL;
@@ -215,6 +269,16 @@ final class UpvcOpeningsDiagramSupport {
                 "Plumb equal diagonals + shim hinges + seal"));
   }
 
+  /**
+   * Draws the multi-panel pre-hung uPVC bi-fold door elevation inside a wide timber reveal.
+   *
+   * <p>Computes per-leaf width from {@code dt.panelCount()}, renders the reveal shell, outer frame,
+   * top roller track, level threshold track, and head packers, then loops over each folding leaf to
+   * draw glazed panels and alternating fold-direction chevrons before appending footer notes.
+   *
+   * @param svg target SVG {@code StringBuilder}
+   * @param dt bi-fold {@code ShedDoorType} providing panel count
+   */
   private static void appendBiFoldPanel(StringBuilder svg, ShedDoorType dt) {
     int panels = dt.panelCount();
     appendRevealShell(svg, 184, 142, 6, 4, true);
@@ -261,6 +325,22 @@ final class UpvcOpeningsDiagramSupport {
                 "Pack every screw + low-exp foam + toe-and-heel"));
   }
 
+  /**
+   * Renders the shared structural timber reveal, weatherproofing layers, perimeter foam gap, bridge
+   * packers, and threshold cill surrounding a pre-hung door frame.
+   *
+   * <p>Draws the header and left/right jamb timbers, dashed breather membrane wrap, head drip
+   * flashing, low-expansion foam border, three pairs of bridge packers with fixing screw lines at
+   * top/mid/bottom jamb positions, external cill (colored for uPVC vs. timber), silicone bed, and
+   * DPC threshold strip.
+   *
+   * @param svg target SVG {@code StringBuilder}
+   * @param leftX left x-coordinate of the timber reveal in SVG pixels
+   * @param totalW total width across both jambs in SVG pixels
+   * @param jambW width of each timber jamb in SVG pixels
+   * @param gapW width of the perimeter fitting/foam gap in SVG pixels
+   * @param upvc {@code true} to style the cill as white uPVC, {@code false} for timber
+   */
   private static void appendRevealShell(
       StringBuilder svg, int leftX, int totalW, int jambW, int gapW, boolean upvc) {
     int rightX = leftX + totalW - jambW;
@@ -319,6 +399,21 @@ final class UpvcOpeningsDiagramSupport {
     rectStroked(svg, leftX, 132, totalW, 3, DPC_FILL, DPC_FILL, SW_THIN);
   }
 
+  /**
+   * Appends a styled {@code <rect>} SVG element using formatted coordinates and dimensions.
+   *
+   * <p>Centralizes repetitive SVG rectangle attribute serialization across all opening installation
+   * diagram helpers, formatting numeric coordinates via {@link #formatNum}.
+   *
+   * @param svg target SVG {@code StringBuilder}
+   * @param x top-left x-coordinate
+   * @param y top-left y-coordinate
+   * @param w rectangle width
+   * @param h rectangle height
+   * @param fill SVG fill color
+   * @param stroke SVG stroke color
+   * @param strokeWidth SVG stroke width string
+   */
   private static void rectStroked(
       StringBuilder svg,
       double x,
@@ -345,6 +440,16 @@ final class UpvcOpeningsDiagramSupport {
         .append(END_SHAPE);
   }
 
+  /**
+   * Formats a floating-point SVG coordinate compactly, omitting {@code .0} when within {@link
+   * #ROUND_EPSILON} of a whole integer.
+   *
+   * <p>Keeps generated SVG markup concise and readable; falls back to one-decimal {@code
+   * Locale.ROOT} formatting when fractional precision is meaningful.
+   *
+   * @param value numeric coordinate or dimension
+   * @return compact numeric string representation
+   */
   private static String formatNum(double value) {
     long rounded = Math.round(value);
     if (Math.abs(value - rounded) < ROUND_EPSILON) {

@@ -15,6 +15,25 @@ final class SheetMaterialCalculator {
 
   private SheetMaterialCalculator() {}
 
+  /**
+   * Builds the sheet/board cutting layout, waste metrics, and offcut reuse summary for the floor
+   * deck.
+   *
+   * <p>Called by {@link ShedPlanCalculator#calculate(ShedParameters)} for Stage 2 floor planning
+   * and instructions.
+   *
+   * <p>Branches on {@link ShedParameters#usesFlooringBoards22mm()} between 2400x600mm 22mm P5
+   * T&amp;G flooring boards and 2440x1220mm 18mm OSB3 sheets; computes course counts across {@code
+   * widthM}, final rip-strip width via {@link #remainderWidth(int, int)}, purchased vs. net area,
+   * waste percentage, and returns a {@link SheetMaterialPlan}.
+   *
+   * @param params normalized shed parameters
+   * @param widthM shed width in meters
+   * @param lengthM shed length in meters
+   * @param osb18Sheets precomputed 18mm OSB3 sheet count
+   * @param boards22 precomputed 22mm flooring board count
+   * @return populated {@link SheetMaterialPlan} for floor decking
+   */
   static SheetMaterialPlan buildFloorDeckPlan(
       ShedParameters params, double widthM, double lengthM, int osb18Sheets, int boards22) {
     double netArea = widthM * lengthM;
@@ -71,6 +90,20 @@ final class SheetMaterialCalculator {
         "Reuse end offcuts to start staggered courses; trim strips can form small shelf cleats.");
   }
 
+  /**
+   * Builds the 9mm OSB3 wall sheathing layout, waste summary, and offcut reuse guidance.
+   *
+   * <p>Called by {@link ShedPlanCalculator#calculate(ShedParameters)} for wall sheathing reporting.
+   *
+   * <p>Computes purchased area, waste area, and waste percentage from {@code osb9Sheets} and {@code
+   * netWallAreaM2}, then formats layout and reuse notes based on whether {@code wallSpec} is
+   * mono-pitch exceeding 2440mm sheet length, standard mono-pitch, or symmetric eaves/gable walls.
+   *
+   * @param netWallAreaM2 total net wall and gable area excluding openings, in square meters
+   * @param osb9Sheets required number of 9mm OSB3 sheets
+   * @param wallSpec wall height specification indicating mono-pitch vs. uniform eaves
+   * @return populated {@link SheetMaterialPlan} for wall sheathing
+   */
   static SheetMaterialPlan buildWallSheathingPlan(
       double netWallAreaM2, int osb9Sheets, WallHeightSpec wallSpec) {
     double purchasedArea = osb9Sheets * (OSB_LENGTH_MM * OSB_WIDTH_MM / 1e6);
@@ -121,6 +154,21 @@ final class SheetMaterialCalculator {
         reuseNote);
   }
 
+  /**
+   * Builds the 18mm OSB3 roof decking layout, waste summary, and offcut reuse guidance.
+   *
+   * <p>Called by {@link ShedPlanCalculator#calculate(ShedParameters)} for roof decking instructions
+   * and summaries.
+   *
+   * <p>Calculates total purchased sheet area, waste area, and waste percentage relative to {@code
+   * roof.roofAreaM2()}, determines slope span from primary (plus secondary for gambrel/barn) rafter
+   * cut lengths, computes staggered course count and final top rip strip via {@link
+   * #remainderWidth(int, int)}, and returns a {@link SheetMaterialPlan}.
+   *
+   * @param roof calculated roof geometry and area
+   * @param osb18RoofSheets required number of 18mm OSB3 roof decking sheets
+   * @return populated {@link SheetMaterialPlan} for roof sheathing
+   */
   static SheetMaterialPlan buildRoofSheathingPlan(RoofCalc roof, int osb18RoofSheets) {
     double purchasedArea = osb18RoofSheets * (OSB_LENGTH_MM * OSB_WIDTH_MM / 1e6);
     double wasteArea = Math.max(0.0, purchasedArea - roof.roofAreaM2());
@@ -153,6 +201,18 @@ final class SheetMaterialCalculator {
         "Reuse end offcuts to stagger subsequent courses and save narrow rip strips for fascia/soffit cleats.");
   }
 
+  /**
+   * Computes the width in millimeters of the final ripped sheet or board strip across a span.
+   *
+   * <p>Called by floor and roof sheet-layout builders to report the closing course strip width.
+   *
+   * <p>Computes {@code spanMm % sheetWidthMm} and returns {@code sheetWidthMm} when the remainder
+   * is zero (exact multiple) or the positive remainder otherwise.
+   *
+   * @param spanMm total span dimension in millimeters
+   * @param sheetWidthMm nominal width of a single sheet or board in millimeters
+   * @return width of the final course in millimeters (between {@code 1} and {@code sheetWidthMm})
+   */
   private static int remainderWidth(int spanMm, int sheetWidthMm) {
     int rem = spanMm % sheetWidthMm;
     return rem == 0 ? sheetWidthMm : rem;

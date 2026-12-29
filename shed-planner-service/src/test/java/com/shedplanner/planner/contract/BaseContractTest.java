@@ -8,10 +8,12 @@ import com.shedplanner.planner.config.SecurityConfig;
 import com.shedplanner.planner.controller.AdminCatalogController;
 import com.shedplanner.planner.controller.GeminiSettingsController;
 import com.shedplanner.planner.controller.GlobalExceptionHandler;
+import com.shedplanner.planner.controller.ProjectAiAdvisorController;
 import com.shedplanner.planner.controller.ProjectCoachController;
 import com.shedplanner.planner.controller.ProjectController;
 import com.shedplanner.planner.controller.ProjectPriceCheckController;
 import com.shedplanner.planner.controller.ProjectVisualController;
+import com.shedplanner.planner.dto.BuildScheduleSessionDto;
 import com.shedplanner.planner.dto.BuildStageDto;
 import com.shedplanner.planner.dto.CatalogMaterialDto;
 import com.shedplanner.planner.dto.CheckPricesRequest;
@@ -20,11 +22,19 @@ import com.shedplanner.planner.dto.CoachMessageDto;
 import com.shedplanner.planner.dto.CoachQuestionRequest;
 import com.shedplanner.planner.dto.CreateProjectRequest;
 import com.shedplanner.planner.dto.CutListItemDto;
+import com.shedplanner.planner.dto.DesignAuditFindingDto;
+import com.shedplanner.planner.dto.DesignAuditReportDto;
 import com.shedplanner.planner.dto.DiyChecklistDto;
 import com.shedplanner.planner.dto.GeminiKeyStatusDto;
 import com.shedplanner.planner.dto.GenerateVisualRequest;
+import com.shedplanner.planner.dto.GenerateVisualViewRequest;
 import com.shedplanner.planner.dto.MaterialItemDto;
 import com.shedplanner.planner.dto.MaterialPriceComparisonDto;
+import com.shedplanner.planner.dto.MaterialSubstitutionOptionDto;
+import com.shedplanner.planner.dto.MaterialSubstitutionReportDto;
+import com.shedplanner.planner.dto.MaterialSubstitutionRequest;
+import com.shedplanner.planner.dto.PlanningExplainerReportDto;
+import com.shedplanner.planner.dto.PlanningExplainerRequest;
 import com.shedplanner.planner.dto.PreviewCostCategoryDto;
 import com.shedplanner.planner.dto.PreviewPlanningStatusDto;
 import com.shedplanner.planner.dto.PriceCitationDto;
@@ -47,11 +57,14 @@ import com.shedplanner.planner.dto.StructuralCheckDto;
 import com.shedplanner.planner.dto.SupplierDto;
 import com.shedplanner.planner.dto.UkPlanningAssessmentDto;
 import com.shedplanner.planner.dto.UpdateChecklistItemRequest;
+import com.shedplanner.planner.dto.WeekendScheduleReportDto;
+import com.shedplanner.planner.dto.WeekendScheduleRequest;
 import com.shedplanner.planner.security.AuthClient;
 import com.shedplanner.planner.security.AuthTokenFilter;
 import com.shedplanner.planner.security.AuthenticatedUser;
 import com.shedplanner.planner.service.CatalogService;
 import com.shedplanner.planner.service.GeminiSettingsService;
+import com.shedplanner.planner.service.ProjectAiAdvisorService;
 import com.shedplanner.planner.service.ProjectCoachService;
 import com.shedplanner.planner.service.ProjectPriceCheckService;
 import com.shedplanner.planner.service.ProjectService;
@@ -77,6 +90,7 @@ import org.springframework.test.web.servlet.MockMvc;
       ProjectVisualController.class,
       ProjectPriceCheckController.class,
       ProjectCoachController.class,
+      ProjectAiAdvisorController.class,
       GlobalExceptionHandler.class
     })
 @Import({SecurityConfig.class, AuthTokenFilter.class})
@@ -98,6 +112,7 @@ public abstract class BaseContractTest {
   @MockitoBean private ProjectVisualService projectVisualService;
   @MockitoBean private ProjectPriceCheckService projectPriceCheckService;
   @MockitoBean private ProjectCoachService projectCoachService;
+  @MockitoBean private ProjectAiAdvisorService projectAiAdvisorService;
 
   @BeforeEach
   void setUp() {
@@ -387,9 +402,15 @@ public abstract class BaseContractTest {
                     "Travis Perkins")));
 
     GeminiKeyStatusDto keyStatus =
-        new GeminiKeyStatusDto(true, "AIza...1234", CREATED_AT, true, "flux.1-dev-ggml");
+        new GeminiKeyStatusDto(
+            true, "AIza...1234", CREATED_AT, true, "flux.1-dev-ggml", "gemma-3-4b-it", "AUTO");
+    GeminiKeyStatusDto localAiKeyStatus =
+        new GeminiKeyStatusDto(
+            true, "AIza...1234", CREATED_AT, true, "flux.1-dev-ggml", "gemma-3-4b-it", "LOCALAI");
     when(geminiSettingsService.getKeyStatus(USER_ID)).thenReturn(keyStatus);
     when(geminiSettingsService.saveApiKey(USER_ID, "AIzaSyTestKeyValue1234")).thenReturn(keyStatus);
+    when(geminiSettingsService.saveProviderPreference(USER_ID, "LOCALAI"))
+        .thenReturn(localAiKeyStatus);
 
     ProjectVisualDto visual =
         new ProjectVisualDto(
@@ -430,6 +451,28 @@ public abstract class BaseContractTest {
     when(projectVisualService.generateVisualForUser(
             eq(PROJECT_ID), eq(USER_ID), any(GenerateVisualRequest.class)))
         .thenReturn(visual);
+    ProjectVisualDto singleViewVisual =
+        new ProjectVisualDto(
+            PROJECT_ID,
+            "image/png",
+            "iVBORw0KGgo=",
+            "Sunny cottage garden",
+            "16:9",
+            "flux.1-dev-ggml",
+            CREATED_AT,
+            List.of(
+                new ProjectVisualViewDto(
+                    "exterior_front_angle",
+                    "Front Three-Quarter Exterior",
+                    "EXTERIOR",
+                    "image/png",
+                    "iVBORw0KGgo=")));
+    when(projectVisualService.generateVisualViewForUser(
+            eq(PROJECT_ID),
+            eq(USER_ID),
+            eq("exterior_front_angle"),
+            any(GenerateVisualViewRequest.class)))
+        .thenReturn(singleViewVisual);
 
     ProjectPriceCheckDto priceCheck =
         new ProjectPriceCheckDto(
@@ -479,6 +522,101 @@ public abstract class BaseContractTest {
     when(projectCoachService.askQuestionForUser(
             eq(PROJECT_ID), eq(USER_ID), any(CoachQuestionRequest.class)))
         .thenReturn(coachConversation);
+
+    DesignAuditReportDto designAudit =
+        new DesignAuditReportDto(
+            PROJECT_ID,
+            "Gemini",
+            "gemini-helium",
+            CREATED_AT,
+            "OPTIMIZATION_OPPORTUNITIES",
+            "Small sizing tweaks can lower timber waste.",
+            new BigDecimal("45.00"),
+            List.of(
+                new DesignAuditFindingDto(
+                    "WASTE",
+                    "MEDIUM",
+                    "Tighten length to 3.0m",
+                    "Avoids a short leftover offcut.",
+                    "Reduce length from 3.1m to 3.0m.",
+                    "Saves around £45 in timber and boards.")));
+    when(projectAiAdvisorService.getDesignAudit(PROJECT_ID, USER_ID))
+        .thenReturn(Optional.of(designAudit));
+    when(projectAiAdvisorService.runDesignAudit(PROJECT_ID, USER_ID)).thenReturn(designAudit);
+
+    MaterialSubstitutionReportDto substitutions =
+        new MaterialSubstitutionReportDto(
+            PROJECT_ID,
+            "LOWEST_COST",
+            "LocalAI",
+            "gemma-3-4b-it",
+            CREATED_AT,
+            "Switching sheathing saves money with minor durability trade-off.",
+            new BigDecimal("500.00"),
+            new BigDecimal("-30.00"),
+            List.of(
+                new MaterialSubstitutionOptionDto(
+                    "22mm Flooring Boards",
+                    "18mm OSB3 Structural Sheet (2440x1220mm)",
+                    "Travis Perkins",
+                    "CHEAPER",
+                    new BigDecimal("-30.00"),
+                    "Lower sheet cost and easy cutting.",
+                    "Less moisture tolerant before roofing.",
+                    "Good on 400mm joist centres.")));
+    when(projectAiAdvisorService.getMaterialSubstitutions(PROJECT_ID, USER_ID))
+        .thenReturn(Optional.of(substitutions));
+    when(projectAiAdvisorService.runMaterialSubstitutions(
+            eq(PROJECT_ID), eq(USER_ID), any(MaterialSubstitutionRequest.class)))
+        .thenReturn(substitutions);
+
+    WeekendScheduleReportDto schedule =
+        new WeekendScheduleReportDto(
+            PROJECT_ID,
+            "INTERMEDIATE",
+            2,
+            6,
+            "STANDARD_DIY_POWER_TOOLS",
+            "Gemini",
+            "gemini-helium",
+            CREATED_AT,
+            2,
+            24,
+            "Two dry weekends with a helper for wall lifting.",
+            List.of("Check timber delivery against cut list"),
+            List.of(
+                new BuildScheduleSessionDto(
+                    1,
+                    "Weekend 1 - Saturday",
+                    "Base and Floor",
+                    6,
+                    List.of("Level paving slabs"),
+                    true,
+                    "Avoid heavy rain during bed levelling.",
+                    false,
+                    "Wear eye and ear protection.")));
+    when(projectAiAdvisorService.getWeekendSchedule(PROJECT_ID, USER_ID))
+        .thenReturn(Optional.of(schedule));
+    when(projectAiAdvisorService.generateWeekendSchedule(
+            eq(PROJECT_ID), eq(USER_ID), any(WeekendScheduleRequest.class)))
+        .thenReturn(schedule);
+
+    PlanningExplainerReportDto explainer =
+        new PlanningExplainerReportDto(
+            PROJECT_ID,
+            "LocalAI",
+            "gemma-3-4b-it",
+            CREATED_AT,
+            "Height and area appear within typical Class E limits.",
+            "Floor joists are comfortably within C24 span limits.",
+            List.of("Confirm boundary height rule with your council."),
+            "Hi Alex, we are planning a compact garden shed next month.",
+            "Informal guidance only. Confirm with your LPA before building.");
+    when(projectAiAdvisorService.getPlanningExplainer(PROJECT_ID, USER_ID))
+        .thenReturn(Optional.of(explainer));
+    when(projectAiAdvisorService.generatePlanningExplainer(
+            eq(PROJECT_ID), eq(USER_ID), any(PlanningExplainerRequest.class)))
+        .thenReturn(explainer);
 
     RestAssuredMockMvc.mockMvc(mockMvc);
   }

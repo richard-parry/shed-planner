@@ -28,6 +28,21 @@ final class StructuralScreeningEvaluator {
 
   private StructuralScreeningEvaluator() {}
 
+  /**
+   * Returns the maximum permitted stud height in meters for a given wall stud section and spacing.
+   *
+   * <p>Used by {@link #checkWallStuds(ShedParameters, ShedCalculationResult)} to screen tall gable
+   * or mono-pitch walls against BS 5268-7 / TRADA C24 limits.
+   *
+   * <p>Reads {@link UkSpanTables#current()} stud limits: returns {@code smallStandard} height for
+   * depth &lt;= 47mm (2x2), {@code mediumStandard} or {@code mediumWide} for depth &lt;= 75mm (2x3)
+   * depending on whether {@code spacingMm <= 400}, and {@link #STUD_2X4_MAX_HEIGHT_M} (3.0m) for
+   * deeper sections.
+   *
+   * @param section wall stud timber section
+   * @param spacingMm stud center-to-center spacing in millimeters
+   * @return maximum screening stud height in meters
+   */
   static double maxWallStudHeight(TimberSection section, int spacingMm) {
     UkSpanTableData.StudLimits limits = UkSpanTables.current().studLimits();
     if (section.depthMm() <= STUD_2X2_DEPTH_MM) {
@@ -41,6 +56,18 @@ final class StructuralScreeningEvaluator {
     return STUD_2X4_MAX_HEIGHT_M;
   }
 
+  /**
+   * Returns the maximum permitted clear doorway header span in meters for the wall stud section.
+   *
+   * <p>Used by {@link #checkDoorHeader(ShedParameters, ShedCalculationResult)} to flag wide
+   * openings needing a deeper lintel.
+   *
+   * <p>Thresholds by stud depth: 1.00m for &lt;= 47mm (2x2), 1.35m for &lt;= 75mm (2x3), and 1.80m
+   * for 2x4 or deeper sections.
+   *
+   * @param wallStudSection timber section used for the wall framing and doubled header
+   * @return maximum lintel span in meters
+   */
   static double maxDoorHeaderSpan(TimberSection wallStudSection) {
     if (wallStudSection.depthMm() <= STUD_2X2_DEPTH_MM) {
       return HEADER_2X2_MAX_SPAN_M;
@@ -51,6 +78,19 @@ final class StructuralScreeningEvaluator {
     return HEADER_2X4_MAX_SPAN_M;
   }
 
+  /**
+   * Runs all structural screening checks for a calculated shed design.
+   *
+   * <p>Used by the plan response builder to populate the structural verification table shown to the
+   * user.
+   *
+   * <p>Evaluates floor joists, wall studs, roof members, and the door header, and appends base
+   * support / QuickJack checks when {@link ShedParameters#isSolidBase()} is {@code false}.
+   *
+   * @param params normalized shed parameters
+   * @param calc engineering calculation result
+   * @return immutable list of {@link StructuralCheckDto} outcomes
+   */
   static List<StructuralCheckDto> evaluate(ShedParameters params, ShedCalculationResult calc) {
     List<StructuralCheckDto> checks = new ArrayList<>();
     checks.add(checkFloorJoists(params, calc));
@@ -63,6 +103,21 @@ final class StructuralScreeningEvaluator {
     return List.copyOf(checks);
   }
 
+  /**
+   * Screens floor joist clear span against C24 span limits for the selected joist section and
+   * spacing.
+   *
+   * <p>Called by {@link #evaluate(ShedParameters, ShedCalculationResult)}.
+   *
+   * <p>Immediately returns {@code PASS} with 0m clear span and 0% utilization on solid bases; for
+   * elevated bases computes clear-span utilization against {@link
+   * TimberSection#maxSpanForSpacing(int)} and flags {@code ADVISORY} when exceeding the limit or
+   * reaching &gt;= 90% utilization.
+   *
+   * @param params normalized shed parameters
+   * @param calc engineering calculation result containing floor option and bearer rows
+   * @return floor joist {@link StructuralCheckDto}
+   */
   private static StructuralCheckDto checkFloorJoists(
       ShedParameters params, ShedCalculationResult calc) {
     TimberSection section = calc.selectedFloorOption().section();
@@ -104,6 +159,19 @@ final class StructuralScreeningEvaluator {
         "Floor Joists", section.displayLabel(), spacingMm, clearSpan, maxSpan, util, status, notes);
   }
 
+  /**
+   * Screens the tallest wall stud height against C24 stud buckling limits.
+   *
+   * <p>Called by {@link #evaluate(ShedParameters, ShedCalculationResult)}.
+   *
+   * <p>Compares {@code calc.wallHeightSpec().highWallHeightMm() / 1000.0} against {@link
+   * #maxWallStudHeight(TimberSection, int)}, marking {@code ADVISORY} if the height exceeds the
+   * limit or utilization reaches &gt;= 90%, and tailors notes for mono-pitch vs. eaves walls.
+   *
+   * @param params normalized shed parameters
+   * @param calc engineering calculation result containing wall stud section and height spec
+   * @return wall stud {@link StructuralCheckDto}
+   */
   private static StructuralCheckDto checkWallStuds(
       ShedParameters params, ShedCalculationResult calc) {
     TimberSection section = calc.wallStudSection();
@@ -141,6 +209,20 @@ final class StructuralScreeningEvaluator {
         notes);
   }
 
+  /**
+   * Screens roof rafters or flat roof joists against C24 clear-span limits and records birdsmouth
+   * depth.
+   *
+   * <p>Called by {@link #evaluate(ShedParameters, ShedCalculationResult)}.
+   *
+   * <p>Compares {@code calc.roofClearSpanM()} with {@code section.maxSpanForSpacing(spacingMm)} and
+   * flags {@code ADVISORY} if an intermediate purlin is required, the clear span exceeds the limit,
+   * or utilization is &gt;= 90%.
+   *
+   * @param params normalized shed parameters
+   * @param calc engineering calculation result containing rafter section, span, and birdsmouth spec
+   * @return roof member {@link StructuralCheckDto}
+   */
   private static StructuralCheckDto checkRoofMembers(
       ShedParameters params, ShedCalculationResult calc) {
     TimberSection section = calc.rafterSection();
@@ -174,6 +256,20 @@ final class StructuralScreeningEvaluator {
         member, section.displayLabel(), spacingMm, clearSpan, maxSpan, util, status, notes);
   }
 
+  /**
+   * Screens the doorway lintel span against doubled-header capacity for the active wall stud depth.
+   *
+   * <p>Called by {@link #evaluate(ShedParameters, ShedCalculationResult)}.
+   *
+   * <p>Computes the rough opening span from {@link
+   * WallPlanCalculator#doorRoughWidthMm(ShedParameters)} and compares it against {@link
+   * #maxDoorHeaderSpan(TimberSection)}, flagging {@code ADVISORY} if the span exceeds the threshold
+   * or utilization is &gt;= 90%.
+   *
+   * @param params normalized shed parameters
+   * @param calc engineering calculation result containing wall stud section
+   * @return door header {@link StructuralCheckDto}
+   */
   private static StructuralCheckDto checkDoorHeader(
       ShedParameters params, ShedCalculationResult calc) {
     TimberSection section = calc.wallStudSection();
@@ -204,6 +300,20 @@ final class StructuralScreeningEvaluator {
         "Door Header / Lintel", sectionLabel, spacingMm, openingSpan, maxSpan, util, status, notes);
   }
 
+  /**
+   * Screens elevated foundation support spacing and, when using QuickJack, per-jack load capacity.
+   *
+   * <p>Called by {@link #evaluate(ShedParameters, ShedCalculationResult)} for non-solid bases.
+   *
+   * <p>For QuickJack foundations, computes both bearer span utilization against 1.50m and per-jack
+   * load utilization against {@code spec.maxLoadPerJackKg()}, flagging {@code ADVISORY} if plate
+   * capacity is exceeded or max utilization &gt;= 90%. For standard piers/ground screws, screens
+   * support spacing along {@code params.lengthMeters()} against 1.50m.
+   *
+   * @param params normalized shed parameters
+   * @param calc engineering calculation result containing support counts or QuickJack metrics
+   * @return base support {@link StructuralCheckDto}
+   */
   private static StructuralCheckDto checkBaseSupports(
       ShedParameters params, ShedCalculationResult calc) {
     int spacingMm = params.studSpacingMm();
@@ -265,6 +375,18 @@ final class StructuralScreeningEvaluator {
         notes);
   }
 
+  /**
+   * Computes percentage utilization rounded to the nearest whole percent.
+   *
+   * <p>Called by structural check helpers to report span or height utilization.
+   *
+   * <p>Returns {@code 0} when {@code max <= SPAN_EPSILON}; otherwise computes {@code
+   * Math.round(actual * 100.0 / max)}.
+   *
+   * @param actual actual demand value (span or height)
+   * @param max allowable capacity value in the same units
+   * @return rounded utilization percentage
+   */
   private static int calcUtilization(double actual, double max) {
     if (max <= SPAN_EPSILON) {
       return 0;
@@ -272,6 +394,18 @@ final class StructuralScreeningEvaluator {
     return (int) Math.round(actual * 100.0 / max);
   }
 
+  /**
+   * Rounds a double value to two decimal places using half-up rounding.
+   *
+   * <p>Used to normalize displayed and compared span, height, and limit values in structural check
+   * DTOs.
+   *
+   * <p>Converts via {@link BigDecimal#valueOf(double)} with {@code setScale(2,
+   * RoundingMode.HALF_UP)}.
+   *
+   * @param value raw floating-point value
+   * @return value rounded to 2 decimal places
+   */
   private static double round2(double value) {
     return BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP).doubleValue();
   }

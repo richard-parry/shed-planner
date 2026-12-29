@@ -56,7 +56,7 @@ class ProjectCoachBeanTest {
     when(userSession.isLoggedIn()).thenReturn(true);
     when(userSession.getToken()).thenReturn("tok");
     when(geminiServiceClient.getKeyStatus("tok"))
-        .thenReturn(new GeminiKeyStatusDto(true, "AIza...1234", null, false, ""));
+        .thenReturn(new GeminiKeyStatusDto(true, "AIza...1234", null, false, "", "", "AUTO"));
     assertThat(bean.isGeminiKeyConfigured()).isTrue();
     // Second call uses cached value
     assertThat(bean.isGeminiKeyConfigured()).isTrue();
@@ -158,5 +158,28 @@ class ProjectCoachBeanTest {
     assertThat(bean.clearConversation())
         .isEqualTo("/project-plan.xhtml?id=" + PROJECT_ID + "&faces-redirect=true");
     verify(notifier).addError("Failed to clear");
+  }
+
+  @Test
+  void forwardsProviderOverrideWhenBothProvidersAreAvailable() {
+    bean.setProjectId(PROJECT_ID.toString());
+    when(userSession.isLoggedIn()).thenReturn(true);
+    when(userSession.getToken()).thenReturn("tok");
+    when(geminiServiceClient.getKeyStatus("tok"))
+        .thenReturn(
+            new GeminiKeyStatusDto(
+                true, "AIza...1234", null, true, "flux.1-dev-ggml", "gemma-3-4b-it", "LOCALAI"));
+    assertThat(bean.isCanOverrideProvider()).isTrue();
+    assertThat(bean.getProviderOverrideOptions()).hasSize(3);
+
+    bean.setQuestion("Roof pitch?");
+    bean.setProviderOverride("GEMINI");
+    CoachQuestionRequest expected = new CoachQuestionRequest("Roof pitch?", "GEMINI");
+    when(projectCoachClient.askQuestion("tok", PROJECT_ID, expected))
+        .thenReturn(
+            new ProjectCoachConversationDto(
+                PROJECT_ID, "gemini-helium", "int_9", Instant.now(), List.of()));
+    bean.askQuestion();
+    verify(projectCoachClient).askQuestion("tok", PROJECT_ID, expected);
   }
 }

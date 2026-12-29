@@ -27,6 +27,14 @@ public record ShedOpeningsConfig(
     manualOpenings = manualOpenings == null ? List.of() : List.copyOf(manualOpenings);
   }
 
+  /**
+   * Indicates whether manual per-opening wall placements should override automatic opening layout.
+   *
+   * <p>Returns {@code true} only when {@code manualMode} is enabled and {@code manualOpenings} is
+   * non-empty.
+   *
+   * @return {@code true} if manual openings are active and present
+   */
   public boolean hasActiveManualOpenings() {
     return manualMode && !manualOpenings.isEmpty();
   }

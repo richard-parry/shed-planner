@@ -77,15 +77,52 @@ public class ProjectVisual {
     this.generatedAt = generatedAt;
   }
 
+  /**
+   * Attaches a generated visual image view to this project visual and appends it to {@code views}.
+   *
+   * <p>Maintains the bidirectional JPA {@code @OneToMany} association by setting {@code
+   * view.setProjectVisual(this)} before adding {@code view} to {@code this.views}.
+   *
+   * @param view the {@link ProjectVisualImage} child entity to add
+   */
   public void addView(ProjectVisualImage view) {
     view.setProjectVisual(this);
     this.views.add(view);
   }
 
+  /**
+   * Replaces all child visual views in place while preserving the Hibernate-managed collection.
+   *
+   * <p>Clears {@code this.views} directly so JPA {@code orphanRemoval = true} deletes previous rows
+   * without replacing the underlying collection instance, then attaches each entry in {@code
+   * newViews} via {@link #addView(ProjectVisualImage)}.
+   *
+   * @param newViews the ordered list of {@link ProjectVisualImage} views to associate with this
+   *     visual
+   */
   public void replaceViews(List<ProjectVisualImage> newViews) {
     this.views.clear();
     for (ProjectVisualImage view : newViews) {
       addView(view);
     }
+  }
+
+  /**
+   * Upserts a single visual view in place while preserving the Hibernate-managed collection.
+   *
+   * <p>When {@code resetExisting} is {@code true}, clears all existing child views before adding
+   * {@code newView}; otherwise removes only any existing view sharing {@code newView.getViewKey()}
+   * and appends {@code newView}.
+   *
+   * @param newView the {@link ProjectVisualImage} child entity to persist
+   * @param resetExisting whether to remove all previously stored views first
+   */
+  public void upsertView(ProjectVisualImage newView, boolean resetExisting) {
+    if (resetExisting) {
+      this.views.clear();
+    } else {
+      this.views.removeIf(existing -> existing.getViewKey().equals(newView.getViewKey()));
+    }
+    addView(newView);
   }
 }

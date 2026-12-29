@@ -26,6 +26,16 @@ public class ProjectTemplateBean {
   @Getter @Setter private String sourceProjectId = "";
   private List<ProjectSummaryDto> existingProjects;
 
+  /**
+   * Returns an unmodifiable list of the user's existing projects for use as template sources.
+   *
+   * <p>Returns an empty list if not logged in. Otherwise lazily fetches and caches the project
+   * summaries in {@code existingProjects} for the request scope via {@code
+   * PlannerServiceClient.listProjects}, falling back to an empty list and reporting an error via
+   * {@code FacesNotifier} on {@code RemoteServiceException}.
+   *
+   * @return unmodifiable list of existing project summaries
+   */
   public List<ProjectSummaryDto> getExistingProjects() {
     if (!userSession.isLoggedIn()) {
       return List.of();
@@ -41,6 +51,16 @@ public class ProjectTemplateBean {
     return Collections.unmodifiableList(existingProjects);
   }
 
+  /**
+   * Applies the parameters of a selected existing project onto {@code CreateProjectBean}, or resets
+   * to defaults.
+   *
+   * <p>Returns immediately if unauthenticated. When {@code sourceProjectId} is null or blank, calls
+   * {@code createProjectBean.resetParametersToDefaults()}. Otherwise parses {@code sourceProjectId}
+   * as a UUID (reporting an invalid-identifier error if malformed), fetches the full {@code
+   * ProjectDetailDto} from {@code PlannerServiceClient.getProject}, and applies its parameters to
+   * {@code createProjectBean}, notifying on {@code RemoteServiceException}.
+   */
   public void loadFromExistingProject() {
     if (!userSession.isLoggedIn()) {
       return;

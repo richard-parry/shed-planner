@@ -1,0 +1,28 @@
+description: Get stored catalog material substitution report for a project
+request:
+  method: GET
+  url: /api/projects/22222222-2222-2222-2222-222222222222/ai/substitutions
+  headers:
+    Authorization: Bearer valid-token
+response:
+  status: 200
+  headers:
+    Content-Type: application/json
+  body:
+    projectId: 22222222-2222-2222-2222-222222222222
+    goal: LOWEST_COST
+    providerName: LocalAI
+    modelName: gemma-3-4b-it
+    generatedAt: "2026-01-15T10:00:00Z"
+    summary: Switching sheathing saves money with minor durability trade-off.
+    currentEstimatedTotalGbp: 500.00
+    estimatedNetDeltaGbp: -30.00
+    options:
+      - currentMaterial: 22mm Flooring Boards
+        suggestedCatalogMaterial: 18mm OSB3 Structural Sheet (2440x1220mm)
+        suggestedSupplier: Travis Perkins
+        focusTag: CHEAPER
+        estimatedCostDeltaGbp: -30.00
+        pros: Lower sheet cost and easy cutting.
+        cons: Less moisture tolerant before roofing.
+        suitabilityNote: Good on 400mm joist centres.

@@ -14,7 +14,7 @@ services:
       - DEBUG=${LOCALAI_DEBUG:-true}
       - LOCALAI_GENERATED_CONTENT_PATH=/tmp/localai-generated
       # Automatically downloads the model from the LocalAI gallery on startup
-      - 'PRELOAD_MODELS=[{"id":"flux.1-dev-ggml","overrides":{"options":["diffusion_model","clip_l_path:clip_l.safetensors","t5xxl_path:t5xxl_fp16.safetensors","vae_path:ae.safetensors","sampler:euler","scheduler:simple","keep_clip_on_cpu:true"]}}]'
+      - 'PRELOAD_MODELS=[{"id":"flux.1-dev-ggml","overrides":{"options":["diffusion_model","clip_l_path:clip_l.safetensors","t5xxl_path:t5xxl_fp16.safetensors","vae_path:ae.safetensors","sampler:euler","scheduler:simple","keep_clip_on_cpu:true"]}},{"id":"gemma-3-4b-it"}]'
     volumes:
       - ./localai-data/models:/models
       - ./localai-data/backends:/backends
@@ -25,7 +25,7 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 60s
+      start_period: 300s
     deploy:
       resources:
         reservations:
@@ -49,7 +49,7 @@ services:
     environment:
       - DEBUG=${LOCALAI_DEBUG:-true}
       - LOCALAI_GENERATED_CONTENT_PATH=/tmp/localai-generated
-      - 'PRELOAD_MODELS=[{"id":"flux.1-dev-ggml","overrides":{"options":["diffusion_model","clip_l_path:clip_l.safetensors","t5xxl_path:t5xxl_fp16.safetensors","vae_path:ae.safetensors","sampler:euler","scheduler:simple","keep_clip_on_cpu:true"]}}]'
+      - 'PRELOAD_MODELS=[{"id":"flux.1-dev-ggml","overrides":{"options":["diffusion_model","clip_l_path:clip_l.safetensors","t5xxl_path:t5xxl_fp16.safetensors","vae_path:ae.safetensors","sampler:euler","scheduler:simple","keep_clip_on_cpu:true"]}},{"id":"gemma-3-4b-it"}]'
     volumes:
       - ./localai-data/models:/models
       - ./localai-data/backends:/backends
@@ -60,7 +60,7 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 60s
+      start_period: 300s
     restart: unless-stopped
 
 networks:

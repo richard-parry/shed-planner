@@ -36,6 +36,7 @@ shed:
     enabled: false
     base-url: http://localhost:18090
     model: flux.1-dev-ggml
+    text-model: gemma-3-4b-it
     api-key: ""
     connect-timeout-seconds: 5
     read-timeout-seconds: 10

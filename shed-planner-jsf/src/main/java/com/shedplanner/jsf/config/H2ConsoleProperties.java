@@ -17,6 +17,15 @@ public record H2ConsoleProperties(
     this(false, authConsoleBaseUrl, plannerConsoleBaseUrl, dataDir);
   }
 
+  /**
+   * Resolves the normalized directory path where H2 console database files are stored.
+   *
+   * <p>Returns {@code "./data"} when {@code dataDir} is {@code null} or blank. Otherwise trims
+   * surrounding whitespace and strips a single trailing {@code '/'} character when the trimmed path
+   * is longer than one character (preserving root {@code "/"}).
+   *
+   * @return normalized non-blank H2 data directory path
+   */
   public String effectiveDataDir() {
     if (dataDir == null || dataDir.isBlank()) {
       return DEFAULT_DATA_DIR;

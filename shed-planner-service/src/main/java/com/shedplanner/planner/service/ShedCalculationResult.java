@@ -371,6 +371,17 @@ public record ShedCalculationResult(
       barPatterns = barPatterns == null ? List.of() : List.copyOf(barPatterns);
     }
 
+    /**
+     * Formats the allocated stock timber lengths into a human-readable purchase summary for BOM
+     * tables and reports.
+     *
+     * <p>Returns {@code "None required"} when {@code stockAllocations} is empty; otherwise joins
+     * each allocation formatted as {@code "<count> x <meters>m"} (converting millimetres to metres
+     * to one decimal place) with {@code ", "} and appends the exact total purchased metres in
+     * parentheses using {@link Locale#ROOT}.
+     *
+     * @return formatted stock breakdown string, or {@code "None required"} when no stock is needed
+     */
     public String formatStockSummary() {
       if (stockAllocations.isEmpty()) {
         return "None required";

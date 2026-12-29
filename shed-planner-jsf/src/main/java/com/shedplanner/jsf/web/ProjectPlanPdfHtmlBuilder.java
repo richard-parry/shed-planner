@@ -17,7 +17,6 @@ import static com.shedplanner.jsf.web.PdfHtmlSupport.escapeXml;
 import com.shedplanner.jsf.dto.CutListItemDto;
 import com.shedplanner.jsf.dto.MaterialItemDto;
 import com.shedplanner.jsf.dto.ProjectDetailDto;
-import com.shedplanner.jsf.dto.ProjectParameterDto;
 import com.shedplanner.jsf.dto.ProjectVisualDto;
 import java.io.IOException;
 import java.io.InputStream;
@@ -37,7 +36,32 @@ public class ProjectPlanPdfHtmlBuilder {
       DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH).withZone(ZoneOffset.UTC);
   private static final String STYLESHEET = loadStylesheet();
 
+  /**
+   * Assembles a complete, self-contained XHTML document representing the project's build plan.
+   *
+   * <p>Writes the XML declaration, XHTML root, escaped document title, and inlined CSS stylesheet,
+   * then sequentially appends the header banner, elevation diagrams, optional concept visual, UK
+   * planning assessment, structural checks, project parameters, materials table, cut list, DIY
+   * checklist, and build stages before closing the body and root elements.
+   *
+   * @param project full project details including parameters, materials, cut list, and stages
+   * @param visual optional AI concept visual to embed; may be {@code null}
+   * @return well-formed XHTML string ready for OpenHTMLtoPDF conversion
+   */
   public String buildXhtml(ProjectDetailDto project, ProjectVisualDto visual) {
+    return buildXhtml(project, ProjectPlanAiSections.withVisualOnly(visual));
+  }
+
+  /**
+   * Assembles a complete, self-contained XHTML document including any triggered AI sections.
+   *
+   * @param project full project details including parameters, materials, cut list, and stages
+   * @param aiSections optional generated AI reports and visuals to embed
+   * @return well-formed XHTML string ready for OpenHTMLtoPDF conversion
+   */
+  public String buildXhtml(ProjectDetailDto project, ProjectPlanAiSections aiSections) {
+    ProjectPlanAiSections sections =
+        aiSections == null ? ProjectPlanAiSections.empty() : aiSections;
     StringBuilder html = new StringBuilder(8192);
     html.append(
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
@@ -49,20 +73,65 @@ public class ProjectPlanPdfHtmlBuilder {
         .append("</style></head><body>");
 
     appendHeaderBanner(html, project);
-    PdfVisualAndPlanningRenderer.appendElevations(html, project);
-    PdfVisualAndPlanningRenderer.appendConceptVisual(html, visual);
-    PdfPlanningSectionRenderer.appendUkPlanningAssessment(html, project.ukPlanningAssessment());
-    PdfPlanningSectionRenderer.appendStructuralChecks(html, project.structuralChecks());
-    appendParameters(html, project.parameters());
-    appendMaterials(html, project);
-    appendCutList(html, project.cutList());
-    PdfStagesSectionRenderer.appendChecklist(html, project.diyChecklist());
-    PdfStagesSectionRenderer.appendBuildStages(html, project.stages());
+
+    StringBuilder designTab = new StringBuilder();
+    PdfVisualAndPlanningRenderer.appendElevations(designTab, project);
+    PdfVisualAndPlanningRenderer.appendConceptVisual(designTab, sections.visual());
+    boolean hasRenderedTab = appendTabBlock(html, designTab, false);
+
+    StringBuilder materialsTab = new StringBuilder();
+    appendMaterials(materialsTab, project);
+    PdfAiPricingAndCoachRenderer.appendPriceCheck(materialsTab, sections.priceCheck());
+    PdfAiPricingAndCoachRenderer.appendSubstitutions(materialsTab, sections.substitutions());
+    PdfAiReportSectionsRenderer.appendDesignAudit(materialsTab, sections.designAudit());
+    hasRenderedTab = appendTabBlock(html, materialsTab, hasRenderedTab) || hasRenderedTab;
+
+    StringBuilder cutListTab = new StringBuilder();
+    PdfStockNestingRenderer.appendStockCuttingBars(cutListTab, project);
+    appendCutList(cutListTab, project.cutList());
+    hasRenderedTab = appendTabBlock(html, cutListTab, hasRenderedTab) || hasRenderedTab;
+
+    StringBuilder planningTab = new StringBuilder();
+    PdfPlanningSectionRenderer.appendUkPlanningAssessment(
+        planningTab, project.ukPlanningAssessment());
+    PdfPlanningSectionRenderer.appendStructuralChecks(planningTab, project.structuralChecks());
+    PdfAiReportSectionsRenderer.appendPlanningExplainer(planningTab, sections.planningExplainer());
+    hasRenderedTab = appendTabBlock(html, planningTab, hasRenderedTab) || hasRenderedTab;
+
+    StringBuilder buildTab = new StringBuilder();
+    PdfStagesSectionRenderer.appendChecklist(buildTab, project.diyChecklist());
+    PdfStagesSectionRenderer.appendBuildStages(buildTab, project.stages());
+    PdfAiReportSectionsRenderer.appendWeekendSchedule(buildTab, sections.weekendSchedule());
+    PdfAiPricingAndCoachRenderer.appendBuildCoach(buildTab, sections.coachConversation());
+    appendTabBlock(html, buildTab, hasRenderedTab);
 
     html.append("</body></html>");
     return html.toString();
   }
 
+  private boolean appendTabBlock(
+      StringBuilder target, StringBuilder tabContent, boolean startNewPage) {
+    if (tabContent.isEmpty()) {
+      return false;
+    }
+    if (startNewPage) {
+      target.append("<div class=\"pdf-tab-page\">").append(tabContent).append(DIV_CLOSE);
+    } else {
+      target.append(tabContent);
+    }
+    return true;
+  }
+
+  /**
+   * Appends the top title banner containing the project name, optional description, and creation
+   * date.
+   *
+   * <p>Escapes all dynamic text for XML safety, omits blank descriptions, and formats non-null
+   * {@code createdAt} timestamps in UTC using {@code "d MMM yyyy"}.
+   *
+   * @param html target XHTML buffer to append into
+   * @param project project metadata providing the name, description, and creation timestamp
+   */
   private void appendHeaderBanner(StringBuilder html, ProjectDetailDto project) {
     html.append(
             "<div class=\"pdf-banner\"><p class=\"pdf-brand\">Shed Planner &#8212; Build"
@@ -82,24 +151,17 @@ public class ProjectPlanPdfHtmlBuilder {
     html.append(DIV_CLOSE);
   }
 
-  private void appendParameters(StringBuilder html, List<ProjectParameterDto> parameters) {
-    if (parameters.isEmpty()) {
-      return;
-    }
-    appendSectionStart(html, "Project Parameters");
-    html.append("<table class=\"detail-table\">");
-    appendHeaderRow(html, "Parameter", "Value", "Unit");
-    html.append(TBODY_OPEN);
-    for (ProjectParameterDto param : parameters) {
-      html.append(TR_OPEN);
-      appendTd(html, param.key());
-      appendTd(html, param.value());
-      appendTd(html, param.unit());
-      html.append(TR_CLOSE);
-    }
-    html.append(TBODY_CLOSE).append(TABLE_CLOSE).append(SECTION_CLOSE);
-  }
-
+  /**
+   * Appends the Materials Required section, including an itemized table and estimated cost footer.
+   *
+   * <p>When {@code project.materials()} is empty, renders an empty-state paragraph; otherwise
+   * builds a five-column table showing material name, nullable quantity, unit, nullable estimated
+   * cost, and suggested supplier, plus a {@code <tfoot>} row summing total cost via {@code
+   * PlanInstructionParser.totalEstimatedCost}.
+   *
+   * @param html target XHTML buffer to append into
+   * @param project project details containing the materials list and cost data
+   */
   private void appendMaterials(StringBuilder html, ProjectDetailDto project) {
     appendSectionStart(html, "Materials Required");
     if (project.materials().isEmpty()) {
@@ -127,6 +189,16 @@ public class ProjectPlanPdfHtmlBuilder {
         .append(SECTION_CLOSE);
   }
 
+  /**
+   * Appends the Cut List section detailing timber and sheet cuts when cut-list items are present.
+   *
+   * <p>Skips output entirely if {@code cutList} is empty; otherwise renders a seven-column table
+   * ({@code Stage}, {@code Component}, {@code Material}, {@code Qty}, {@code Cut Size}, {@code
+   * Stock / Source}, {@code Notes}) with bolded component names and XML-escaped text.
+   *
+   * @param html target XHTML buffer to append into
+   * @param cutList list of cut-list items for the project
+   */
   private void appendCutList(StringBuilder html, List<CutListItemDto> cutList) {
     if (cutList.isEmpty()) {
       return;
@@ -153,6 +225,15 @@ public class ProjectPlanPdfHtmlBuilder {
     html.append(TBODY_CLOSE).append(TABLE_CLOSE).append(SECTION_CLOSE);
   }
 
+  /**
+   * Loads the static PDF stylesheet from the classpath once at class initialization time.
+   *
+   * <p>Opens {@code /pdf/plan-pdf.css} as a classpath resource and reads all bytes as UTF-8,
+   * failing fast if the resource is missing or cannot be read.
+   *
+   * @return raw CSS stylesheet text for embedding in the generated XHTML {@code <style>} tag
+   * @throws IllegalStateException if the stylesheet resource is missing or fails to load
+   */
   private static String loadStylesheet() {
     try (InputStream stream =
         ProjectPlanPdfHtmlBuilder.class.getResourceAsStream(CSS_RESOURCE_PATH)) {

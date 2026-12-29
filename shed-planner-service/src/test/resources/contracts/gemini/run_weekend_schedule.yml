@@ -1,0 +1,41 @@
+description: Generate weekend build schedule for a project
+request:
+  method: POST
+  url: /api/projects/22222222-2222-2222-2222-222222222222/ai/schedule
+  headers:
+    Authorization: Bearer valid-token
+    Content-Type: application/json
+  body:
+    skillLevel: INTERMEDIATE
+    buildersCount: 2
+    hoursPerWeekendDay: 6
+    toolLevel: STANDARD_DIY_POWER_TOOLS
+response:
+  status: 200
+  headers:
+    Content-Type: application/json
+  body:
+    projectId: 22222222-2222-2222-2222-222222222222
+    skillLevel: INTERMEDIATE
+    buildersCount: 2
+    hoursPerWeekendDay: 6
+    toolLevel: STANDARD_DIY_POWER_TOOLS
+    providerName: Gemini
+    modelName: gemini-helium
+    generatedAt: "2026-01-15T10:00:00Z"
+    estimatedWeekends: 2
+    totalEstimatedHours: 24
+    summary: Two dry weekends with a helper for wall lifting.
+    preparationChecklist:
+      - Check timber delivery against cut list
+    sessions:
+      - weekendNumber: 1
+        dayLabel: Weekend 1 - Saturday
+        focusTitle: Base and Floor
+        estimatedHours: 6
+        tasks:
+          - Level paving slabs
+        weatherSensitive: true
+        weatherNote: Avoid heavy rain during bed levelling.
+        twoPersonLiftRequired: false
+        safetyAndSkillNote: Wear eye and ear protection.

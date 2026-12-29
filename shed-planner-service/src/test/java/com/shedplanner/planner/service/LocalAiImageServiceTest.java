@@ -38,7 +38,7 @@ class LocalAiImageServiceTest {
     builder = RestClient.builder().baseUrl(BASE_URL);
     mockServer = MockRestServiceServer.bindTo(builder).build();
     LocalAiProperties properties =
-        new LocalAiProperties(true, BASE_URL, "flux.1-dev-ggml", "", 5, 10);
+        new LocalAiProperties(true, BASE_URL, "flux.1-dev-ggml", "gemma-3-4b-it", "", 5, 10);
     service = new LocalAiImageService(builder.build(), properties, new ObjectMapper());
   }
 
@@ -62,12 +62,21 @@ class LocalAiImageServiceTest {
         .andExpect(jsonPath("$.n").value(1))
         .andExpect(jsonPath("$.size").value("1024x576"))
         .andExpect(jsonPath("$.response_format").value("b64_json"))
+        .andExpect(jsonPath("$.seed").doesNotExist())
         .andRespond(withSuccess(responseJson, MediaType.APPLICATION_JSON));
 
     GeneratedImage generated = service.generateImage("A timber garden shed", "16:9");
     assertThat(generated.mimeType()).isEqualTo("image/png");
     assertThat(generated.imageBase64()).isEqualTo("iVBORw0KGgo=");
     assertThat(generated.modelName()).isEqualTo("flux.1-dev-ggml");
+
+    mockServer.reset();
+    mockServer
+        .expect(requestTo(BASE_URL + "/v1/images/generations"))
+        .andExpect(jsonPath("$.seed").value(572662306))
+        .andRespond(withSuccess(responseJson, MediaType.APPLICATION_JSON));
+    assertThat(service.generateImage("A timber garden shed", "16:9", 572662306).imageBase64())
+        .isEqualTo("iVBORw0KGgo=");
 
     assertAspectRatioMapsTo("4:3", "1024x768", responseJson);
     assertAspectRatioMapsTo("3:2", "960x640", responseJson);
@@ -83,7 +92,8 @@ class LocalAiImageServiceTest {
     RestClient.Builder authBuilder = RestClient.builder().baseUrl(BASE_URL);
     MockRestServiceServer authServer = MockRestServiceServer.bindTo(authBuilder).build();
     LocalAiProperties properties =
-        new LocalAiProperties(true, BASE_URL, "flux.1-dev-ggml", "  not-needed  ", 5, 10);
+        new LocalAiProperties(
+            true, BASE_URL, "flux.1-dev-ggml", "gemma-3-4b-it", "  not-needed  ", 5, 10);
     LocalAiImageService authService =
         new LocalAiImageService(authBuilder.build(), properties, new ObjectMapper());
 

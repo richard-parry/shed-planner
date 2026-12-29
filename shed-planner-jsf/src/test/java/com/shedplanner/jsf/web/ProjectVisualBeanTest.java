@@ -2,7 +2,9 @@ package com.shedplanner.jsf.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -12,6 +14,7 @@ import com.shedplanner.jsf.client.RemoteServiceException;
 import com.shedplanner.jsf.dto.AuthResponse;
 import com.shedplanner.jsf.dto.GeminiKeyStatusDto;
 import com.shedplanner.jsf.dto.GenerateVisualRequest;
+import com.shedplanner.jsf.dto.GenerateVisualViewRequest;
 import com.shedplanner.jsf.dto.ProjectVisualDto;
 import com.shedplanner.jsf.dto.ProjectVisualViewDto;
 import java.time.Instant;
@@ -20,6 +23,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 
 class ProjectVisualBeanTest {
 
@@ -56,7 +60,14 @@ class ProjectVisualBeanTest {
     session.login(new AuthResponse("tok", "u1", "alice"));
     when(client.getKeyStatus("tok"))
         .thenReturn(
-            new GeminiKeyStatusDto(true, "AIza...1234", Instant.now(), true, "flux.1-dev-ggml"));
+            new GeminiKeyStatusDto(
+                true,
+                "AIza...1234",
+                Instant.now(),
+                true,
+                "flux.1-dev-ggml",
+                "gemma-3-4b-it",
+                "AUTO"));
     ProjectVisualDto visual =
         new ProjectVisualDto(
             PROJECT_ID,
@@ -114,7 +125,9 @@ class ProjectVisualBeanTest {
   void reportsLocalAiFallbackStateWhenNoGeminiKeyConfigured() {
     session.login(new AuthResponse("tok", "u1", "alice"));
     when(client.getKeyStatus("tok"))
-        .thenReturn(new GeminiKeyStatusDto(false, "", null, true, "flux.1-dev-ggml"));
+        .thenReturn(
+            new GeminiKeyStatusDto(
+                false, "", null, true, "flux.1-dev-ggml", "gemma-3-4b-it", "AUTO"));
 
     assertThat(bean.isVisualGenerationAvailable()).isTrue();
     assertThat(bean.isUsingLocalAiFallback()).isTrue();
@@ -122,7 +135,9 @@ class ProjectVisualBeanTest {
 
     bean = new ProjectVisualBean(client, session, notifier, projectPlanBean);
     when(client.getKeyStatus("tok"))
-        .thenReturn(new GeminiKeyStatusDto(false, "", null, false, "flux.1-dev-ggml"));
+        .thenReturn(
+            new GeminiKeyStatusDto(
+                false, "", null, false, "flux.1-dev-ggml", "gemma-3-4b-it", "AUTO"));
     assertThat(bean.isVisualGenerationAvailable()).isFalse();
     assertThat(bean.isUsingLocalAiFallback()).isFalse();
   }
@@ -209,5 +224,109 @@ class ProjectVisualBeanTest {
     assertThat(bean.deleteVisual())
         .isEqualTo("/project-plan.xhtml?id=" + PROJECT_ID + "&faces-redirect=true");
     verify(notifier).addError("Remove failed");
+  }
+
+  @Test
+  void generatesSequentialLocalAiViewsWithSameSeedViaBean() {
+    session.login(new AuthResponse("tok", "u1", "alice"));
+    bean.setProjectId(PROJECT_ID.toString());
+    bean.setSettingNote("Back garden");
+    bean.setAspectRatio("16:9");
+    when(client.getKeyStatus("tok"))
+        .thenReturn(
+            new GeminiKeyStatusDto(
+                false, "", null, true, "flux.1-dev-ggml", "gemma-3-4b-it", "AUTO"));
+
+    int seed = VisualGallerySupport.deterministicSeedForProject(PROJECT_ID);
+    GenerateVisualViewRequest r1 = new GenerateVisualViewRequest("Back garden", "16:9", seed, true);
+    GenerateVisualViewRequest r2 =
+        new GenerateVisualViewRequest("Back garden", "16:9", seed, false);
+    ProjectVisualDto result =
+        new ProjectVisualDto(
+            PROJECT_ID,
+            "image/png",
+            "img==",
+            "Back garden",
+            "16:9",
+            "flux.1-dev-ggml",
+            Instant.now());
+    when(client.generateProjectVisualView("tok", PROJECT_ID, "exterior_front_angle", r1))
+        .thenReturn(result);
+    when(client.generateProjectVisualView("tok", PROJECT_ID, "exterior_rear_side", r2))
+        .thenReturn(result);
+    when(client.generateProjectVisualView("tok", PROJECT_ID, "interior_from_door", r2))
+        .thenReturn(result);
+    when(client.generateProjectVisualView("tok", PROJECT_ID, "interior_toward_door", r2))
+        .thenReturn(result);
+
+    assertThat(bean.generateVisual())
+        .isEqualTo("/project-plan.xhtml?id=" + PROJECT_ID + "&faces-redirect=true");
+
+    InOrder order = inOrder(client);
+    order.verify(client).generateProjectVisualView("tok", PROJECT_ID, "exterior_front_angle", r1);
+    order.verify(client).generateProjectVisualView("tok", PROJECT_ID, "exterior_rear_side", r2);
+    order.verify(client).generateProjectVisualView("tok", PROJECT_ID, "interior_from_door", r2);
+    order.verify(client).generateProjectVisualView("tok", PROJECT_ID, "interior_toward_door", r2);
+    verify(client, never())
+        .generateProjectVisual("tok", PROJECT_ID, new GenerateVisualRequest("Back garden", "16:9"));
+    verify(notifier).addInfo("Concept visual generated with flux.1-dev-ggml");
+  }
+
+  @Test
+  void allowsOverridingDefaultProviderBetweenGeminiAndLocalAi() {
+    session.login(new AuthResponse("tok", "u1", "alice"));
+    bean.setProjectId(PROJECT_ID.toString());
+    bean.setSettingNote("Lawn");
+    bean.setAspectRatio("16:9");
+    when(client.getKeyStatus("tok"))
+        .thenReturn(
+            new GeminiKeyStatusDto(
+                true,
+                "AIza...1234",
+                Instant.now(),
+                true,
+                "flux.1-dev-ggml",
+                "gemma-3-4b-it",
+                "AUTO"));
+
+    assertThat(bean.isCanOverrideProvider()).isTrue();
+    assertThat(bean.getProviderOverrideOptions()).hasSize(3);
+
+    int seed = VisualGallerySupport.deterministicSeedForProject(PROJECT_ID);
+    GenerateVisualViewRequest r1 =
+        new GenerateVisualViewRequest("Lawn", "16:9", seed, true, "LOCALAI");
+    GenerateVisualViewRequest r2 =
+        new GenerateVisualViewRequest("Lawn", "16:9", seed, false, "LOCALAI");
+    ProjectVisualDto localResult =
+        new ProjectVisualDto(
+            PROJECT_ID, "image/png", "img==", "Lawn", "16:9", "flux.1-dev-ggml", Instant.now());
+    when(client.generateProjectVisualView("tok", PROJECT_ID, "exterior_front_angle", r1))
+        .thenReturn(localResult);
+    when(client.generateProjectVisualView("tok", PROJECT_ID, "exterior_rear_side", r2))
+        .thenReturn(localResult);
+    when(client.generateProjectVisualView("tok", PROJECT_ID, "interior_from_door", r2))
+        .thenReturn(localResult);
+    when(client.generateProjectVisualView("tok", PROJECT_ID, "interior_toward_door", r2))
+        .thenReturn(localResult);
+
+    bean.setProviderOverride("LOCALAI");
+    bean.generateVisual();
+    verify(client).generateProjectVisualView("tok", PROJECT_ID, "exterior_front_angle", r1);
+
+    // Override back to GEMINI sends single bulk call with GEMINI override
+    bean.setProviderOverride("GEMINI");
+    GenerateVisualRequest gemReq = new GenerateVisualRequest("Lawn", "16:9", "GEMINI");
+    when(client.generateProjectVisual("tok", PROJECT_ID, gemReq))
+        .thenReturn(
+            new ProjectVisualDto(
+                PROJECT_ID,
+                "image/png",
+                "gem==",
+                "Lawn",
+                "16:9",
+                "gemini-nano-banana-2.1",
+                Instant.now()));
+    bean.generateVisual();
+    verify(client).generateProjectVisual("tok", PROJECT_ID, gemReq);
   }
 }

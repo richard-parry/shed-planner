@@ -63,6 +63,7 @@ Every module inherits these checks from the root `pom.xml`:
 | **JaCoCo** | Enforces >= 80% line coverage (ignores Lombok `@Generated` code) | `mvn verify` |
 | **PITest** | Mutation testing against unit tests (`>= 65%` mutation threshold) | `mvn verify -Pstatic-analysis` (skip with `-Dpitest.skip=true`) |
 | **OWASP Dependency-Check** | Scans dependencies for known CVEs (CVSS >= 7 fails build) | `mvn verify -Powasp` (set `NVD_API_KEY` env var) |
+| **Javadoc** | Verifies Javadoc completeness and valid HTML/doclint on all non-trivial methods | `mvn javadoc:javadoc -Dshow=private -DfailOnError=true` *(quote `-D...` flags in PowerShell)* |
 
 ## Running Locally
 
@@ -78,7 +79,23 @@ mvn spring-boot:run
 
 ### 2. Start the Shed Planner Services
 
-Start each module in its own terminal from the `shed-planner` repository root (both connect to `common-auth` at `COMMON_AUTH_URL`, default `http://localhost:9000`):
+Use the startup script from the `shed-planner` repository root to launch both modules with health checks and logs in `logs/` (press `Ctrl+C` to stop both cleanly):
+
+```powershell
+# Windows PowerShell
+.\start-local.ps1
+
+# Optional: launch each module in its own PowerShell window, or detach after health checks pass
+.\start-local.ps1 -NewWindows
+.\start-local.ps1 -Background
+```
+
+```bash
+# macOS / Linux / Git Bash
+./start-local.sh
+```
+
+Or start each module manually in its own terminal (both connect to `common-auth` at `COMMON_AUTH_URL`, default `http://localhost:9000`):
 
 ```bash
 mvn -pl shed-planner-service spring-boot:run
@@ -89,19 +106,29 @@ mvn -pl shed-planner-jsf spring-boot:run
 
 Then open [http://localhost:8080](http://localhost:8080) in your browser.
 
-### Photorealistic Shed Visualizer (Gemini Nano Banana / LocalAI Fallback)
+### Dual-Provider AI Features (Gemini & LocalAI)
 
-Each signed-in user can configure their own personal Gemini API key from **Menu → Gemini API Key** (`/gemini-settings.xhtml`). Keys are encrypted at rest in `shed-planner-service` using AES-256-GCM (override `SHED_GEMINI_ENCRYPTION_SECRET` in production) and are never returned in full or shared between users. Once saved, open any build plan (`/project-plan.xhtml?id=<project-id>`) to generate a photorealistic concept render of the shed via `gemini-nano-banana-2.1`.
+Each signed-in user can manage their personal Gemini API key and choose an **AI Provider Preference** (`AUTO`, `LOCALAI`, or `GEMINI`) from **Menu → AI & Gemini Settings** (`/gemini-settings.xhtml`). Keys are encrypted at rest in `shed-planner-service` using AES-256-GCM (override `SHED_GEMINI_ENCRYPTION_SECRET` in production) and are never returned in full or shared between users.
 
-If a user has **not** saved a Gemini API key and `SHED_LOCALAI_ENABLED=true` (the default), `shed-planner-service` automatically falls back to a Dockerized **LocalAI** OpenAI-compatible image endpoint (`/v1/images/generations`) using `flux.1-dev-ggml` (configurable via `SHED_LOCALAI_MODEL` and `SHED_LOCALAI_BASE_URL`).
+When `SHED_LOCALAI_ENABLED=true` (the default), `shed-planner-service` uses a Dockerized **LocalAI** instance (`SHED_LOCALAI_BASE_URL`, default `http://localhost:8085`) with:
+- **Image model:** `SHED_LOCALAI_MODEL` (default `flux.1-dev-ggml`)
+- **Text / JSON model:** `SHED_LOCALAI_TEXT_MODEL` (default `gemma-3-4b-it`)
+
+In `shed-planner-jsf`, `SHED_PLANNER_READ_TIMEOUT_SECONDS` defaults to `600` seconds to accommodate 4-view LocalAI concept rendering. `docker-compose.localai.yml` preloads both `flux.1-dev-ggml` and `gemma-3-4b-it` (healthcheck `start_period: 300s`).
+
+Dual-provider features that work with **both Gemini and LocalAI**:
+- **Multi-Angle Concept Visualizer** — Generates 4 exterior and interior views on Gemini (`gemini-nano-banana-2.1`) or LocalAI (`flux.1-dev-ggml` with self-contained prompts and a deterministic project seed).
+- **AI Shed Build Coach** (`/api/projects/{id}/coach`) — Uses Gemini stateful Interactions (`previous_interaction_id`) or LocalAI OpenAI-compatible `/v1/chat/completions` with persisted conversation history in `project_coach_sessions`.
+- **AI Design & Cost-Optimization Audit** (`/api/projects/{id}/ai/design-audit`) — Audits cut-list waste, structural utilization, UK GPDO Class E planning status, and material costs.
+- **Catalog-Grounded Material Substitution Advisor** (`/api/projects/{id}/ai/substitutions`) — Recommends alternatives strictly from the Shed Planner catalog with approximate GBP cost deltas (100% offline-capable on LocalAI).
+- **Personalized Weekend Build Schedule** (`/api/projects/{id}/ai/schedule`) — Creates a weekend-by-weekend plan tailored to crew size, skill, daily hours, and tools, flagging weather-sensitive steps and two-person lifts.
+- **Plain-English Planning & Structural Explainer** (`/api/projects/{id}/ai/planning-explainer`) — Translates UK Class E and C24 span screening into plain English and drafts a copyable neighbour courtesy note.
+
+Reports from the four AI advisors are persisted per project in `project_ai_reports` and automatically invalidated when the shed's physical design parameters change.
 
 ### Live UK Material Price Check (Gemini Helium + Google Search Grounding)
 
 Users with a saved Gemini API key can run a **Live UK Material Price Check** on any build plan (`/project-plan.xhtml?id=<project-id>`). It calls `gemini-helium` (configurable via `SHED_GEMINI_TEXT_MODEL`) through the Gemini Interactions API (`POST /v1beta/interactions`) with `google_search` grounding and structured JSON output to compare each plan material's static estimate against current UK retail prices in GBP (inc. VAT), complete with supplier links, source citations, and the Google Search queries executed. Results are persisted per project in `project_price_checks`.
-
-### AI Shed Build Coach (Gemini Helium + Stateful Interactions API)
-
-Users with a saved Gemini API key can also ask follow-up questions in the **AI Shed Build Coach** card on any build plan (`/project-plan.xhtml?id=<project-id>`). It exposes `GET`, `POST`, and `DELETE /api/projects/{id}/coach` and calls `gemini-helium` via `POST /v1beta/interactions` with `store: true` and `previous_interaction_id` chaining for server-side multi-turn state. Each turn re-sends the interaction-scoped `system_instruction` grounded on the project's exact dimensions, parameters, materials, and build stages, persists the transcript and latest interaction ID per project in `project_coach_sessions`, and automatically recovers with recent history if an upstream interaction ID expires.
 
 ## Running with Docker (LocalAI Fallback)
 

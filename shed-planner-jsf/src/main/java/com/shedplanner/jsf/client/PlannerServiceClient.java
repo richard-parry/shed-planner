@@ -32,6 +32,19 @@ public class PlannerServiceClient {
     this.plannerRestClient = plannerRestClient;
   }
 
+  /**
+   * Lists summary information for all shed projects visible to the caller.
+   *
+   * <p>Builds a {@code GET} request to {@code /api/projects} and attaches an {@code Authorization}
+   * bearer header only when {@code token} is non-null and non-blank. Returns an immutable copy of
+   * the project list, or an empty list if the body is {@code null}. HTTP error responses preserve
+   * their status code; transport errors map to HTTP 503.
+   *
+   * @param token optional JWT bearer token; omitted if {@code null} or blank
+   * @return immutable list of {@link ProjectSummaryDto} items, or an empty list when none are
+   *     returned
+   * @throws RemoteServiceException if the planner service returns an error status or is unreachable
+   */
   public List<ProjectSummaryDto> listProjects(String token) {
     try {
       RestClient.RequestHeadersSpec<?> spec = plannerRestClient.get().uri("/api/projects");
@@ -47,6 +60,19 @@ public class PlannerServiceClient {
     }
   }
 
+  /**
+   * Computes a non-persisted shed project calculation preview from draft specifications.
+   *
+   * <p>Sends an authenticated JSON {@code POST} request to {@code /api/projects/preview} and
+   * deserializes the calculated {@link ProjectPreviewDto}. Maps HTTP response errors to a {@link
+   * RemoteServiceException} with the remote status code and transport failures to HTTP 503.
+   *
+   * @param token JWT bearer token for the authenticated user
+   * @param request project dimensions, roof, cladding, and foundation specification to preview
+   * @return calculated {@link ProjectPreviewDto} without persisting a project
+   * @throws RemoteServiceException if preview generation fails or the planner service is
+   *     unreachable
+   */
   public ProjectPreviewDto previewProject(String token, ProjectPreviewRequest request) {
     try {
       return plannerRestClient
@@ -65,6 +91,18 @@ public class PlannerServiceClient {
     }
   }
 
+  /**
+   * Creates and persists a new shed project in the planner service.
+   *
+   * <p>Sends an authenticated JSON {@code POST} request to {@code /api/projects} with the project
+   * definition and returns the full {@link ProjectDetailDto}. Maps HTTP response errors to a {@link
+   * RemoteServiceException} retaining the remote status code and transport failures to HTTP 503.
+   *
+   * @param token JWT bearer token for the authenticated user
+   * @param request project creation payload
+   * @return newly created {@link ProjectDetailDto}
+   * @throws RemoteServiceException if creation is rejected or the planner service is unreachable
+   */
   public ProjectDetailDto createProject(String token, CreateProjectRequest request) {
     try {
       return plannerRestClient
@@ -82,6 +120,19 @@ public class PlannerServiceClient {
     }
   }
 
+  /**
+   * Retrieves the complete details of an existing shed project by ID.
+   *
+   * <p>Issues an authenticated {@code GET} request to {@code /api/projects/{id}} and deserializes
+   * the {@link ProjectDetailDto}. Maps HTTP response errors using the remote status code and
+   * transport errors to HTTP 503.
+   *
+   * @param token JWT bearer token for the authenticated user
+   * @param id unique identifier of the project to fetch
+   * @return full {@link ProjectDetailDto} for the requested project
+   * @throws RemoteServiceException if the project cannot be loaded or the planner service is
+   *     unreachable
+   */
   public ProjectDetailDto getProject(String token, UUID id) {
     try {
       return plannerRestClient
@@ -97,6 +148,19 @@ public class PlannerServiceClient {
     }
   }
 
+  /**
+   * Updates an existing shed project's specifications and recalculates its plan.
+   *
+   * <p>Sends an authenticated JSON {@code PUT} request to {@code /api/projects/{id}} and returns
+   * the updated {@link ProjectDetailDto}. Maps HTTP response errors using the remote status code
+   * and transport failures to HTTP 503.
+   *
+   * @param token JWT bearer token for the authenticated user
+   * @param id unique identifier of the project to update
+   * @param request updated project specification payload
+   * @return updated {@link ProjectDetailDto} returned by the planner service
+   * @throws RemoteServiceException if the update fails or the planner service is unreachable
+   */
   public ProjectDetailDto updateProject(String token, UUID id, CreateProjectRequest request) {
     try {
       return plannerRestClient
@@ -114,6 +178,20 @@ public class PlannerServiceClient {
     }
   }
 
+  /**
+   * Updates the completion state of a single DIY build checklist item on a project.
+   *
+   * <p>Sends an authenticated JSON {@code PUT} request to {@code /api/projects/{id}/checklist} and
+   * returns the refreshed {@link DiyChecklistDto}. Maps HTTP response errors using the remote
+   * status code and transport failures to HTTP 503.
+   *
+   * @param token JWT bearer token for the authenticated user
+   * @param id unique identifier of the owning project
+   * @param request checklist item identifier and new state
+   * @return updated {@link DiyChecklistDto} for the project
+   * @throws RemoteServiceException if the checklist update fails or the planner service is
+   *     unreachable
+   */
   public DiyChecklistDto updateChecklistItem(
       String token, UUID id, UpdateChecklistItemRequest request) {
     try {

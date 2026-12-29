@@ -32,6 +32,22 @@ final class PriceCheckResponseParser {
 
   private PriceCheckResponseParser() {}
 
+  /**
+   * Parses a raw Gemini Interactions API response body into a {@code GroundedPriceCheckResult}.
+   *
+   * <p>Rejects null or blank responses with {@code GeminiIntegrationException}, parses the response
+   * JSON tree via {@code objectMapper.readTree}, delegates step extraction and price mapping to
+   * {@code parseSteps}, and wraps any {@code JsonProcessingException} in {@code
+   * GeminiIntegrationException}.
+   *
+   * @param responseBody raw JSON response string returned by the Gemini Interactions API
+   * @param projectMaterials project bill-of-materials items to match against live prices
+   * @param modelName Gemini model identifier recorded on the resulting report
+   * @param objectMapper Jackson mapper used to parse the outer and inner JSON payloads
+   * @return structured price-check result with mapped comparisons, citations, and search queries
+   * @throws GeminiIntegrationException if {@code responseBody} is empty, malformed, or lacks
+   *     expected step content
+   */
   static GroundedPriceCheckResult parse(
       String responseBody,
       List<MaterialItem> projectMaterials,
@@ -48,6 +64,25 @@ final class PriceCheckResponseParser {
     }
   }
 
+  /**
+   * Extracts search queries, URL citations, structured payload JSON, and cost totals from the
+   * {@code steps} array of a parsed Gemini Interactions response.
+   *
+   * <p>Verifies that {@code root.path("steps")} is a JSON array, collects queries, citations, and
+   * output text via {@code extractSteps}, strips optional Markdown code fences via {@code
+   * stripCodeFence}, parses the inner JSON payload, truncates the summary via {@code
+   * truncateSummary}, maps material comparisons via {@code
+   * PriceCheckComparisonMapper.mapComparisons}, and sums static and live GBP totals scaled to
+   * {@code PriceCheckComparisonMapper.PRICE_SCALE}.
+   *
+   * @param root parsed root JSON node of the Gemini Interactions response
+   * @param projectMaterials project bill-of-materials items to compare
+   * @param modelName Gemini model identifier recorded on the result
+   * @param objectMapper Jackson mapper used to parse the extracted JSON payload
+   * @return assembled {@code GroundedPriceCheckResult}
+   * @throws JsonProcessingException if the extracted model text is not valid JSON
+   * @throws GeminiIntegrationException if {@code steps} is not an array or no model text is found
+   */
   private static GroundedPriceCheckResult parseSteps(
       JsonNode root,
       List<MaterialItem> projectMaterials,
@@ -98,6 +133,18 @@ final class PriceCheckResponseParser {
         List.copyOf(searchQueries));
   }
 
+  /**
+   * Iterates over the Gemini response {@code steps} array and dispatches search and model output
+   * steps to their respective extractors.
+   *
+   * <p>Routes {@code google_search_call} steps to {@code extractQueries} and {@code model_output}
+   * steps to {@code extractModelOutput}, ignoring other step types.
+   *
+   * @param steps JSON array node representing response execution steps
+   * @param searchQueries mutable set collecting unique search queries executed by Gemini
+   * @param citations mutable URL-keyed map collecting grounded source citations
+   * @param textBuilder buffer accumulating raw text fragments emitted by {@code model_output} steps
+   */
   private static void extractSteps(
       JsonNode steps,
       Set<String> searchQueries,
@@ -113,6 +160,13 @@ final class PriceCheckResponseParser {
     }
   }
 
+  /**
+   * Extracts non-empty search query strings from a {@code google_search_call} step's {@code
+   * queries} array.
+   *
+   * @param queriesNode JSON node expected to hold an array of query strings
+   * @param searchQueries mutable set into which trimmed, non-empty queries are added
+   */
   private static void extractQueries(JsonNode queriesNode, Set<String> searchQueries) {
     if (!queriesNode.isArray()) {
       return;
@@ -125,6 +179,17 @@ final class PriceCheckResponseParser {
     }
   }
 
+  /**
+   * Appends text fragments and extracts URL citation annotations from a {@code model_output} step's
+   * {@code content} array.
+   *
+   * <p>For each item whose {@code type} equals {@code "text"}, appends its {@code text} value to
+   * {@code textBuilder} and delegates its {@code annotations} node to {@code extractAnnotations}.
+   *
+   * @param content JSON node expected to contain an array of content items
+   * @param citations mutable URL-keyed map collecting source citations
+   * @param textBuilder buffer accumulating model output text
+   */
   private static void extractModelOutput(
       JsonNode content, Map<String, PriceCitationDto> citations, StringBuilder textBuilder) {
     if (!content.isArray()) {
@@ -138,6 +203,13 @@ final class PriceCheckResponseParser {
     }
   }
 
+  /**
+   * Extracts {@code url_citation} annotations from a model text content item and records them in
+   * {@code citations}.
+   *
+   * @param annotations JSON node expected to hold an array of annotation objects
+   * @param citations mutable URL-keyed map collecting sanitized {@code PriceCitationDto} entries
+   */
   private static void extractAnnotations(
       JsonNode annotations, Map<String, PriceCitationDto> citations) {
     if (!annotations.isArray()) {
@@ -151,6 +223,17 @@ final class PriceCheckResponseParser {
     }
   }
 
+  /**
+   * Sanitizes a citation URL and stores a {@code PriceCitationDto} in {@code citations} if the URL
+   * is valid and not already present.
+   *
+   * <p>Filters {@code rawUrl} through {@code PriceCheckPromptSupport.sanitizeUrl} and resolves
+   * blank titles via {@code resolveCitationTitle} before inserting with {@code putIfAbsent}.
+   *
+   * @param citations mutable URL-keyed citation map
+   * @param rawTitle candidate source title or supplier name
+   * @param rawUrl candidate source URL
+   */
   static void addCitation(Map<String, PriceCitationDto> citations, String rawTitle, String rawUrl) {
     String url = PriceCheckPromptSupport.sanitizeUrl(rawUrl);
     if (!url.isEmpty()) {
@@ -158,6 +241,18 @@ final class PriceCheckResponseParser {
     }
   }
 
+  /**
+   * Resolves a human-readable citation title, falling back to the URL's host name or full URL when
+   * no title is supplied.
+   *
+   * <p>Returns the trimmed {@code rawTitle} when non-empty; otherwise parses {@code url} via {@code
+   * URI.create(url).getHost()} and returns the host if non-blank, falling back to {@code url} on
+   * blank hosts or {@code IllegalArgumentException}.
+   *
+   * @param rawTitle candidate title string, may be {@code null} or blank
+   * @param url sanitized HTTP/HTTPS URL
+   * @return resolved display title for the citation
+   */
   private static String resolveCitationTitle(String rawTitle, String url) {
     String trimmed = rawTitle == null ? "" : rawTitle.trim();
     if (!trimmed.isEmpty()) {
@@ -171,6 +266,16 @@ final class PriceCheckResponseParser {
     }
   }
 
+  /**
+   * Strips leading and trailing Markdown code fences (such as {@code ```json ... ```}) from raw
+   * model output text.
+   *
+   * <p>Trims {@code rawText} and, when it begins with {@code ```}, extracts the trimmed substring
+   * between the first newline and the last {@code ```} delimiter if both exist.
+   *
+   * @param rawText concatenated model text output
+   * @return unfenced trimmed text ready for JSON parsing
+   */
   private static String stripCodeFence(String rawText) {
     String trimmed = rawText.trim();
     if (!trimmed.startsWith(CODE_FENCE_PREFIX)) {
@@ -183,6 +288,14 @@ final class PriceCheckResponseParser {
         : trimmed;
   }
 
+  /**
+   * Normalizes an empty summary to {@code DEFAULT_SUMMARY} and truncates summaries exceeding {@code
+   * MAX_SUMMARY_LENGTH} characters.
+   *
+   * @param summary trimmed summary text parsed from the model JSON payload
+   * @return non-empty summary capped at {@code MAX_SUMMARY_LENGTH} characters plus {@code "..."}
+   *     when truncated
+   */
   private static String truncateSummary(String summary) {
     if (summary.isEmpty()) {
       return DEFAULT_SUMMARY;

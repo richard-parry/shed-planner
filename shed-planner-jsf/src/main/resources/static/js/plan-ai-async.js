@@ -414,12 +414,17 @@
   function pollJob(projectId, cfg, jobId, startedAt) {
     var form = document.getElementById(cfg.formId);
     setFormBusy(form, true);
+    var lastRenderedViews = 0;
+    var progressSuffix = '';
+
+    var renderRunningStatus = function () {
+      var secs = Math.max(0, Math.round((Date.now() - startedAt) / 1000));
+      var detail = progressSuffix ? progressSuffix + ', ' + secs + 's' : secs + 's';
+      showStatus(cfg.statusId, 'running', cfg.runningLabel + ' (' + detail + ') — you can keep browsing tabs…');
+    };
 
     var elapsedId = registerTimer(
-      setInterval(function () {
-        var secs = Math.max(0, Math.round((Date.now() - startedAt) / 1000));
-        showStatus(cfg.statusId, 'running', cfg.runningLabel + ' (' + secs + 's) — you can keep browsing tabs…');
-      }, 1000),
+      setInterval(renderRunningStatus, 1000),
       true
     );
 
@@ -446,6 +451,14 @@
             return;
           }
           if (job.status === 'RUNNING') {
+            if (job.result && cfg.onProgress) {
+              var note = cfg.onProgress(job.result, lastRenderedViews);
+              if (note) {
+                lastRenderedViews = note.renderedCount;
+                progressSuffix = note.label || '';
+                renderRunningStatus();
+              }
+            }
             registerTimer(setTimeout(check, POLL_INTERVAL_MS), false);
             return;
           }
@@ -497,6 +510,21 @@
       });
   }
 
+  function setSectionPrintable(sectionId, printable) {
+    if (!sectionId) {
+      return;
+    }
+    var section = document.getElementById(sectionId);
+    if (section) {
+      section.classList.toggle('no-print', !printable);
+    }
+  }
+
+  function readSelectValue(id) {
+    var node = document.getElementById(id);
+    return node && node.value ? node.value : '';
+  }
+
   function bindConfig(cfg) {
     var form = document.getElementById(cfg.formId);
     if (!form) {
@@ -533,6 +561,7 @@
     }
     bindConfig({
       jobType: 'visual',
+      sectionId: 'visualSection',
       formId: 'visualForm',
       deleteBtnId: 'visualForm:deleteVisualBtn',
       statusId: 'visualAsyncStatus',
@@ -546,10 +575,26 @@
         return {
           settingNote: note ? note.value : '',
           aspectRatio: ratio ? ratio.value : '16:9',
+          providerOverride: readSelectValue('visualForm:visualProviderOverride'),
         };
       },
-      onComplete: renderVisualResult,
+      onProgress: function (data, prevCount) {
+        var count = Array.isArray(data.views) ? data.views.length : 0;
+        if (count > 0 && count !== prevCount) {
+          renderVisualResult(data);
+          setSectionPrintable('visualSection', true);
+        }
+        return {
+          renderedCount: count,
+          label: count > 0 ? count + '/4 views ready' : '',
+        };
+      },
+      onComplete: function (data) {
+        renderVisualResult(data);
+        setSectionPrintable('visualSection', true);
+      },
       onClear: function () {
+        setSectionPrintable('visualSection', false);
         var genBtn = document.getElementById('visualForm:generateVisualBtn');
         if (genBtn) {
           genBtn.value = 'Generate Concept Visual';
@@ -563,6 +608,7 @@
 
     bindConfig({
       jobType: 'price-check',
+      sectionId: 'priceCheckSection',
       formId: 'priceCheckForm',
       deleteBtnId: 'priceCheckForm:deletePriceCheckBtn',
       statusId: 'priceCheckAsyncStatus',
@@ -574,8 +620,12 @@
         var region = document.getElementById('priceCheckForm:priceRegion');
         return { region: region ? region.value : 'UK' };
       },
-      onComplete: renderPriceCheckResult,
+      onComplete: function (data) {
+        renderPriceCheckResult(data);
+        setSectionPrintable('priceCheckSection', true);
+      },
       onClear: function () {
+        setSectionPrintable('priceCheckSection', false);
         var runBtn = document.getElementById('priceCheckForm:runPriceCheckBtn');
         if (runBtn) {
           runBtn.value = 'Check Live UK Prices';
@@ -589,6 +639,7 @@
 
     bindConfig({
       jobType: 'coach',
+      sectionId: 'coachSection',
       formId: 'coachForm',
       deleteBtnId: 'coachForm:clearCoachBtn',
       statusId: 'coachAsyncStatus',
@@ -598,7 +649,10 @@
       clearLabel: 'Build coach conversation cleared.',
       readPayload: function () {
         var q = document.getElementById('coachForm:coachQuestion');
-        return { question: q ? q.value.trim() : '' };
+        return {
+          question: q ? q.value.trim() : '',
+          providerOverride: readSelectValue('coachForm:coachProviderOverride'),
+        };
       },
       validate: function (payload) {
         if (!payload.question) {
@@ -607,8 +661,12 @@
         }
         return true;
       },
-      onComplete: renderCoachResult,
+      onComplete: function (data) {
+        renderCoachResult(data);
+        setSectionPrintable('coachSection', true);
+      },
       onClear: function () {
+        setSectionPrintable('coachSection', false);
         var clearBtn = document.getElementById('coachForm:clearCoachBtn');
         if (clearBtn) {
           clearBtn.style.display = 'none';
@@ -616,6 +674,19 @@
       },
     });
   }
+
+  window.ShedAiAsync = {
+    bindConfig: bindConfig,
+    el: el,
+    clearElement: clearElement,
+    showStatus: showStatus,
+    setSectionPrintable: setSectionPrintable,
+    readSelectValue: readSelectValue,
+    formatGbp: formatGbp,
+    formatSignedGbp: formatSignedGbp,
+    diffClass: diffClass,
+    buildMetric: buildMetric,
+  };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);

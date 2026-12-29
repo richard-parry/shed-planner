@@ -37,10 +37,34 @@ public class BasePlanGenerator {
 
   private final CatalogMaterialRepository catalogMaterialRepository;
 
+  /**
+   * Populates a {@link ShedProject} with calculated elevation SVGs, materials, build stages, and
+   * stage diagrams.
+   *
+   * <p>Used by project creation and regeneration flows when the caller does not need the per-stage
+   * cost breakdown returned. Delegates to {@link #populateStarterPlanWithBreakdown(ShedProject)}
+   * and discards the returned summary list.
+   *
+   * @param project the target shed project whose parameters drive the generated starter plan
+   */
   public void populateStarterPlan(ShedProject project) {
     populateStarterPlanWithBreakdown(project);
   }
 
+  /**
+   * Computes a complete starter build plan for {@code project} and returns its category cost
+   * breakdown.
+   *
+   * <p>Used both when persisting full project plans and when previewing itemized stage costs.
+   * Extracts {@link ShedParameters}, evaluates structural quantities via {@link
+   * ShedPlanCalculator#calculate(ShedParameters)}, indexes all catalog materials by key, generates
+   * front and side elevation SVGs, builds stages 1 through 5 (plus Stage 6 insulation via {@link
+   * InsulationPlanSupport#buildStageIfNeeded} when configured), allocates structural screw boxes
+   * across wall and roof stages, and returns an immutable list of rounded category cost totals.
+   *
+   * @param project the target shed project to populate with SVGs, materials, and build stages
+   * @return an unmodifiable list of {@link PreviewCostCategoryDto} totals per build stage
+   */
   public List<PreviewCostCategoryDto> populateStarterPlanWithBreakdown(ShedProject project) {
     ShedParameters params = ShedParameters.fromProject(project);
     ShedCalculationResult calc = ShedPlanCalculator.calculate(params);
@@ -83,6 +107,24 @@ public class BasePlanGenerator {
     return List.copyOf(breakdown);
   }
 
+  /**
+   * Builds Stage 1 (Foundation &amp; Base) with instructions, foundation materials, cost entry, and
+   * layout SVG.
+   *
+   * <p>Branches on foundation mode: solid bases delegate to {@link #addSolidBaseMaterials};
+   * QuickJack foundations add pile, base plate, corner, T, and cross brackets from {@link
+   * ShedCalculationResult#quickJackSpec()}; and pier/ground-screw bases add {@code ground_screw} or
+   * {@code foundation_pillar} supports plus {@code bearer_timber_100x100} stock lengths. Appends a
+   * rounded {@code "Foundation & Base"} entry to {@code breakdown} and attaches the foundation
+   * layout diagram.
+   *
+   * @param project the shed project accumulating material items
+   * @param params normalized shed dimensions and configuration parameters
+   * @param calc precomputed structural quantities and foundation specifications
+   * @param catalog catalog materials keyed by {@code materialKey}
+   * @param breakdown mutable list receiving this stage's rounded cost category summary
+   * @return the populated Stage 1 {@link BuildStage}
+   */
   private BuildStage buildFoundationStage(
       ShedProject project,
       ShedParameters params,
@@ -173,6 +215,23 @@ public class BasePlanGenerator {
     return stage;
   }
 
+  /**
+   * Adds material quantities for solid-base foundation types (concrete slab, plastic grid, gravel,
+   * or paving slabs) and returns their combined estimated cost.
+   *
+   * <p>Derives MOT Type 1 subbase tonnage from floor area ({@code area * 0.10 * 2.0} rounded up to
+   * the nearest quarter tonne), selects base-specific materials by matching {@code
+   * params.baseMaterial()} against {@code "concrete"}, {@code "grid"}, {@code "gravel"}, or
+   * defaulting to 600mm paving slabs on sharp sand, and always includes one {@code dpc_roll} damp
+   * proof course roll.
+   *
+   * @param project the shed project receiving merged material line items
+   * @param stage Stage 1 receiving stage-level material entries
+   * @param params normalized shed parameters specifying the base material type
+   * @param calc precomputed structural quantities including {@code floorAreaM2}
+   * @param catalog catalog materials keyed by {@code materialKey}
+   * @return the total estimated material cost for the solid base
+   */
   private BigDecimal addSolidBaseMaterials(
       ShedProject project,
       BuildStage stage,
@@ -222,6 +281,23 @@ public class BasePlanGenerator {
     return cost.add(addItem(project, stage, catalog, "dpc_roll", BigDecimal.ONE));
   }
 
+  /**
+   * Builds Stage 2 (Floor Framing &amp; Decking) with joist timber, hangers, decking boards, cost
+   * summary, and floor plan SVG.
+   *
+   * <p>Adds stock-length floor joists via {@link PlanMaterialResolver#addTimberPlanItems} using the
+   * selected floor section material key, adds {@code joist_hangers}, and chooses either {@code
+   * flooring_22mm} tongue-and-groove boards or {@code osb3_18mm} sheets based on {@code
+   * params.usesFlooringBoards22mm()}. Records a rounded {@code "Floor & Decking"} category entry in
+   * {@code breakdown} and attaches the floor framing SVG diagram.
+   *
+   * @param project the shed project accumulating material items
+   * @param params normalized shed parameters
+   * @param calc precomputed floor joist, hanger, and decking quantities
+   * @param catalog catalog materials keyed by {@code materialKey}
+   * @param breakdown mutable list receiving this stage's rounded cost category summary
+   * @return the populated Stage 2 {@link BuildStage}
+   */
   private BuildStage buildFloorStage(
       ShedProject project,
       ShedParameters params,
@@ -278,6 +354,24 @@ public class BasePlanGenerator {
     return stage;
   }
 
+  /**
+   * Builds Stage 3 (Wall Framing &amp; 9mm OSB Sheathing) with wall timber, sheathing, openings,
+   * cost summary, and framing/opening SVGs.
+   *
+   * <p>Adds wall stud/plate stock lengths via {@link PlanMaterialResolver#addTimberPlanItems},
+   * {@code osb3_9mm} wall sheathing sheets, window units when {@code calc.windowCount() > 0},
+   * optional door hardware when {@code params.parsedDoorType().hasExtraHardware()}, and {@code
+   * upvc_frame_fixings_kit} when uPVC openings are selected. Records a rounded {@code "Walls &
+   * Openings"} entry in {@code breakdown} and attaches SVG diagrams for all four wall faces plus
+   * door and window construction details.
+   *
+   * @param project the shed project accumulating material items
+   * @param params normalized shed parameters including door, window, and wall configuration
+   * @param calc precomputed wall timber, sheathing, and opening counts
+   * @param catalog catalog materials keyed by {@code materialKey}
+   * @param breakdown mutable list receiving this stage's rounded cost category summary
+   * @return the populated Stage 3 {@link BuildStage}
+   */
   private BuildStage buildWallStage(
       ShedProject project,
       ShedParameters params,
@@ -355,6 +449,23 @@ public class BasePlanGenerator {
     return stage;
   }
 
+  /**
+   * Builds Stage 4 (Roof Structure, 18mm OSB Decking &amp; Weatherproofing) with roof materials,
+   * cost summary, and roof-type-specific SVGs.
+   *
+   * <p>Adds rafter/truss timber stock lengths, {@code osb3_18mm} roof decking sheets, the resolved
+   * roof covering material, {@code roof_consumables}, and optional trim/guttering via {@link
+   * RoofFinishPlanSupport#addMaterials}. Appends a rounded {@code "Roof & Weatherproofing"} entry
+   * to {@code breakdown} and attaches the roof profile SVG plus truss/birdsmouth/layout diagrams
+   * tailored to barn/gambrel, flat/pent/lean-to, or apex roof styles.
+   *
+   * @param project the shed project accumulating material items
+   * @param params normalized shed parameters including roof style and finish options
+   * @param calc precomputed roof timber, decking, and covering quantities
+   * @param catalog catalog materials keyed by {@code materialKey}
+   * @param breakdown mutable list receiving this stage's rounded cost category summary
+   * @return the populated Stage 4 {@link BuildStage}
+   */
   private BuildStage buildRoofStage(
       ShedProject project,
       ShedParameters params,
@@ -439,6 +550,25 @@ public class BasePlanGenerator {
     return stage;
   }
 
+  /**
+   * Builds Stage 5 (Breather Membrane &amp; Exterior Cladding) with cladding materials, fixings,
+   * optional coating tins, cost summary, and wall section SVG.
+   *
+   * <p>Adds {@code breather_membrane} rolls, the cladding material resolved via {@link
+   * PlanMaterialResolver#resolveCladdingKey(String)}, {@code cladding_nails} packs, and wood finish
+   * coating tins when required by {@code params.finishSpec()}. Includes {@code structuralScrewCost}
+   * in the {@code "Cladding & Fixings"} category total in {@code breakdown} and attaches the
+   * cladding section SVG diagram.
+   *
+   * @param project the shed project accumulating material items
+   * @param params normalized shed parameters including cladding and exterior finish
+   * @param calc precomputed membrane, cladding area, nail pack, and coating tin quantities
+   * @param catalog catalog materials keyed by {@code materialKey}
+   * @param breakdown mutable list receiving this stage's rounded cost category summary
+   * @param structuralScrewCost precomputed cost of structural screws added to this stage's cost
+   *     bucket
+   * @return the populated Stage 5 {@link BuildStage}
+   */
   private BuildStage buildCladdingStage(
       ShedProject project,
       ShedParameters params,

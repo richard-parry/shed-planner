@@ -140,7 +140,9 @@ class ProjectVisualPostbackIntegrationTest {
                 "AIza...1234",
                 Instant.parse("2026-01-15T10:00:00Z"),
                 true,
-                "flux.1-dev-ggml"));
+                "flux.1-dev-ggml",
+                "gemma-3-4b-it",
+                "AUTO"));
     ProjectVisualDto visual =
         new ProjectVisualDto(
             PROJECT_ID,
@@ -289,12 +291,14 @@ class ProjectVisualPostbackIntegrationTest {
 
       // Verify LocalAI fallback renders visualForm and notice when no Gemini key is configured
       when(geminiServiceClient.getKeyStatus("tok"))
-          .thenReturn(new GeminiKeyStatusDto(false, "", null, true, "flux.1-dev-ggml"));
+          .thenReturn(
+              new GeminiKeyStatusDto(
+                  false, "", null, true, "flux.1-dev-ggml", "gemma-3-4b-it", "AUTO"));
       when(geminiServiceClient.getProjectVisual("tok", PROJECT_ID)).thenReturn(Optional.empty());
       HttpResponse<String> fallbackPlanGet = get(client, "/project-plan.xhtml?id=" + PROJECT_ID);
       assertThat(fallbackPlanGet.statusCode()).isEqualTo(HttpStatus.OK.value());
       assertThat(fallbackPlanGet.body())
-          .contains("LocalAI Fallback Active")
+          .contains("LocalAI Active")
           .contains("flux.1-dev-ggml")
           .contains("visualForm")
           .contains("Generate Concept Visual");

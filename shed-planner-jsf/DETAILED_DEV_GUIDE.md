@@ -1,6 +1,6 @@
 # Detailed Developer Guide: `shed-planner-jsf`
 
-This guide documents every production class (**70 Java types** across 5 packages) and Facelets view (**9 `.xhtml` files**) in `shed-planner-jsf`, tracing each end-to-end UI and backend-client process. For a high-level overview, see [DEV_GUIDE.md](DEV_GUIDE.md).
+This guide documents every production class (**131 Java types** across 5 packages), Facelets view (**9 `.xhtml` files**), and client-side JS module (**3 `.js` files**) in `shed-planner-jsf`, tracing each end-to-end UI and backend-client process. For a high-level overview, see [DEV_GUIDE.md](DEV_GUIDE.md).
 
 ---
 
@@ -20,62 +20,76 @@ This guide documents every production class (**70 Java types** across 5 packages
 | `shed.services.auth-fallback-enabled` | `SHED_AUTH_FALLBACK_ENABLED` | `false` | Optional legacy auth fallback toggle |
 | `shed.services.auth-base-url` | `SHED_AUTH_BASE_URL` | `http://localhost:8081` | Legacy fallback Auth service URL (only used if `COMMON_AUTH_ENABLED=false` or `SHED_AUTH_FALLBACK_ENABLED=true`) |
 | `shed.services.planner-base-url` | `SHED_PLANNER_BASE_URL` | `http://localhost:8082` | Server-to-server Planner service URL |
-| `shed.services.planner-read-timeout-seconds` | `SHED_PLANNER_READ_TIMEOUT_SECONDS` | `300` | Read timeout for `plannerRestClient` (sized for AI image generation) |
+| `shed.services.planner-read-timeout-seconds` | `SHED_PLANNER_READ_TIMEOUT_SECONDS` | `600` | Read timeout for `plannerRestClient` (sized for 4-view LocalAI image generation) |
 | `joinfaces.faces.project-stage` | — | `Development` | Jakarta Faces runtime stage |
 | `management.endpoints.web.exposure.include` | — | `health` | Exposes `/actuator/health` |
 
 ---
 
-## 2. Complete Class Catalog (70 Types)
+## 2. Complete Class Catalog (131 Types)
 
 ### `com.shedplanner.jsf` (1)
 - `JsfApplication` — `@SpringBootApplication`, `@EnableConfigurationProperties({ServiceClientProperties, JsfLookupProperties, H2ConsoleProperties})`.
 
 ### `com.shedplanner.jsf.config` (6)
-- `ServiceClientProperties` (record) — `authBaseUrl`, `commonAuthBaseUrl`, `commonAuthEnabled`, `authFallbackEnabled`, `plannerBaseUrl`, `plannerReadTimeoutSeconds` (default `300`, `effectiveCommonAuthBaseUrl()`, `effectivePlannerReadTimeoutSeconds()`).
+- `ServiceClientProperties` (record) — `authBaseUrl`, `commonAuthBaseUrl`, `commonAuthEnabled`, `authFallbackEnabled`, `plannerBaseUrl`, `plannerReadTimeoutSeconds` (default `600`, `effectiveCommonAuthBaseUrl()`, `effectivePlannerReadTimeoutSeconds()`).
 - `H2ConsoleProperties` (record) — `cookieSecure`, `authConsoleBaseUrl`, `plannerConsoleBaseUrl`, `dataDir` (`effectiveDataDir()` trims trailing `/` except root `/`, defaults blank/null to `"./data"`).
 - `JsfLookupProperties` (record) — `formOptions` (defaults blank/null to `classpath:lookups/shed-form-options.yml`).
 - `RestClientConfig` (`@Configuration`) — exposes qualified `commonAuthRestClient` (`3s` connect / `5s` read), `authRestClient` (legacy fallback), and `plannerRestClient` (`15s` connect timeout, `effectivePlannerReadTimeoutSeconds()` read timeout).
 - `ViewRedirectController` (`@Controller`) — `GET /` → `redirect:/login.xhtml`.
 - `YamlLookupLoader` (final utility) — `loadClasspath` / `load(Resource, Class<T>)` via `YamlMapFactoryBean` + Jackson.
 
-### `com.shedplanner.jsf.client` (5)
+### `com.shedplanner.jsf.client` (7)
 - `RemoteServiceException` (`RuntimeException`) — carries `int statusCode`.
-- `AuthServiceClient` (`@Component`, `commonAuthRestClient` + optional legacy `authRestClient`) — `login`, `register`, `exchangeSsoCode`.
-- `PlannerServiceClient` (`@Component`, `plannerRestClient`) — `listProjects`, `createProject`, `getProject`, `updateChecklistItem`.
-- `GeminiServiceClient` (`@Component`, `plannerRestClient` + `ObjectMapper`) — `getKeyStatus`, `saveApiKey`, `deleteApiKey`, `getProjectVisual` (`204` → `Optional.empty()`), `generateProjectVisual`, `deleteProjectVisual`.
-- `AdminCatalogClient` (`@Component`, `plannerRestClient`) — `listSuppliers`, `createSupplier`, `updateSupplier`, `deleteSupplier`, `listMaterials`, `createMaterial`, `updateMaterial`, `deleteMaterial`.
+- `AuthServiceClient` (`@Component`) — `login`, `register`, `exchangeSsoCode`.
+- `PlannerServiceClient` (`@Component`) — `listProjects`, `previewProject`, `createProject`, `getProject`, `updateProject`, `updateChecklistItem`.
+- `GeminiServiceClient` (`@Component`) — `getKeyStatus`, `saveApiKey`, `updateAiProviderPreference`, `deleteApiKey`, `getProjectVisual` (`204` → `Optional.empty()`), `generateProjectVisual`, `deleteProjectVisual`, `getProjectPriceCheck`, `runProjectPriceCheck`, `deleteProjectPriceCheck`.
+- `ProjectCoachClient` (`@Component`) — `getConversation`, `askQuestion`, `clearConversation`.
+- `ProjectAiAdvisorClient` (`@Component`) — `getDesignAudit`/`runDesignAudit`/`deleteDesignAudit`, `getMaterialSubstitutions`/`runMaterialSubstitutions`/`deleteMaterialSubstitutions`, `getWeekendSchedule`/`runWeekendSchedule`/`deleteWeekendSchedule`, `getPlanningExplainer`/`runPlanningExplainer`/`deletePlanningExplainer`.
+- `AdminCatalogClient` (`@Component`) — `listSuppliers`, `createSupplier`, `updateSupplier`, `deleteSupplier`, `listMaterials`, `createMaterial`, `updateMaterial`, `deleteMaterial`.
 
-### `com.shedplanner.jsf.dto` (26 Immutable Java Records)
-- Auth (3): `LoginRequest`, `RegisterRequest`, `AuthResponse`.
-- Projects & Plans (9): `ProjectParameterDto`, `CreateProjectRequest`, `ProjectSummaryDto`, `ProjectDetailDto`, `MaterialItemDto`, `BuildStageDto`, `StageMaterialDto`, `StageDiagramDto`, `CutListItemDto`.
-- UK Planning & Checklist (5): `UkPlanningAssessmentDto`, `PlanningRuleCheckDto`, `DiyChecklistDto`, `ChecklistItemDto`, `UpdateChecklistItemRequest`.
-- Gemini / Visuals (5): `GeminiKeyStatusDto`, `SaveGeminiKeyRequest`, `GenerateVisualRequest`, `ProjectVisualDto`, `ProjectVisualViewDto`.
-- Admin Catalog (4): `SupplierDto`, `SaveSupplierRequest`, `CatalogMaterialDto`, `SaveCatalogMaterialRequest`.
+### `com.shedplanner.jsf.dto` (55 Immutable Java Records)
+- **Auth (3)**: `LoginRequest`, `RegisterRequest`, `AuthResponse`.
+- **Projects, Preview & Engineering (19)**: `ProjectParameterDto`, `CreateProjectRequest`, `ProjectSummaryDto`, `ProjectDetailDto`, `ProjectPreviewRequest`, `ProjectPreviewDto`, `PreviewCostCategoryDto`, `PreviewPlanningStatusDto`, `MaterialItemDto`, `BuildStageDto`, `StageMaterialDto`, `StageDiagramDto`, `CutListItemDto`, `StockCuttingBarDto`, `StockCutSegmentDto`, `Shed3dGeometryDto`, `ShedOpeningDto`, `OpeningValidationIssueDto`, `StructuralCheckDto`.
+- **UK Planning & Checklist (5)**: `UkPlanningAssessmentDto`, `PlanningRuleCheckDto`, `DiyChecklistDto`, `ChecklistItemDto`, `UpdateChecklistItemRequest`.
+- **AI Jobs, Settings & Concept Visuals (7)**: `AiJobStatusDto`, `GeminiKeyStatusDto` (7 fields), `SaveGeminiKeyRequest`, `UpdateAiProviderRequest`, `GenerateVisualRequest`, `ProjectVisualDto`, `ProjectVisualViewDto`.
+- **Live UK Material Price Check (4)**: `CheckPricesRequest`, `ProjectPriceCheckDto`, `MaterialPriceComparisonDto`, `PriceCitationDto`.
+- **AI Shed Build Coach (3)**: `CoachQuestionRequest`, `ProjectCoachConversationDto`, `CoachMessageDto`.
+- **Dual-Provider AI Advisors (10)**: `DesignAuditReportDto`, `DesignAuditFindingDto`, `MaterialSubstitutionRequest`, `MaterialSubstitutionReportDto`, `MaterialSubstitutionOptionDto`, `WeekendScheduleRequest`, `WeekendScheduleReportDto`, `BuildScheduleSessionDto`, `PlanningExplainerRequest`, `PlanningExplainerReportDto`.
+- **Admin Catalog (4)**: `SupplierDto`, `SaveSupplierRequest`, `CatalogMaterialDto`, `SaveCatalogMaterialRequest`.
 
-### `com.shedplanner.jsf.web` (32 Types)
-- **Session, Auth & Notifications (5)**: `UserSessionBean` (`@SessionScope`, `"userSession"`), `AuthBean` (`@RequestScope`, `"authBean"`), `SsoController` (`@Controller`, `GET /sso`), `FacesNotifier` (interface), `JsfFacesNotifier` (`@Component`, clears cookie with `shed.h2.cookie-secure`).
-- **Form Options & Project Creation / Templates (8)**: `ShedOptionInfo` (record), `FormOptionsData` (record), `FormOptionsStartupLoader` (`@Component`), `ShedFormOptions` (utility + `AtomicReference<FormOptionsData>`), `OpeningsAndRoofForm` (`@RequestScope`, `"openingsAndRoofForm"`), `CreateProjectBean` (`@RequestScope`, `"createProjectBean"`, inner `DimensionsForm` & `UkPlanningForm`), `ProjectsBean` (`@RequestScope`, `"projectsBean"`), `ProjectTemplateBean` (`@RequestScope`, `"projectTemplateBean"`).
-- **Plan Viewing & Checklist (4)**: `ProjectPlanBean` (`@RequestScope`, `"projectPlanBean"`, inner `InstructionLine`), `PlanInstructionParser` (utility), `SvgDataUriHelper` (utility), `ProjectChecklistBean` (`@RequestScope`, `"projectChecklistBean"`).
-- **Visuals & Gemini Settings (3)**: `ProjectVisualBean` (`@RequestScope`, `"projectVisualBean"`, inner `VisualGalleryItem`), `VisualGallerySupport` (utility), `GeminiSettingsBean` (`@RequestScope`, `"geminiSettingsBean"`).
+### `com.shedplanner.jsf.web` (62 Types)
+- **Session, Auth & Notifications (5)**: `UserSessionBean` (`@SessionScope`, `"userSession"`), `AuthBean` (`@RequestScope`, `"authBean"`), `SsoController` (`@Controller`, `GET /sso`), `FacesNotifier` (interface), `JsfFacesNotifier` (`@Component`).
+- **Form Options, Wizard, Creation, Editing & Preview (22)**: `ShedOptionInfo`, `FormOptionsData`, `FormOptionsStartupLoader`, `ShedFormOptions`, `ShedWizardPresets`, `ShedSilhouetteSvgs`, `ProjectWizardBean`, `WizardDimensionBean`, `WizardNameState`, `DimensionUnitConverter`, `DimensionFormatSupport`, `MaterialsAndFinishForm`, `FinishColourOption`, `OpeningsAndRoofForm`, `ManualOpeningEntry`, `DoorOptionSupport`, `CreateProjectBean`, `ProjectTemplateBean`, `ProjectPreviewBean`, `PreviewSummaryFormatter`, `ProjectEditSupport`, `ProjectNameSuggester`.
+- **Projects, Comparison, Plan, Engineering & Checklist (11)**: `ProjectsBean`, `ProjectComparisonSupport`, `ProjectPlanBean`, `ProjectEngineeringBean`, `MaterialGroupingSupport`, `StockCuttingBarSupport`, `ShedGeometryJsonSupport`, `PlanInstructionParser`, `PlanSummaryFormatter`, `SvgDataUriHelper`, `ProjectChecklistBean`.
+- **AI Features, Provider Support & Async Jobs (10)**: `AiAsyncJobTracker` (`@Component`), `AiProviderUiSupport` (utility), `ProjectAiAsyncController` (`@RestController`), `ProjectAiAdvisorAsyncController` (`@RestController`), `ProjectVisualBean`, `VisualGallerySupport`, `ProjectPriceCheckBean`, `ProjectCoachBean`, `ProjectAiAdvisorBean`, `GeminiSettingsBean`.
+- **CSV Export Pipeline (2)**: `ProjectPlanCsvController` (`@Controller`), `ProjectPlanCsvExporter` (utility).
 - **PDF Export Pipeline (9)**: `ProjectPlanPdfController` (`@Controller`), `ProjectPlanPdfRenderer` (`@Component`), `ProjectPlanPdfHtmlBuilder` (`@Component`), `PdfHtmlSupport`, `PdfVisualAndPlanningRenderer`, `PdfVisualCollector`, `PdfPlanningSectionRenderer`, `PdfStagesSectionRenderer`, `PdfGenerationException`.
-- **Admin UI (3)**: `AdminCatalogBean` (`@RequestScope`, `"adminCatalogBean"`), `AdminMaterialBean` (`@RequestScope`, `"adminMaterialBean"`), `AdminDbBean` (`@RequestScope`, `"adminDbBean"`).
+- **Admin UI (3)**: `AdminCatalogBean`, `AdminMaterialBean`, `AdminDbBean`.
 
 ---
 
-## 3. Facelets `.xhtml` Inventory (`src/main/resources/META-INF/resources/`)
+## 3. Facelets `.xhtml` & Client-Side JS Inventory
 
+### Facelets Views (`src/main/resources/META-INF/resources/`)
 | File | Backing Beans | Purpose |
 | :--- | :--- | :--- |
-| `templates/layout.xhtml` | `userSession`, `authBean` | Shared shell, `<details>` hamburger nav (admin links gated by `userSession.admin`), brand link, logout button, global `<h:messages>` |
+| `templates/layout.xhtml` | `userSession`, `authBean` | Shared shell, `<details>` hamburger nav (**AI & Gemini Settings**; admin links gated by `userSession.admin`), brand link, logout, `<h:messages>` |
 | `login.xhtml` | `authBean` | Sign-in form (`loginForm`) |
 | `register.xhtml` | `authBean` | Account creation form (`registerForm`) |
-| `projects.xhtml` | `projectsBean`, `userSession` | Project grid with Base64 SVG front/side elevation previews |
-| `new-project.xhtml` | `createProjectBean`, `openingsAndRoofForm`, `projectTemplateBean` | Project wizard with template cloning, hover tooltips, live flat-roof preview, conditional windows, UK planning panel |
-| `project-plan.xhtml` | `projectPlanBean`, `projectVisualBean`, `projectChecklistBean` | Elevations, UK planning report, concept visual gallery, parameters, materials BOM, cut list, interactive checklist, 5-stage build guide + diagrams |
-| `gemini-settings.xhtml` | `geminiSettingsBean` | Personal Gemini API key save/delete + masked status + LocalAI fallback status |
+| `projects.xhtml` | `projectsBean`, `userSession` | Project grid with elevation previews, Edit links, and side-by-side comparison (`ProjectComparisonSupport`) |
+| `new-project.xhtml` | `createProjectBean`, `projectWizardBean`, `wizardDimensionBean`, `materialsAndFinishForm`, `openingsAndRoofForm`, `projectTemplateBean`, `projectPreviewBean` | 4-step split-screen wizard (*Style & Base*, *Size & Orientation*, *Openings*, *Materials & Planning*), presets, unit toggle, template cloning, live 3D/elevation/cost/planning preview, and **Edit Mode** (`?edit=<id>`) |
+| `project-plan.xhtml` | `projectPlanBean`, `projectEngineeringBean`, `projectVisualBean`, `projectPriceCheckBean`, `projectCoachBean`, `projectAiAdvisorBean`, `projectChecklistBean` | 5-tab build plan (*Design & Visuals*, *Materials & Cost*, *Cut List*, *Planning & Engineering*, *Build Guide & Coach*) with 3D viewer, async AI cards, grouped BOM, cutting bars, structural screening, UK planning, DIY checklist, CSV/PDF exports, and 5-stage diagrams |
+| `gemini-settings.xhtml` | `geminiSettingsBean` | Personal Gemini API key save/delete, **AI Provider Preference** (`AUTO`/`LOCALAI`/`GEMINI`), and LocalAI image/text model status |
 | `admin-suppliers.xhtml` | `adminCatalogBean`, `adminMaterialBean` | Admin CRUD for suppliers and catalog materials |
-| `admin-db.xhtml` | `adminDbBean`, `userSession` | Admin H2 console launchers with dynamic JDBC URLs and hidden JWT POST forms |
+| `admin-db.xhtml` | `adminDbBean`, `userSession` | Admin H2 console launcher with dynamic JDBC URLs and hidden JWT POST form |
+
+### Client-Side JavaScript Assets (`src/main/resources/static/js/`)
+| File | Public Surface / Role |
+| :--- | :--- |
+| `shed-3d-viewer.js` | Interactive 3D shed viewer used in both the `new-project.xhtml` live preview and `project-plan.xhtml` Tab 1, plus view-tab switching (`3d`, `front`, `side`, `floor`). |
+| `plan-ai-async.js` | Exposes `window.ShedAiAsync` (shared DOM helpers, `safeHttpUrl`, `safeImageDataUri`, polling loop at `1500ms`, timer cleanup on `beforeunload`) and drives non-blocking async UX for **Concept Visuals**, **Live UK Material Price Check**, and **AI Shed Build Coach**. |
+| `plan-ai-advisors.js` | Companion renderers consuming `window.ShedAiAsync` for **Design Audit**, **Material Substitutions**, **Weekend Build Schedule**, and **Plain-English Planning & Structural Explainer** (including copyable Neighbour Courtesy Note). |
 
 ---
 
@@ -83,111 +97,96 @@ This guide documents every production class (**70 Java types** across 5 packages
 
 ### 4.1 Startup, Properties Binding & Form Options Loading
 1. `JsfApplication` binds `ServiceClientProperties`, `JsfLookupProperties`, and `H2ConsoleProperties`.
-2. `ShedFormOptions.DATA` (`AtomicReference<FormOptionsData>`) eagerly loads classpath `lookups/shed-form-options.yml` so unit tests work without a Spring context.
-3. On Spring startup, `FormOptionsStartupLoader` resolves `shed.lookups.form-options` via `ResourceLoader`, parses it with `YamlLookupLoader.load(...)`, and replaces `ShedFormOptions.DATA`.
-4. `RestClientConfig` builds `commonAuthRestClient` (`3s` connect / `5s` read), `authRestClient` (legacy fallback), and `plannerRestClient` (`15s` connect timeout, `effectivePlannerReadTimeoutSeconds()` read timeout).
+2. `ShedFormOptions.DATA` eagerly loads classpath `lookups/shed-form-options.yml` so unit tests work without a Spring context.
+3. On Spring startup, `FormOptionsStartupLoader` resolves `shed.lookups.form-options` via `ResourceLoader` and updates `ShedFormOptions.DATA`.
+4. `RestClientConfig` builds `commonAuthRestClient` (`3s` connect / `5s` read), `authRestClient` (legacy fallback), and `plannerRestClient` (`15s` connect timeout, `effectivePlannerReadTimeoutSeconds()` default **`600s`** read timeout).
 
 ### 4.2 Root Redirect, Auth & Session Lifecycle
-- **`GET /`**: `ViewRedirectController.redirectToLogin()` returns `"redirect:/login.xhtml"`.
-- **Login (`login.xhtml`)**: `AuthBean.login()` → `AuthServiceClient.login(LoginRequest)` (`POST /api/v1/auth/login` on `common-auth` at `COMMON_AUTH_URL`, default `http://localhost:9000`) → `UserSessionBean.login(AuthResponse)` (stores `token`, `userId`, `username` in `@SessionScope`) → redirects to `/projects.xhtml?faces-redirect=true`. Errors show via `FacesNotifier.addError` with Flash `keepMessages=true`.
-- **Register (`register.xhtml`)**: `AuthBean.register()` → `AuthServiceClient.register(RegisterRequest)` (`POST /api/v1/auth/register` on `common-auth`) → `UserSessionBean.login` → `/projects.xhtml`.
-- **SSO (`GET /sso?code=...`)**: `SsoController.ssoLogin(code)` → `AuthServiceClient.exchangeSsoCode(code)` (`POST /api/v1/auth/sso-exchange` on `common-auth`) → `UserSessionBean.login` → redirects to `/projects.xhtml` (or `/login.xhtml` if missing/invalid).
-- **Logout (`layout.xhtml`)**: `AuthBean.logout()` → `UserSessionBean.logout()` (clears strings to `""`) → `JsfFacesNotifier.clearCookie("SHED_H2_TOKEN", "/h2-console")` (emits expired HttpOnly `SameSite=Lax` cookie, `Max-Age=0`, `Secure=${shed.h2.cookie-secure}`) → `/login.xhtml`.
+- **`GET /`**: `ViewRedirectController.redirectToLogin()` → `"redirect:/login.xhtml"`.
+- **Login (`login.xhtml`) / Register (`register.xhtml`)**: `AuthBean` → `AuthServiceClient` (`/api/v1/auth/login` or `/register` on `common-auth`) → `UserSessionBean.login(AuthResponse)` → `/projects.xhtml`.
+- **SSO (`GET /sso?code=...`)**: `SsoController` → `AuthServiceClient.exchangeSsoCode(code)` → `UserSessionBean.login` → `/projects.xhtml` (or `/login.xhtml` on failure).
+- **Logout (`layout.xhtml`)**: `AuthBean.logout()` → clears session & `SHED_H2_TOKEN` cookie (`Secure=${shed.h2.cookie-secure}`) → `/login.xhtml`.
 - **Admin detection**: `UserSessionBean.isAdmin()` checks `isLoggedIn() && adminUsername.equals(username)`.
 
-### 4.3 Projects Dashboard & Template Cloning
-- **`projects.xhtml`**: `<f:viewAction action="#{projectsBean.init}"/>` redirects if logged out, calls `PlannerServiceClient.listProjects(token)` (`GET /api/projects`), and converts `frontViewSvg`/`sideViewSvg` via `SvgDataUriHelper.toDataUri(...)` (`data:image/svg+xml;base64,...`).
-- **Template Cloning (`new-project.xhtml`)**: Selecting an item in `projectTemplateBean.sourceProjectId` triggers `<f:ajax listener="#{projectTemplateBean.loadFromExistingProject}" render="projectParametersPanel"/>`:
-  - Blank selection → `createProjectBean.resetParametersToDefaults()`.
-  - UUID selection → `PlannerServiceClient.getProject(token, id)` → `createProjectBean.applyParameters(source.parameters())` (copies dimensions, materials, `OpeningsAndRoofForm`, and UK planning inputs without overwriting `name`/`description`).
+### 4.3 Projects Dashboard, Comparison & Template Cloning
+- **`projects.xhtml`**: `ProjectsBean.init()` fetches `GET /api/projects` via `PlannerServiceClient`, encodes elevation SVGs via `SvgDataUriHelper`, and exposes side-by-side comparison helpers via `ProjectComparisonSupport` plus Edit links to `/new-project.xhtml?edit=<id>`.
+- **Template Cloning (`new-project.xhtml`)**: `ProjectTemplateBean.loadFromExistingProject` fetches a selected project and applies its parameters via `CreateProjectBean.applyParameters` without overwriting `name`/`description`.
 
-### 4.4 Create Project Flow (`new-project.xhtml`)
-1. `CreateProjectBean.init()` guards login; dropdown options and tooltip text come from `ShedFormOptions.options()` (`FormOptionsData`).
-2. Ajax interactions:
-   - Selecting `baseMaterial` / `roofType` updates tooltip cards (`baseMaterialTip`, `roofTypeTip`).
-   - Selecting `"Flat Roof"` or changing `width`/`length`/`flatRoofFallDirection` re-renders `flatRoofOptionsPanel` using `ShedFormOptions.formatFlatRoofSummary(...)` (0.15m drop, clamped `1.5°–9.5°`).
-   - Setting `includeWindows="Yes"` reveals `windowPlacementPanel`.
-   - Toggling `ukPlanningCheck` reveals `ukPlanningOptionsPanel`.
-3. `CreateProjectBean.createProject()` builds `List<ProjectParameterDto>` (delegating roof/opening parameters to `OpeningsAndRoofForm.appendTo(...)` and appending UK planning fields when enabled), calls `ShedFormOptions.submitProject(...)` → `PlannerServiceClient.createProject` (`POST /api/projects`), shows info toast(s) including the UK planning headline if enabled, and redirects to `/projects.xhtml?faces-redirect=true`.
+### 4.4 4-Step Design Wizard, Live Preview & Edit Mode (`new-project.xhtml`)
+1. `ProjectWizardBean` tracks the active step across **4 steps**:
+   - Step 1: *Style & Base* (presets via `ShedWizardPresets`, silhouette SVGs via `ShedSilhouetteSvgs`, roof/base selection)
+   - Step 2: *Size & Orientation* (`WizardDimensionBean`, metric/imperial toggle via `DimensionUnitConverter` & `DimensionFormatSupport`, front-wall/fall orientation)
+   - Step 3: *Openings* (`OpeningsAndRoofForm`, `ManualOpeningEntry`, `DoorOptionSupport` for timber & uPVC openings)
+   - Step 4: *Materials & Planning* (`MaterialsAndFinishForm`, `FinishColourOption`, insulation/lining, UK planning fields, `WizardNameState`, `ProjectNameSuggester`)
+2. `ProjectPreviewBean` calls `POST /api/projects/preview` via `PlannerServiceClient` and formats summary metrics (`PreviewSummaryFormatter`), front/side/floor SVGs, opening validation warnings, and 3D geometry JSON (`ShedGeometryJsonSupport`).
+3. **Edit Mode (`?edit=<id>`)**: `ProjectEditSupport` loads the existing project parameters into the wizard forms so saving calls `PUT /api/projects/{id}` instead of `POST /api/projects`.
 
-### 4.5 Project Plan Viewing (`project-plan.xhtml`)
-1. `<f:viewParam name="id" value="#{projectPlanBean.projectId}"/>` + `<f:viewAction action="#{projectPlanBean.init}"/>`.
-2. Guards login (→ `/login.xhtml`), validates UUID (else error toast → `/projects.xhtml`), fetches `ProjectDetailDto` via `PlannerServiceClient.getProject`.
-3. Helper methods:
-   - `getTotalEstimatedCost()` → `PlanInstructionParser.totalEstimatedCost(project)`.
-   - `toSvgDataUri(...)` → `SvgDataUriHelper` (requires `<svg` prefix, Base64-encodes to `data:image/svg+xml;base64,...`).
-   - `parseInstructions(String)` → `PlanInstructionParser.parse(...)` classifies lines as `HEADING`, `BULLET`, `STEP`, or `PARAGRAPH`.
-   - `getUkPlanningStatusCssClass()` maps status enum strings to `planning-banner-pass`, `planning-banner-advisory`, `planning-banner-fail`, or `planning-banner-neutral`.
+### 4.5 5-Tab Project Plan View (`project-plan.xhtml`)
+1. `<f:viewParam name="id" value="#{projectPlanBean.projectId}"/>` + `<f:viewAction action="#{projectPlanBean.init}"/>` loads `ProjectDetailDto`.
+2. Sections are organized into **5 tabs**:
+   - **Tab 1 (`panel-design`, *Design & Visuals*)**: interactive 3D viewer (`ShedGeometryJsonSupport` + `shed-3d-viewer.js`), front/side SVGs, 4-view Concept Visualizer (`ProjectVisualBean`), and **AI Design & Cost-Optimization Audit** (`ProjectAiAdvisorBean`).
+   - **Tab 2 (`panel-materials`, *Materials & Cost*)**: grouped BOM (`MaterialGroupingSupport`), CSV export link, **Live UK Material Price Check** (`ProjectPriceCheckBean`), and **Catalog-Grounded Material Substitution Advisor** (`ProjectAiAdvisorBean`).
+   - **Tab 3 (`panel-cutlist`, *Cut List*)**: cut schedule, CSV export link, and visual timber stock cutting bars (`StockCuttingBarSupport`).
+   - **Tab 4 (`panel-planning`, *Planning & Engineering*)**: UK GPDO Class E assessment, structural C24 screening (`ProjectEngineeringBean`), and **Plain-English Planning & Structural Explainer** with copyable Neighbour Courtesy Note (`ProjectAiAdvisorBean`).
+   - **Tab 5 (`panel-build`, *Build Guide & Coach*)**: DIY checklist (`ProjectChecklistBean`), 5-stage instructions (`PlanInstructionParser`, `PlanSummaryFormatter`) with Base64 SVG diagrams, **AI Shed Build Coach** (`ProjectCoachBean`), and **Personalized Weekend Build Schedule** (`ProjectAiAdvisorBean`).
+3. **Jakarta EL Pitfall (`var="buildSession"`)**: Inside `<ui:repeat>` loops in Facelets (such as the Weekend Build Schedule sessions list), never use `var="session"` — Jakarta EL resolves `session` to the implicit `HttpSession` (`StandardSessionFacade`), throwing `Method not found`. `project-plan.xhtml` uses `var="buildSession"`.
 
 ### 4.6 Interactive DIY Checklist (`checklistForm`)
-1. Inline JS `toggleChecklistItem(checkbox)` optimistically toggles `.checklist-item-done`, populates hidden inputs `checklistItemKey` and `checklistCompleted`, and clicks the hidden Ajax submit button `toggleChecklistBtn` (`execute="@form" render="checklistProgress"`).
-2. `ProjectChecklistBean.toggleItem()` uses hidden `checklistProjectId` (falling back to `projectPlanBean.getProjectId()` because JSF postbacks omit `?id=`), calls `PlannerServiceClient.updateChecklistItem` (`PUT /api/projects/{id}/checklist`), stores returned `DiyChecklistDto`, and Ajax updates `checklistProgress` via `PlanInstructionParser.checklistProgressSummary(...)`.
+- Optimistically toggles `.checklist-item-done`, posts `itemKey`/`completed` via hidden inputs and Ajax to `ProjectChecklistBean.toggleItem()` (`PUT /api/projects/{id}/checklist`), and re-renders `checklistProgress`.
 
-### 4.7 Concept Visualization UI (`visualForm`)
-1. `ProjectVisualBean` lazily loads `GeminiKeyStatusDto` (`GET /api/gemini-settings`) and `Optional<ProjectVisualDto>` (`GET /api/projects/{id}/visual`) via `GeminiServiceClient`.
-2. Availability:
-   - `isVisualGenerationAvailable()` = `status.configured() || status.localAiFallbackEnabled()`.
-   - `isUsingLocalAiFallback()` = `!status.configured() && status.localAiFallbackEnabled()`.
-3. `VisualGallerySupport.toGalleryItems(ProjectVisualDto)` converts multi-view `views` (or legacy single image) into `VisualGalleryItem(viewKey, label, category, dataUri)`, allowing only `image/png`, `image/jpeg`, `image/webp`. Split into `getExteriorViews()` and `getInteriorViews()`.
-4. `visualForm` stays rendered when `facesContext.postback` is true and keeps `visualProjectId` in a hidden field.
-5. `generateVisual()` calls `GeminiServiceClient.generateProjectVisual` (`POST /api/projects/{id}/visual`), posts info/error toast, and PRG-redirects to `/project-plan.xhtml?id=<uuid>&faces-redirect=true`. `deleteVisual()` calls `DELETE /api/projects/{id}/visual` and PRG-redirects back.
+### 4.7 Non-Blocking Async AI Job Pipeline
+- **`AiAsyncJobTracker`** (`@Component`) runs async tasks on a bounded pool of **4 daemon threads** (`shed-ai-async-*`), retaining completed/failed jobs for **10 minutes** (capped at **200** entries) and enforcing project + username scoping on every poll.
+- **`ProjectAiAsyncController`** (`/projects/{projectId}/ai`):
+  - `POST /visual` (`202`), `DELETE /visual` (`204`)
+  - `POST /price-check` (`202`), `DELETE /price-check` (`204`)
+  - `POST /coach` (`202`), `DELETE /coach` (`204`)
+  - `GET /jobs/{jobId}` (`200 AiJobStatusDto` or `404`)
+- **`ProjectAiAdvisorAsyncController`** (`/projects/{projectId}/ai`):
+  - `POST`/`DELETE` for `/design-audit`, `/substitutions`, `/schedule`, and `/planning-explainer` (all sharing `AiAsyncJobTracker` and polled through `GET /projects/{projectId}/ai/jobs/{jobId}`).
+- Browser scripts `plan-ai-async.js` (`window.ShedAiAsync`) and `plan-ai-advisors.js` submit JSON, poll every `1500ms`, sanitize URLs/data URIs, and update the DOM cleanly.
 
-### 4.8 Gemini API Key Settings (`gemini-settings.xhtml`)
-1. `GeminiSettingsBean.init()` checks login and eagerly fetches `GET /api/gemini-settings`; `getStatus()` also lazy-loads on postback so `deleteKeyBtn`'s `rendered` expression stays consistent during JSF decode.
-2. `saveKey()` trims and submits `PUT /api/gemini-settings`, clears `apiKey` field, adds info toast, and redirects. `deleteKey()` calls `DELETE /api/gemini-settings`, refreshes status, clears `apiKey`, and redirects.
+### 4.8 Concept Visuals, Live Price Check, Build Coach & 4 AI Advisors
+- **`AiProviderUiSupport`** provides consistent provider labels and availability flags across `ProjectVisualBean`, `ProjectCoachBean`, and `ProjectAiAdvisorBean` (honoring `AUTO`, `LOCALAI`, and `GEMINI`).
+- **`ProjectVisualBean`** displays all 4 views (2 exterior + 2 interior) returned by either Gemini or LocalAI; `VisualGallerySupport` whitelists `image/png`, `image/jpeg`, and `image/webp`.
+- **`ProjectPriceCheckBean`** runs Gemini-grounded Live UK Material Price Checks (requires a saved Gemini API key regardless of preference).
+- **`ProjectCoachBean`** wraps `ProjectCoachClient` for stateful Q&A (Gemini Interactions or LocalAI `/v1/chat/completions`).
+- **`ProjectAiAdvisorBean`** wraps `ProjectAiAdvisorClient` to load/run/clear all 4 advisor reports and preserves JSF postback compatibility.
 
-### 4.9 PDF Export Pipeline (`GET /projects/{projectId}/pdf`)
-```text
-GET /projects/{projectId}/pdf
-  └─> ProjectPlanPdfController.downloadProjectPlanPdf(projectId)
-        ├─> not logged in ──> 302 Location: /login.xhtml
-        ├─> invalid UUID  ──> 400 Bad Request
-        ├─> PlannerServiceClient.getProject(token, uuid)
-        │     └─ 401 -> 302 login | 403 -> 403 | 404 -> 404 | other -> 503
-        ├─> fetchVisualSafely: GeminiServiceClient.getProjectVisual(token, uuid)
-        │     └─ swallows RemoteServiceException -> null (PDF still exports!)
-        └─> ProjectPlanPdfRenderer.render(project, visual)
-              ├─> ProjectPlanPdfHtmlBuilder.buildXhtml(project, visual)
-              │     ├─> inlines /pdf/plan-pdf.css + escapes all text via PdfHtmlSupport.escapeXml
-              │     ├─> PdfVisualAndPlanningRenderer.appendElevations  (PdfHtmlSupport.normalizeSvgRoot adds xmlns/width/height for Batik)
-              │     ├─> PdfVisualAndPlanningRenderer.appendConceptVisual
-              │     │     └─> PdfVisualCollector.collect (validates PNG/JPEG Base64; skips WebP with fallback note)
-              │     ├─> PdfPlanningSectionRenderer.appendUkPlanningAssessment
-              │     ├─> parameters, materials + total cost tfoot, cut list tables
-              │     └─> PdfStagesSectionRenderer.appendChecklist & appendBuildStages (1- or 2-col SVG diagram grid)
-              └─> OpenHTMLtoPDF PdfRendererBuilder (useFastMode, BatikSVGDrawer, resolveDataUriOnly blocks non-data: URIs)
-                    └─> 200 OK (application/pdf, attachment; filename=shed-plan-<slug>.pdf, Cache-Control: no-store)
-```
+### 4.9 AI & Gemini Settings (`gemini-settings.xhtml`)
+- `GeminiSettingsBean.init()` eagerly loads the 7-field `GeminiKeyStatusDto` (`GET /api/gemini-settings`).
+- `saveKey()` (`PUT /api/gemini-settings`) saves/encrypts the personal Gemini key; `deleteKey()` (`DELETE /api/gemini-settings`) removes it.
+- `saveProviderPreference()` (`PUT /api/gemini-settings/provider`) persists `AUTO`, `LOCALAI`, or `GEMINI`.
 
-### 4.10 Admin Suppliers & Materials UI (`admin-suppliers.xhtml`)
-- Runs `<f:viewAction action="#{adminCatalogBean.init}"/>` (guards login & `userSession.admin`, loads suppliers) and `<f:viewAction action="#{adminMaterialBean.init}"/>` (loads suppliers + materials).
-- `AdminCatalogBean`: create/update (`editingSupplierId` toggles `POST` vs `PUT`), `editSupplier`, `cancelSupplierEdit`, `deleteSupplier` via `AdminCatalogClient`.
-- `AdminMaterialBean`: parses `BigDecimal` unit cost & `UUID` supplier ID, create/update/edit/cancel/delete via `AdminCatalogClient`.
+### 4.10 CSV Export Pipeline
+- `ProjectPlanCsvController` serves:
+  - `GET /projects/{projectId}/materials.csv` (`shed-materials-<slug>.csv`)
+  - `GET /projects/{projectId}/cut-list.csv` (`shed-cut-list-<slug>.csv`)
+- Verifies session login (`302` → `/login.xhtml`), validates UUID (`400`), loads `ProjectDetailDto`, generates formula-safe UTF-8 CSV bytes via `ProjectPlanCsvExporter`, and sends `X-Content-Type-Options: nosniff` and `Cache-Control: no-store`.
 
-### 4.11 Admin H2 Database Console UI (`admin-db.xhtml`)
-- `AdminDbBean.init()` checks `userSession.isLoggedIn()` (→ `/login.xhtml`) and `userSession.isAdmin()` (→ `/projects.xhtml` + error toast).
-- `shed-planner-service` is the active H2 database in this repository (`jdbc:h2:file:./data/shed-planner-service-db;AUTO_SERVER=TRUE`), while the external [`common-auth`](https://github.com/richard-parry/auth-service) service manages its own database independently.
-- Resolves browser-facing form action URLs via `H2ConsoleProperties`:
-  - `getPlannerH2AuthUrl()` = `resolveConsoleBaseUrl(h2.plannerConsoleBaseUrl, services.plannerBaseUrl) + "/h2-console-auth"`
-  - `getAuthH2AuthUrl()` = `resolveConsoleBaseUrl(h2.authConsoleBaseUrl, services.authBaseUrl) + "/h2-console-auth"` (legacy fallback launcher)
-- Resolves displayed JDBC URLs via `h2ConsoleProperties.effectiveDataDir()`:
-  - Default (`SHED_DATA_DIR=./data`): `jdbc:h2:file:./data/shed-planner-service-db;AUTO_SERVER=TRUE`
-  - Overridden (e.g., `SHED_DATA_DIR=/app/data` in containers): `jdbc:h2:file:/app/data/shed-planner-service-db;AUTO_SERVER=TRUE`
-- Submits two plain HTML `<form method="post" target="_blank">` forms with hidden `token="#{userSession.token}"`.
+### 4.11 PDF Export Pipeline (`GET /projects/{projectId}/pdf`)
+- `ProjectPlanPdfController` fetches `ProjectDetailDto` (and best-effort `ProjectVisualDto`), then `ProjectPlanPdfRenderer` renders XHTML from `ProjectPlanPdfHtmlBuilder` + inlined `/pdf/plan-pdf.css` through OpenHTMLtoPDF + `BatikSVGDrawer`:
+  - Elevations & concept visual (`PdfVisualAndPlanningRenderer`, `PdfVisualCollector`; skips WebP with a note)
+  - UK planning assessment & structural C24 checks (`PdfPlanningSectionRenderer.appendUkPlanningAssessment` and `appendStructuralChecks`)
+  - Parameters, materials + total cost, cut list, DIY checklist, and 5 build stages with SVG diagrams (`PdfStagesSectionRenderer`)
+  - `resolveDataUriOnly` blocks all non-`data:` URIs.
 
-### 4.12 HTTP Client Error Handling
-All 4 clients catch:
-- `RestClientResponseException` → `RemoteServiceException(statusCode, message, ex)` (`GeminiServiceClient` extracts JSON `"message"` via Jackson; `AdminCatalogClient` parses `"message":"..."` substring; `AuthServiceClient`/`PlannerServiceClient` return fixed user-safe messages).
-- `RestClientException` → `RemoteServiceException(503, "... unavailable", ex)`.
+### 4.12 Admin UI (`admin-suppliers.xhtml`, `admin-db.xhtml`)
+- **`admin-suppliers.xhtml`**: `AdminCatalogBean` and `AdminMaterialBean` manage suppliers and catalog materials via `AdminCatalogClient` (guarded by `userSession.admin`).
+- **`admin-db.xhtml`**: `AdminDbBean` resolves browser-facing H2 console links via `H2ConsoleProperties` and posts the hidden `token` to `POST /h2-console-auth`.
+
+### 4.13 HTTP Client Error Handling
+All **6 HTTP clients** (`AuthServiceClient`, `PlannerServiceClient`, `GeminiServiceClient`, `ProjectCoachClient`, `ProjectAiAdvisorClient`, `AdminCatalogClient`) catch `RestClientResponseException` and `RestClientException` and wrap them in `RemoteServiceException(statusCode, message, ex)`.
 
 ---
 
-## 5. Contract & Integration Tests
+## 5. Contract, Integration Tests & Javadoc Standards
 
-- **Unit Tests for `common-auth` Integration**:
-  - `AuthServiceClientTest` & `SsoControllerTest` — verify `common-auth` login, register, SSO exchange, and fallback behavior.
-- **Consumer Contracts (`com.shedplanner.jsf.contract`)**:
-  - `PlannerServiceClientContractTest` — `shed-planner-service:+:stubs:0` (`listProjects`, `createProject`, `getProject`, `updateChecklistItem`, `401` on empty token, `AdminCatalogClient.listSuppliers`/`listMaterials`).
-  - `GeminiServiceClientContractTest` — `shed-planner-service:+:stubs:0` (`getKeyStatus`, `saveApiKey`, `deleteApiKey`, `getProjectVisual` with 4 views, `generateProjectVisual` with 4 views, `deleteProjectVisual`).
-  - `AuthServiceClientContractTest` — retained for the legacy fallback client path (`shed-planner-auth:+:stubs:0`).
-- **Integration Tests**: `JsfSmokeIntegrationTest`, `ProjectPlanPdfIntegrationTest`, `ProjectVisualPostbackIntegrationTest`.
+- **Unit Tests for `common-auth`**: `AuthServiceClientTest`, `SsoControllerTest`.
+- **Consumer Contract Tests (`com.shedplanner.jsf.contract`)**:
+  - `PlannerServiceClientContractTest` (`shed-planner-service:+:stubs:0`)
+  - `GeminiServiceClientContractTest` (`shed-planner-service:+:stubs:0`)
+  - `ProjectCoachClientContractTest` (`shed-planner-service:+:stubs:0`)
+  - `ProjectAiAdvisorClientContractTest` (`shed-planner-service:+:stubs:0`)
+  - `AuthServiceClientContractTest` (legacy fallback: `shed-planner-auth:+:stubs:0`)
+- **Integration Tests (9)**: `JsfSmokeIntegrationTest`, `NewProjectWizardIntegrationTest`, `EditProjectPostbackIntegrationTest`, `ProjectPlanPdfIntegrationTest`, `ProjectPlanPriority3IntegrationTest`, `ProjectVisualPostbackIntegrationTest`, `ProjectPriceCheckPostbackIntegrationTest`, `ProjectCoachPostbackIntegrationTest`, `ProjectAiAdvisorRenderIntegrationTest`.
+- **Javadocs**: All non-trivial Java methods include Javadocs describing use and implementation. Verify with `mvn -pl shed-planner-jsf javadoc:javadoc -Dshow=private -DfailOnError=true` (quote `-D...` flags in PowerShell).

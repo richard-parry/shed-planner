@@ -69,28 +69,77 @@ public class ShedProject {
     this.updatedAt = updatedAt;
   }
 
+  /**
+   * Returns an unmodifiable view of the design parameters configured for this shed project.
+   *
+   * <p>Wraps the JPA-managed {@code parameters} list with {@link
+   * Collections#unmodifiableList(List)} to prevent callers from mutating the collection outside
+   * {@link #addParameter(ProjectParameter)} and {@link #clearDesignData()}.
+   *
+   * @return an unmodifiable {@code List} of {@link ProjectParameter} entries
+   */
   public List<ProjectParameter> getParameters() {
     return Collections.unmodifiableList(parameters);
   }
 
+  /**
+   * Returns an unmodifiable view of the bill-of-materials items for this shed project.
+   *
+   * <p>Wraps the JPA-managed {@code materials} list with {@link Collections#unmodifiableList(List)}
+   * so external callers cannot modify the collection directly without maintaining back-references.
+   *
+   * @return an unmodifiable {@code List} of {@link MaterialItem} entries
+   */
   public List<MaterialItem> getMaterials() {
     return Collections.unmodifiableList(materials);
   }
 
+  /**
+   * Returns an unmodifiable view of the ordered build stages for this shed project.
+   *
+   * <p>Wraps the JPA-managed {@code stages} list (ordered by {@code stageOrder ASC}) with {@link
+   * Collections#unmodifiableList(List)} to prevent direct collection mutations.
+   *
+   * @return an unmodifiable {@code List} of {@link BuildStage} entities
+   */
   public List<BuildStage> getStages() {
     return Collections.unmodifiableList(stages);
   }
 
+  /**
+   * Associates a project parameter with this shed project and appends it to {@code parameters}.
+   *
+   * <p>Synchronizes both sides of the bidirectional JPA relationship by setting {@code
+   * parameter.setProject(this)} prior to adding {@code parameter} to {@code this.parameters}.
+   *
+   * @param parameter the {@link ProjectParameter} entity to add to this project
+   */
   public void addParameter(ProjectParameter parameter) {
     parameter.setProject(this);
     this.parameters.add(parameter);
   }
 
+  /**
+   * Associates a material item with this shed project and appends it to {@code materials}.
+   *
+   * <p>Synchronizes both sides of the bidirectional JPA relationship by setting {@code
+   * material.setProject(this)} prior to adding {@code material} to {@code this.materials}.
+   *
+   * @param material the {@link MaterialItem} entity to add to this project
+   */
   public void addMaterial(MaterialItem material) {
     material.setProject(this);
     this.materials.add(material);
   }
 
+  /**
+   * Associates a build stage with this shed project and appends it to {@code stages}.
+   *
+   * <p>Synchronizes both sides of the bidirectional JPA relationship by setting {@code
+   * stage.setProject(this)} prior to adding {@code stage} to {@code this.stages}.
+   *
+   * @param stage the {@link BuildStage} entity to add to this project
+   */
   public void addStage(BuildStage stage) {
     stage.setProject(this);
     this.stages.add(stage);
